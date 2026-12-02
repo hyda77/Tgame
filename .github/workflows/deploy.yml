@@ -1,0 +1,58 @@
+# 테스트와 빌드는 모든 브랜치에서 확인하고, main에 합쳐지면 GitHub Pages로 배포한다.
+# 처음 한 번: 저장소 Settings → Pages → Source 를 "GitHub Actions"로 바꿔야 배포된다.
+name: 테스트와 GitHub Pages 배포
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 규칙 테스트 (화면 없이 돌아가는 전투 규칙 + 구조 규칙 검사)
+        run: npm test
+
+      - name: 전투 시뮬레이터 점검 (화면 없이 100판)
+        run: npm run sim -- --runs 100
+
+      - name: 빌드
+        run: npm run build
+
+      - name: 배포용 파일 올리기 (main 브랜치만)
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages에 배포
+        id: deployment
+        uses: actions/deploy-pages@v4
