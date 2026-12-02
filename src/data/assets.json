@@ -1,13 +1,45 @@
 {
   "_todo": "그림 ID → 실제 표현. 시제품 1차는 색 네모만 쓴다. 그림이 생기면 kind=image와 path만 바꾸면 된다(코드 수정 없음).",
   "entries": {
-    "unit_warrior": { "kind": "rect", "color": "#c0713b" },
-    "unit_tank": { "kind": "rect", "color": "#6b7f99" },
-    "unit_archer": { "kind": "rect", "color": "#5f9e55" },
-    "unit_mage": { "kind": "rect", "color": "#9a5fc0" },
-    "unit_healer": { "kind": "rect", "color": "#d6c26a" },
-    "tile_plain": { "kind": "rect", "color": "#3b4a33" },
-    "tile_forest": { "kind": "rect", "color": "#244a2b" },
-    "tile_rock": { "kind": "rect", "color": "#55524e" }
+    "unit_warrior": {
+      "kind": "rect",
+      "color": "#c0713b"
+    },
+    "unit_tank": {
+      "kind": "rect",
+      "color": "#6b7f99"
+    },
+    "unit_archer": {
+      "kind": "rect",
+      "color": "#5f9e55"
+    },
+    "unit_mage": {
+      "kind": "rect",
+      "color": "#9a5fc0"
+    },
+    "unit_healer": {
+      "kind": "rect",
+      "color": "#d6c26a"
+    },
+    "tile_plain": {
+      "kind": "rect",
+      "color": "#3b4a33"
+    },
+    "tile_forest": {
+      "kind": "rect",
+      "color": "#244a2b"
+    },
+    "tile_rock": {
+      "kind": "rect",
+      "color": "#55524e"
+    },
+    "unit_spearman": {
+      "kind": "rect",
+      "color": "#4fb3b3"
+    },
+    "unit_rogue": {
+      "kind": "rect",
+      "color": "#b04a6b"
+    }
   }
 }

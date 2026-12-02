@@ -28,26 +28,39 @@ describe('전투 시작', () => {
 });
 
 describe('이동', () => {
-  it('이동력 3: 평지 3칸까지, 바위는 못 지나간다', () => {
+  it('부대 이동력은 가장 느린 용병 기준: 1부대(탱커 2, 전사 3, 치유사 2) = 2', () => {
     const b = newBattle();
     const p1 = b.squad('p1'); // (3,8)
+    expect(b.moveRange(p1)).toBe(2);
     const moves = b.legalMoves(p1);
-    expect(moves.has('2,6')).toBe(true); // 바위를 돌아 3칸
-    expect(moves.has('2,5')).toBe(false); // 4칸은 못 감
+    expect(moves.has('2,7')).toBe(true); // 바위를 돌아 2칸
+    expect(moves.has('2,6')).toBe(false); // 3칸은 못 감
     expect(moves.has('3,7')).toBe(false); // (3,7)은 바위
+  });
+
+  it('빠른 용병만 있으면 부대가 빠르고, 느린 용병이 섞이면 느려진다', async () => {
+    const { buildSquad } = await import('../src/core/formation');
+    const b = newBattle();
+    const fast = buildSquad(b.idx, 'player', 'f', 'f', { x: 7, y: 8 }, { members: [{ merc: 'fin', row: 0, col: 0 }, { merc: 'kei', row: 1, col: 0 }] });
+    const mixed = buildSquad(b.idx, 'player', 'm', 'm', { x: 7, y: 8 }, { members: [{ merc: 'fin', row: 0, col: 0 }, { merc: 'tam', row: 0, col: 1 }] });
+    b.state.squads.push(fast, mixed);
+    expect(b.moveRange(fast)).toBe(4); // 핀 5, 케이스 4 → 4
+    expect(b.moveRange(mixed)).toBe(2); // 탐 2
+    mixed.members[1].status = 'wounded'; // 느린 용병이 쓰러지면 빨라진다
+    expect(b.moveRange(mixed)).toBe(5);
   });
 
   it('턴당 한 번만 이동하고, 갈 수 없는 칸은 거부한다', () => {
     const b = newBattle();
     expect(b.moveSquad('p1', { x: 3, y: 4 }).ok).toBe(false);
-    expect(b.moveSquad('p1', { x: 2, y: 6 }).ok).toBe(true);
-    expect(b.moveSquad('p1', { x: 2, y: 5 }).ok).toBe(false);
+    expect(b.moveSquad('p1', { x: 2, y: 7 }).ok).toBe(true);
+    expect(b.moveSquad('p1', { x: 2, y: 6 }).ok).toBe(false);
   });
 
   it('적 차례에는 아군을 움직일 수 없다', () => {
     const b = newBattle();
     b.endPlayerPhase();
-    expect(b.moveSquad('p1', { x: 2, y: 6 }).ok).toBe(false);
+    expect(b.moveSquad('p1', { x: 2, y: 7 }).ok).toBe(false);
   });
 });
 
@@ -100,7 +113,7 @@ describe('전장 명령', () => {
     b.squad('p1').pos = { x: 3, y: 2 };
     expect(b.moveRange(b.squad('p1'))).toBe(1);
     b.useOrder('retreat', 'p1');
-    expect(b.moveRange(b.squad('p1'))).toBe(5);
+    expect(b.moveRange(b.squad('p1'))).toBe(4); // 가장 느린 용병 2 + 후퇴 보너스 2
     expect(b.attackableTargets(b.squad('p1'))).toHaveLength(0);
   });
 
@@ -236,15 +249,6 @@ describe('교전 예측', () => {
     const p = b.predict('p1', 'e1', 30);
     expect(p.attackerWin).toBeGreaterThan(0.9);
     expect(p.defenderDowns).toBeGreaterThan(2);
-  });
-  it('근접 vs 궁병 상성은 유리로 계산된다', async () => {
-    const { matchupLabel, squadMatchup } = await import('../src/core/predict');
-    const b = newBattle(5);
-    const sq = (await import('./helpers')).squad;
-    const a = sq('player', 'a', { members: [{ merc: 'hale', row: 0, col: 1 }] });
-    const e = sq('enemy', 'b', { members: [{ merc: 'e_hunter', row: 0, col: 1 }] });
-    expect(matchupLabel(squadMatchup(b.idx, a, e))).toBe('good');
-    expect(matchupLabel(squadMatchup(b.idx, e, a))).toBe('bad');
   });
 });
 

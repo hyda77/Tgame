@@ -1,23 +1,168 @@
 {
-  "_todo": "TODO(기획 미정): 조건부 전술 최소 버전. 조건·대상 규칙 종류는 시제품 결과로 결정.",
+  "_todo": "TODO(기획 미정): 조건 9종·대상 규칙 11종은 05-combat.md 확정 범위. 이름과 구체 전술 목록은 임시.",
   "items": [
-    { "id": "t_weakest", "name": "체력 가장 낮은 적 공격", "when": { "type": "always" }, "skill": "@basic", "target": "lowest_hp_enemy" },
-    { "id": "t_front", "name": "앞줄 우선 공격", "when": { "type": "always" }, "skill": "@basic", "target": "front_row_enemy" },
-    { "id": "t_back", "name": "뒷줄 우선 공격", "when": { "type": "always" }, "skill": "@basic", "target": "back_row_enemy" },
-    { "id": "t_strongest", "name": "공격력 높은 적 공격", "when": { "type": "always" }, "skill": "@basic", "target": "highest_atk_enemy" },
-
-    { "id": "t_power_front", "name": "강타: 앞줄", "when": { "type": "always" }, "skill": "power_strike", "target": "front_row_enemy" },
-    { "id": "t_power_weak", "name": "강타: 체력 낮은 적", "when": { "type": "always" }, "skill": "power_strike", "target": "lowest_hp_enemy" },
-    { "id": "t_slam_strong", "name": "방패 강타: 공격력 높은 적", "when": { "type": "always" }, "skill": "shield_slam", "target": "highest_atk_enemy" },
-    { "id": "t_slam_front", "name": "방패 강타: 앞줄", "when": { "type": "always" }, "skill": "shield_slam", "target": "front_row_enemy" },
-
-    { "id": "t_aimed_back", "name": "조준 사격: 뒷줄", "when": { "type": "always" }, "skill": "aimed_shot", "target": "back_row_enemy" },
-    { "id": "t_aimed_weak", "name": "조준 사격: 체력 낮은 적", "when": { "type": "always" }, "skill": "aimed_shot", "target": "lowest_hp_enemy" },
-
-    { "id": "t_fireball_strong", "name": "화염구: 공격력 높은 적", "when": { "type": "always" }, "skill": "fireball", "target": "highest_atk_enemy" },
-    { "id": "t_fireball_late", "name": "2라운드부터 화염구: 체력 낮은 적", "when": { "type": "round_at_least", "value": 2 }, "skill": "fireball", "target": "lowest_hp_enemy" },
-
-    { "id": "t_heal_50", "name": "아군 체력 50% 이하면 회복", "when": { "type": "any_ally_hp_below", "value": 0.5 }, "skill": "heal", "target": "lowest_hp_ally" },
-    { "id": "t_heal_75", "name": "아군 체력 75% 이하면 회복", "when": { "type": "any_ally_hp_below", "value": 0.75 }, "skill": "heal", "target": "lowest_hp_ally" }
+    {
+      "id": "t_weakest",
+      "name": "체력 가장 낮은 적 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "lowest_hp_enemy"
+    },
+    {
+      "id": "t_front",
+      "name": "앞줄 우선 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "front_row_enemy"
+    },
+    {
+      "id": "t_back",
+      "name": "뒷줄 우선 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "back_row_enemy"
+    },
+    {
+      "id": "t_strongest",
+      "name": "공격력 높은 적 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "highest_atk_enemy"
+    },
+    {
+      "id": "t_fastest",
+      "name": "속도 가장 빠른 적 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "fastest_enemy"
+    },
+    {
+      "id": "t_slowest",
+      "name": "속도 가장 느린 적 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "slowest_enemy"
+    },
+    {
+      "id": "t_low_def",
+      "name": "물리 방어가 낮은 적 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "lowest_def_enemy"
+    },
+    {
+      "id": "t_low_mdef",
+      "name": "마법 방어가 낮은 적 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "lowest_mdef_enemy"
+    },
+    {
+      "id": "t_mage_first",
+      "name": "마법사 우선 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "class_enemy",
+      "targetClass": "mage"
+    },
+    {
+      "id": "t_healer_first",
+      "name": "치유사 우선 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "class_enemy",
+      "targetClass": "healer"
+    },
+    {
+      "id": "t_archer_first",
+      "name": "궁수 우선 공격",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@basic",
+      "target": "class_enemy",
+      "targetClass": "archer"
+    },
+    {
+      "id": "t_back_if_mage",
+      "name": "적 뒷줄에 마법사가 있으면 뒷줄 공격",
+      "when": {
+        "type": "enemy_has_class",
+        "classId": "mage",
+        "row": "back"
+      },
+      "skill": "@basic",
+      "target": "back_row_enemy"
+    },
+    {
+      "id": "t_fast_weakest",
+      "name": "내가 모든 적보다 빠르면 체력 낮은 적 공격",
+      "when": {
+        "type": "speed_vs_enemies",
+        "mode": "faster_than_all"
+      },
+      "skill": "@basic",
+      "target": "lowest_hp_enemy"
+    },
+    {
+      "id": "t_last_few",
+      "name": "적이 2명 이하면 체력 낮은 적 공격",
+      "when": {
+        "type": "enemy_alive_at_most",
+        "value": 2
+      },
+      "skill": "@basic",
+      "target": "lowest_hp_enemy"
+    },
+    {
+      "id": "t_wounded_front",
+      "name": "우리 중상자가 2명 이상이면 앞줄 공격",
+      "when": {
+        "type": "ally_wounded_at_least",
+        "value": 2
+      },
+      "skill": "@basic",
+      "target": "front_row_enemy"
+    },
+    {
+      "id": "t_heal_50",
+      "name": "아군 체력 50% 이하면 회복",
+      "when": {
+        "type": "any_ally_hp_below",
+        "value": 0.5
+      },
+      "skill": "heal",
+      "target": "lowest_hp_ally"
+    },
+    {
+      "id": "t_heal_75",
+      "name": "아군 체력 75% 이하면 회복",
+      "when": {
+        "type": "any_ally_hp_below",
+        "value": 0.75
+      },
+      "skill": "heal",
+      "target": "lowest_hp_ally"
+    }
   ]
 }

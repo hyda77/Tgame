@@ -80,14 +80,16 @@ export class Battle {
   }
 
   /**
-   * 이 부대의 이번 턴 이동력 (적과 맞닿아 있으면 줄어들고, 명령 보너스가 더해진다)
-   * TODO(기획 미정): 이동 거리, 턴당 이동 1회+공격 1회, 교전 중 이동 제한은 시제품용 임시 규칙
+   * 이 부대의 이번 턴 이동력: 살아 있는 용병 중 가장 느린 용병 기준이다 (05-combat.md).
+   * 적과 맞닿아 있으면 상한이 줄어들고, 명령 보너스가 더해진다.
+   * TODO(기획 미정): 턴당 이동 1회+공격 1회, 교전 중 이동 제한은 시제품용 임시 규칙
    */
   moveRange(squad: SquadState): number {
     const mv = this.state.data.rules.move;
     const fx = squad.orderEffects;
+    const slowest = Math.min(...squad.members.filter((m) => m.status === 'ok').map((m) => m.move));
     const engaged = adjacentEnemies(this.state, squad).length > 0;
-    const base = engaged && !fx.ignoreEngagedLimit ? mv.engaged : mv.base;
+    const base = engaged && !fx.ignoreEngagedLimit ? Math.min(slowest, mv.engaged) : slowest;
     return base + (fx.moveBonus ?? 0);
   }
 

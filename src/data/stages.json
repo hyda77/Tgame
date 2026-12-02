@@ -86,7 +86,7 @@
               "col": 1
             },
             {
-              "merc": "e_hunter",
+              "merc": "e_cutpurse",
               "row": 1,
               "col": 2
             }
@@ -111,9 +111,9 @@
               "col": 1
             },
             {
-              "merc": "e_thug",
-              "row": 0,
-              "col": 2
+              "merc": "e_lancer",
+              "row": 1,
+              "col": 0
             },
             {
               "merc": "e_herbalist",

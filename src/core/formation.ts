@@ -77,11 +77,14 @@ export function buildSquad(
       hp: def.stats.maxHp,
       atk: def.stats.atk,
       def: def.stats.def,
+      mdef: def.stats.mdef,
       spd: def.stats.spd,
+      move: def.stats.move,
+      crit: def.stats.crit,
+      eva: def.stats.eva,
       row: fm.row,
       col: fm.col,
       tactics: [...(fm.tactics ?? def.tactics)].slice(0, idx.data.rules.squad.tacticSlots),
-      cooldowns: {},
       status: 'ok',
     };
   });

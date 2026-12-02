@@ -1,31 +1,321 @@
 {
-  "_todo": "TODO(기획 미정): 능력치 종류(hp/atk/def/spd)와 모든 수치, 용병 이름은 시제품용 임시값.",
+  "_todo": "TODO(기획 미정): 능력치 8종의 모든 수치와 용병 이름은 시제품용 임시값. 클래스 성향(11-classes.md)에 맞춰 등급 배율로 생성한 뒤 일부 손으로 조정.",
   "items": [
-    { "id": "leon", "name": "레온", "classId": "warrior", "grade": "elite", "isHero": true, "command": 2,
-      "stats": { "maxHp": 110, "atk": 17, "def": 9, "spd": 8 }, "tactics": ["t_power_front", "t_weakest"] },
-    { "id": "borg", "name": "보르그", "classId": "tank", "grade": "skilled",
-      "stats": { "maxHp": 140, "atk": 10, "def": 14, "spd": 4 }, "tactics": ["t_slam_strong", "t_front"] },
-    { "id": "tam", "name": "탐", "classId": "tank", "grade": "nameless",
-      "stats": { "maxHp": 110, "atk": 8, "def": 11, "spd": 3 }, "tactics": ["t_front"] },
-    { "id": "rusk", "name": "러스크", "classId": "warrior", "grade": "nameless",
-      "stats": { "maxHp": 90, "atk": 13, "def": 7, "spd": 6 }, "tactics": ["t_weakest"] },
-    { "id": "hale", "name": "헤일", "classId": "warrior", "grade": "skilled",
-      "stats": { "maxHp": 100, "atk": 15, "def": 8, "spd": 7 }, "tactics": ["t_power_weak", "t_front"] },
-    { "id": "mira", "name": "미라", "classId": "archer", "grade": "skilled",
-      "stats": { "maxHp": 70, "atk": 15, "def": 4, "spd": 9 }, "tactics": ["t_aimed_back", "t_weakest"] },
-    { "id": "pip", "name": "핍", "classId": "archer", "grade": "nameless",
-      "stats": { "maxHp": 60, "atk": 12, "def": 3, "spd": 8 }, "tactics": ["t_weakest"] },
-    { "id": "elda", "name": "엘다", "classId": "mage", "grade": "elite",
-      "stats": { "maxHp": 65, "atk": 20, "def": 3, "spd": 6 }, "tactics": ["t_fireball_strong", "t_back"] },
-    { "id": "nox", "name": "녹스", "classId": "mage", "grade": "nameless",
-      "stats": { "maxHp": 55, "atk": 14, "def": 2, "spd": 5 }, "tactics": ["t_weakest"] },
-    { "id": "sera", "name": "세라", "classId": "healer", "grade": "skilled",
-      "stats": { "maxHp": 70, "atk": 12, "def": 4, "spd": 7 }, "tactics": ["t_heal_50", "t_weakest"] },
-    { "id": "oli", "name": "올리", "classId": "healer", "grade": "nameless",
-      "stats": { "maxHp": 60, "atk": 9, "def": 3, "spd": 6 }, "tactics": ["t_heal_50", "t_front"] },
-    { "id": "vega", "name": "베가", "classId": "warrior", "grade": "champion",
-      "stats": { "maxHp": 130, "atk": 20, "def": 10, "spd": 9 }, "tactics": ["t_power_front", "t_weakest"] },
-    { "id": "gar", "name": "가르", "classId": "archer", "grade": "unique",
-      "stats": { "maxHp": 90, "atk": 26, "def": 6, "spd": 11 }, "tactics": ["t_aimed_back", "t_aimed_weak"] }
+    {
+      "id": "leon",
+      "name": "레온",
+      "classId": "spearman",
+      "grade": "elite",
+      "isHero": true,
+      "command": 2,
+      "stats": {
+        "maxHp": 106,
+        "atk": 16,
+        "def": 12,
+        "mdef": 6,
+        "spd": 7,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest",
+        "t_strongest"
+      ]
+    },
+    {
+      "id": "borg",
+      "name": "보르그",
+      "classId": "tank",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 135,
+        "atk": 9,
+        "def": 14,
+        "mdef": 4,
+        "spd": 3,
+        "move": 2,
+        "crit": 2,
+        "eva": 0
+      },
+      "tactics": [
+        "t_front"
+      ]
+    },
+    {
+      "id": "tam",
+      "name": "탐",
+      "classId": "tank",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 122,
+        "atk": 8,
+        "def": 13,
+        "mdef": 4,
+        "spd": 2,
+        "move": 2,
+        "crit": 2,
+        "eva": 0
+      },
+      "tactics": [
+        "t_front"
+      ]
+    },
+    {
+      "id": "rusk",
+      "name": "러스크",
+      "classId": "warrior",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 90,
+        "atk": 14,
+        "def": 8,
+        "mdef": 4,
+        "spd": 5,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "hale",
+      "name": "헤일",
+      "classId": "spearman",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 95,
+        "atk": 14,
+        "def": 11,
+        "mdef": 5,
+        "spd": 7,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_front",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "lance",
+      "name": "랜스",
+      "classId": "spearman",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 86,
+        "atk": 13,
+        "def": 10,
+        "mdef": 4,
+        "spd": 6,
+        "move": 4,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_front",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "kei",
+      "name": "케이",
+      "classId": "rogue",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 65,
+        "atk": 14,
+        "def": 4,
+        "mdef": 4,
+        "spd": 11,
+        "move": 4,
+        "crit": 20,
+        "eva": 25
+      },
+      "tactics": [
+        "t_mage_first",
+        "t_back"
+      ]
+    },
+    {
+      "id": "fin",
+      "name": "핀",
+      "classId": "rogue",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 58,
+        "atk": 13,
+        "def": 4,
+        "mdef": 4,
+        "spd": 10,
+        "move": 5,
+        "crit": 20,
+        "eva": 25
+      },
+      "tactics": [
+        "t_mage_first",
+        "t_back"
+      ]
+    },
+    {
+      "id": "mira",
+      "name": "미라",
+      "classId": "archer",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 65,
+        "atk": 14,
+        "def": 4,
+        "mdef": 5,
+        "spd": 10,
+        "move": 3,
+        "crit": 25,
+        "eva": 10
+      },
+      "tactics": [
+        "t_back_if_mage",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "pip",
+      "name": "핍",
+      "classId": "archer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 58,
+        "atk": 13,
+        "def": 4,
+        "mdef": 4,
+        "spd": 9,
+        "move": 4,
+        "crit": 25,
+        "eva": 10
+      },
+      "tactics": [
+        "t_back_if_mage",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "elda",
+      "name": "엘다",
+      "classId": "mage",
+      "grade": "elite",
+      "stats": {
+        "maxHp": 67,
+        "atk": 21,
+        "def": 3,
+        "mdef": 13,
+        "spd": 5,
+        "move": 2,
+        "crit": 5,
+        "eva": 2
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "nox",
+      "name": "녹스",
+      "classId": "mage",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 54,
+        "atk": 17,
+        "def": 3,
+        "mdef": 11,
+        "spd": 5,
+        "move": 2,
+        "crit": 5,
+        "eva": 2
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "sera",
+      "name": "세라",
+      "classId": "healer",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 65,
+        "atk": 9,
+        "def": 3,
+        "mdef": 12,
+        "spd": 6,
+        "move": 2,
+        "crit": 0,
+        "eva": 2
+      },
+      "tactics": [
+        "t_heal_50",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "oli",
+      "name": "올리",
+      "classId": "healer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 58,
+        "atk": 8,
+        "def": 3,
+        "mdef": 11,
+        "spd": 5,
+        "move": 2,
+        "crit": 0,
+        "eva": 2
+      },
+      "tactics": [
+        "t_heal_50",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "vega",
+      "name": "베가",
+      "classId": "warrior",
+      "grade": "champion",
+      "stats": {
+        "maxHp": 125,
+        "atk": 20,
+        "def": 11,
+        "mdef": 5,
+        "spd": 8,
+        "move": 3,
+        "crit": 8,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "gar",
+      "name": "가르",
+      "classId": "archer",
+      "grade": "unique",
+      "stats": {
+        "maxHp": 91,
+        "atk": 20,
+        "def": 6,
+        "mdef": 7,
+        "spd": 12,
+        "move": 3,
+        "crit": 35,
+        "eva": 15
+      },
+      "tactics": [
+        "t_back_if_mage",
+        "t_weakest"
+      ]
+    }
   ]
 }
