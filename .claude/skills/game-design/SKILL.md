@@ -36,6 +36,7 @@ description: 용병단 전술 RPG(가제)의 기획서이자 개발 규칙. 이 
 | [08-world.md](08-world.md) | 세계관, 스토리 | 분위기 확정 |
 | [09-roadmap.md](09-roadmap.md) | 개발 순서 | 확정 |
 | [10-prototype-1.md](10-prototype-1.md) | 전투 시제품 1차 범위 | 확정 |
+| [11-classes.md](11-classes.md) | 기본 클래스 7개의 규칙(줄, 사거리, 이동력) | 설계 중 |
 
 ## 기획 수정 방법
 - 기획이 바뀌면 해당 파일만 고치고, 위 표의 "상태"를 갱신한다.
