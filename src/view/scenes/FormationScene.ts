@@ -103,11 +103,6 @@ export class FormationScene extends Phaser.Scene {
       () => {
         if (validateFormation(idx, session.formation).length > 0) return;
         session.nextSeed++;
-        if (!this.scene.get('Battle')) {
-          this.message = '전투 화면은 다음 단계에서 연결됩니다';
-          this.refresh();
-          return;
-        }
         this.scene.start('Battle');
       },
       { fill: errors.length === 0 ? C.accent : C.panel2, color: errors.length === 0 ? '#1a1208' : T.dim, size: 14, enabled: errors.length === 0 },

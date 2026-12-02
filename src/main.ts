@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { BattleScene } from './view/scenes/BattleScene';
 import { FormationScene } from './view/scenes/FormationScene';
 import { H, SCALE, W } from './view/theme';
 
@@ -13,5 +14,5 @@ new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: { activePointers: 2 },
-  scene: [FormationScene],
+  scene: [FormationScene, BattleScene],
 });
