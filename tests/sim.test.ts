@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../src/data';
-import { runSimulation } from '../tools/sim/simulate';
+import { runSimulation } from '../src/core/simulate';
 
 describe('전투 시뮬레이터', () => {
   it('화면 없이 여러 판을 돌려 통계를 낸다', () => {

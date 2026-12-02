@@ -3,7 +3,7 @@
 import { gameData } from '../../src/data';
 import { indexData, validateGameData } from '../../src/core/dataIndex';
 import { validateFormation } from '../../src/core/formation';
-import { runSimulation } from './simulate';
+import { runSimulation } from '../../src/core/simulate';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -47,5 +47,11 @@ for (const side of ['player', 'enemy'] as const) {
   for (const m of rows) {
     console.log(`${pad(m.name, 12)}${num(m.avgDamage, 9)}${num(m.avgTaken, 10)}${num(m.avgHealed, 8)}${pct(m.downRate).padStart(8)}`);
   }
+}
+
+console.log('\n[클래스별 — 용병 1명당 1판 평균]');
+console.log(`${pad('클래스', 10)}${pad('편', 6)}${'판당 인원'.padStart(9)}${'준 피해'.padStart(9)}${'받은 피해'.padStart(10)}${'치유량'.padStart(8)}${'쓰러짐'.padStart(8)}`);
+for (const c of [...r.classes].sort((a, b) => a.side.localeCompare(b.side) || b.avgDamage - a.avgDamage)) {
+  console.log(`${pad(c.name, 10)}${pad(c.side === 'player' ? '아군' : '적', 6)}${num(c.perBattle, 9)}${num(c.avgDamage, 9)}${num(c.avgTaken, 10)}${num(c.avgHealed, 8)}${pct(c.downRate).padStart(8)}`);
 }
 console.log('');

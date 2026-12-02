@@ -184,3 +184,37 @@ describe('자동 진행', () => {
     expect(total).toBe(taken);
   });
 });
+
+describe('교전 예측', () => {
+  it('확률의 합이 1이고, 실제 전투 상태와 난수를 건드리지 않는다', () => {
+    const b = newBattle(5);
+    b.squad('p1').pos = { x: 3, y: 2 };
+    const before = JSON.stringify(b.state.squads);
+    const rng = b.state.rngState;
+    const p = b.predict('p1', 'e1', 30);
+    expect(p.attackerWin + p.defenderWin + p.draw).toBeCloseTo(1, 5);
+    expect(JSON.stringify(b.state.squads)).toBe(before);
+    expect(b.state.rngState).toBe(rng);
+    expect(b.state.history).toHaveLength(0);
+  });
+  it('같은 입력이면 같은 예측', () => {
+    const b = newBattle(5);
+    expect(b.predict('p1', 'e1', 20)).toEqual(b.predict('p1', 'e1', 20));
+  });
+  it('압도적인 쪽이 이긴다고 예측한다', () => {
+    const b = newBattle(5);
+    for (const m of b.squad('e1').members) m.hp = 1;
+    const p = b.predict('p1', 'e1', 30);
+    expect(p.attackerWin).toBeGreaterThan(0.9);
+    expect(p.defenderDowns).toBeGreaterThan(2);
+  });
+  it('근접 vs 궁병 상성은 유리로 계산된다', async () => {
+    const { matchupLabel, squadMatchup } = await import('../src/core/predict');
+    const b = newBattle(5);
+    const sq = (await import('./helpers')).squad;
+    const a = sq('player', 'a', { members: [{ merc: 'hale', row: 0, col: 1 }] });
+    const e = sq('enemy', 'b', { members: [{ merc: 'e_hunter', row: 0, col: 1 }] });
+    expect(matchupLabel(squadMatchup(b.idx, a, e))).toBe('good');
+    expect(matchupLabel(squadMatchup(b.idx, e, a))).toBe('bad');
+  });
+});

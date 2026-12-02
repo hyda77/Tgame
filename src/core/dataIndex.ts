@@ -71,7 +71,9 @@ export function validateGameData(data: GameData): string[] {
   const classDefs = new Map(data.classes.map((c) => [c.id, c]));
 
   for (const c of data.classes) {
+    if (!c.role || !c.description) errors.push(`클래스 ${c.id}: 역할/설명이 비어 있음`);
     if (!ids.skill.has(c.basicSkill)) errors.push(`클래스 ${c.id}: 기본 스킬 ${c.basicSkill} 없음`);
+    if (data.rules.matchup.names[c.family] === undefined) errors.push(`클래스 ${c.id}: 계열 ${c.family}의 이름이 rules.matchup.names에 없음`);
     if (!c.skills.includes(c.basicSkill)) errors.push(`클래스 ${c.id}: 기본 스킬이 skills에 없음`);
     for (const s of c.skills) if (!ids.skill.has(s)) errors.push(`클래스 ${c.id}: 스킬 ${s} 없음`);
     for (const t of c.tacticPool) {
@@ -85,6 +87,7 @@ export function validateGameData(data: GameData): string[] {
     }
     if (!data.assets[c.art]) errors.push(`클래스 ${c.id}: 그림 ID ${c.art}가 assets에 없음`);
   }
+  for (const sk of data.skills) if (!sk.description) errors.push(`스킬 ${sk.id}: 설명이 비어 있음`);
   for (const t of data.terrain) if (!data.assets[t.art]) errors.push(`지형 ${t.id}: 그림 ID ${t.art} 없음`);
   for (const t of data.tactics) {
     if (t.skill !== '@basic' && !ids.skill.has(t.skill)) errors.push(`전술 ${t.id}: 스킬 ${t.skill} 없음`);

@@ -29,6 +29,8 @@
 - 교전 행동 순서: 속도 높은 순, 동률은 무작위 (`src/core/combat.ts`)
 - 부대는 턴당 이동 1회 + 공격 1회, 공격하면 그 턴 행동 끝 (`src/core/battle.ts`)
 - 적 AI: 가장 가까운 아군 부대로 다가가 맞닿으면 공격, 주인공 부대 우선 (`src/core/ai.ts`)
+- 교전 예측: 교전을 60번 미리 돌려 확률을 낸다. 편성 화면 '승률 예측'은 자동 지휘 20판 (`src/core/predict.ts`, `src/view/scenes/FormationScene.ts`)
+- 횡스크롤 교전 화면의 배치(앞줄 x, 칸 간격, 속도)는 화면 좌표 상수 (`src/view/EngagementView.ts` 맨 위). 화면 방향(세로/가로)은 미정
 - 게임 상태 저장 없음 (`src/state/session.ts`)
 
 ## 05-combat.md "미정" 항목과의 대응

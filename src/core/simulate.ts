@@ -1,6 +1,7 @@
 // 전투 시뮬레이터 핵심: 화면 없이 같은 전투를 여러 번 돌려 통계를 낸다.
-import { Battle } from '../../src/core/battle';
-import type { GameData, SquadSetup } from '../../src/core/types';
+// (tools/sim 명령줄과 편성 화면의 '예상 승률'이 함께 쓴다.)
+import { Battle } from './battle';
+import type { GameData, SquadSetup } from './types';
 
 export interface MercReport {
   id: string;
@@ -12,6 +13,19 @@ export interface MercReport {
   avgHealed: number;
   /** 1판당 쓰러진 횟수(0~1) */
   downRate: number;
+}
+
+export interface ClassReport {
+  id: string;
+  name: string;
+  side: 'player' | 'enemy';
+  /** 이 클래스 용병 1명당 1판 평균 */
+  avgDamage: number;
+  avgTaken: number;
+  avgHealed: number;
+  downRate: number;
+  /** 한 판에 평균 몇 명 나오는지 */
+  perBattle: number;
 }
 
 export interface SimReport {
@@ -27,6 +41,7 @@ export interface SimReport {
   avgTurnsLoss: number;
   avgEngagements: number;
   mercs: MercReport[];
+  classes: ClassReport[];
 }
 
 export function runSimulation(
@@ -42,6 +57,8 @@ export function runSimulation(
   let turnsWin = 0;
   let turnsLoss = 0;
   let engagements = 0;
+  const clsAcc = new Map<string, { name: string; side: 'player' | 'enemy'; dmg: number; taken: number; heal: number; downs: number; n: number }>();
+  const clsName = new Map(data.classes.map((c) => [c.id, c.name]));
   const acc = new Map<string, { name: string; side: 'player' | 'enemy'; dmg: number; taken: number; heal: number; downs: number; n: number }>();
 
   for (let i = 0; i < runs; i++) {
@@ -71,6 +88,14 @@ export function runSimulation(
         a.downs += st.downs;
         a.n += 1; // 같은 용병이 한 판에 여럿이면 각각 센다
         acc.set(k, a);
+        const ck = `${m.side}:${m.classId}`;
+        const c = clsAcc.get(ck) ?? { name: clsName.get(m.classId) ?? m.classId, side: m.side, dmg: 0, taken: 0, heal: 0, downs: 0, n: 0 };
+        c.dmg += st.damage;
+        c.taken += st.taken;
+        c.heal += st.healed;
+        c.downs += st.downs;
+        c.n += 1;
+        clsAcc.set(ck, c);
       }
     }
   }
@@ -85,6 +110,17 @@ export function runSimulation(
     downRate: a.downs / a.n,
   }));
 
+  const classes: ClassReport[] = [...clsAcc.entries()].map(([k, c]) => ({
+    id: k.split(':')[1],
+    name: c.name,
+    side: c.side,
+    avgDamage: c.dmg / c.n,
+    avgTaken: c.taken / c.n,
+    avgHealed: c.heal / c.n,
+    downRate: c.downs / c.n,
+    perBattle: c.n / runs,
+  }));
+
   const losses = runs - wins;
   return {
     runs,
@@ -97,5 +133,6 @@ export function runSimulation(
     avgTurnsLoss: losses ? turnsLoss / losses : 0,
     avgEngagements: engagements / runs,
     mercs,
+    classes,
   };
 }
