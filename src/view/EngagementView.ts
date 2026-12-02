@@ -1,29 +1,37 @@
-// 교전 연출: 두 부대의 진형을 위아래로 보여주고, 교전 기록을 하나씩 재생한다.
+// 교전 연출 (횡스크롤): 왼쪽에 아군, 오른쪽에 적이 마주 서서 싸운다. (유니콘 오버로드식)
+// 앞줄이 가운데에 가깝고, 3칸은 위아래로 엇갈려 선다.
 // 규칙(core)이 이미 계산해 둔 결과(EngagementResult)를 보여주기만 한다.
+// 좌표는 전부 아래 상수에서 나온다 (나중에 가로 화면으로 바꿀 때 여기만 고치면 된다).
 import Phaser from 'phaser';
 import type { EngagementEvent, EngagementResult, MercState, SquadState } from '../core/types';
-import { drawArt } from './art';
+import { artColor } from './art';
 import { data, idx } from './context';
 import { C, H, T, W, txt } from './theme';
 import { drawHpBar, makeButton } from './ui';
 
-const CELL_W = 100;
-const CELL_H = 62;
-const GAP = 4;
-const GRID_X = (W - (3 * CELL_W + 2 * GAP)) / 2;
-// 위: 적 (뒷줄이 맨 위, 앞줄이 가운데 쪽) / 아래: 아군 (앞줄이 가운데 쪽, 뒷줄이 맨 아래)
-const ROW_Y = { topBack: 70, topFront: 70 + CELL_H + GAP, bottomFront: 70 + 2 * (CELL_H + GAP) + 26, bottomBack: 70 + 3 * (CELL_H + GAP) + 26 };
+const SCENE_H = 372; // 장면 영역 높이 (아래는 기록)
+const UNIT_W = 30;
+const UNIT_H = 36;
+/** 줄(앞/뒤)별 x 위치, 칸(0~2)별 y 위치. 뒷줄은 살짝 위로 올려 엇갈리게 한다. */
+const X_FRONT = 112;
+const X_BACK = 44;
+const LANE_Y = [140, 218, 296];
+const BACK_SHIFT = -26;
+const MELEE_GAP = 36; // 근접 공격 때 적 앞에 서는 거리
+
+type Side = 'left' | 'right';
 
 interface Cell {
   m: MercState;
+  side: Side;
   box: Phaser.GameObjects.Container;
-  rect: Phaser.GameObjects.Rectangle;
+  body: Phaser.GameObjects.Rectangle;
   hpG: Phaser.GameObjects.Graphics;
   hpText: Phaser.GameObjects.Text;
   hp: number;
   baseX: number;
   baseY: number;
-  isTop: boolean;
+  color: number;
 }
 
 export class EngagementView {
@@ -46,7 +54,7 @@ export class EngagementView {
   async play(): Promise<void> {
     this.build();
     this.say(`${this.attacker.name} → ${this.defender.name} 교전 시작`);
-    await this.wait(350);
+    await this.wait(400);
     for (const e of this.result.events) {
       if (this.skipping) this.applyInstant(e);
       else await this.animate(e);
@@ -59,20 +67,30 @@ export class EngagementView {
   private build(): void {
     const s = this.scene;
     this.layer = s.add.container(0, 0).setDepth(60);
-    const dim = s.add.rectangle(0, 0, W, H, 0x0c0a08, 1).setOrigin(0, 0).setInteractive();
-    this.layer.add(dim);
-    const enemy = this.attacker.side === 'enemy' ? this.attacker : this.defender;
-    const player = this.attacker.side === 'enemy' ? this.defender : this.attacker;
-    this.layer.add(txt(s, 12, 10, enemy.name, 14, T.bad));
-    this.layer.add(txt(s, W - 12, 10, `${this.attacker.name} 공격`, 11, T.dim).setOrigin(1, 0));
-    this.layer.add(txt(s, 12, ROW_Y.bottomBack + CELL_H + 8, player.name, 14, T.accent));
-    this.roundText = txt(s, W / 2, ROW_Y.topFront + CELL_H + 8, '', 13, T.text).setOrigin(0.5, 0);
+    this.layer.add(s.add.rectangle(0, 0, W, H, 0x0c0a08, 1).setOrigin(0, 0).setInteractive());
+
+    // 배경: 하늘, 땅, 가운데 선
+    const bg = s.add.graphics();
+    bg.fillStyle(0x1b2430, 1).fillRect(0, 0, W, SCENE_H);
+    bg.fillStyle(0x2f3b27, 1).fillRect(0, 96, W, SCENE_H - 96);
+    bg.fillStyle(0x3a4830, 1).fillRect(0, 96, W, 6);
+    bg.lineStyle(1, 0xffffff, 0.05);
+    for (const y of LANE_Y) bg.lineBetween(0, y + 20, W, y + 20);
+    bg.lineStyle(1, 0xffffff, 0.12).lineBetween(W / 2, 110, W / 2, SCENE_H - 8);
+    this.layer.add(bg);
+
+    const player = this.attacker.side === 'player' ? this.attacker : this.defender;
+    const enemy = this.attacker.side === 'player' ? this.defender : this.attacker;
+    const atkMark = (sq: SquadState) => (sq === this.attacker ? '⚔ ' : '');
+    this.layer.add(txt(s, 10, 8, `${atkMark(player)}${player.name}`, 13, T.accent));
+    this.layer.add(txt(s, W - 10, 8, `${atkMark(enemy)}${enemy.name}`, 13, T.bad).setOrigin(1, 0));
+    this.roundText = txt(s, W / 2, 56, '', 16, T.text, { fontStyle: 'bold' }).setOrigin(0.5, 0);
     this.layer.add(this.roundText);
 
-    this.addSquad(enemy, true);
-    this.addSquad(player, false);
+    this.addSquad(player, 'left');
+    this.addSquad(enemy, 'right');
 
-    this.logText = txt(s, 12, 420, '', 11, T.dim, { wordWrap: { width: W - 24 }, lineSpacing: 2 });
+    this.logText = txt(s, 12, SCENE_H + 12, '', 11, T.dim, { wordWrap: { width: W - 24 }, lineSpacing: 2 });
     this.layer.add(this.logText);
 
     const speed = makeButton(s, 12, H - 40, 100, 30, '속도 ×1', () => {
@@ -85,38 +103,51 @@ export class EngagementView {
     this.layer.add([speed.box, speed.label, skip.box, skip.label]);
   }
 
-  private addSquad(sq: SquadState, isTop: boolean): void {
+  private pos(m: MercState, side: Side): { x: number; y: number } {
+    const front = m.row === 0;
+    const dx = front ? X_FRONT : X_BACK;
+    const x = side === 'left' ? dx : W - dx;
+    const y = LANE_Y[m.col] + (front ? 0 : BACK_SHIFT);
+    return { x, y };
+  }
+
+  private addSquad(sq: SquadState, side: Side): void {
     const s = this.scene;
     for (const m of sq.members) {
-      const row = isTop ? (m.row === 1 ? ROW_Y.topBack : ROW_Y.topFront) : m.row === 0 ? ROW_Y.bottomFront : ROW_Y.bottomBack;
-      const x = GRID_X + m.col * (CELL_W + GAP);
-      const bg = s.add.rectangle(0, 0, CELL_W, CELL_H, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line);
-      const rect = drawArt(s, data, m.art, 18, 20, 26);
-      const name = txt(s, 36, 6, `${m.isHero ? '★' : ''}${m.name}`, 12, T.text);
-      const cls = txt(s, 36, 22, idx.cls(m.classId).name, 10, T.dim);
+      const { x, y } = this.pos(m, side);
+      const color = artColor(data, m.art);
+      const shadow = s.add.ellipse(0, UNIT_H / 2 - 2, UNIT_W + 8, 10, 0x000000, 0.35);
+      const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
+      const name = txt(s, 0, UNIT_H / 2 + 5, `${m.isHero ? '★' : ''}${m.name}`, 10, T.text).setOrigin(0.5, 0);
       const hpG = s.add.graphics();
-      const hp = this.result.startHp[m.uid] ?? m.hp;
-      const hpText = txt(s, CELL_W - 6, 36, '', 10, T.text).setOrigin(1, 0);
-      const box = s.add.container(x, row, [bg, rect, name, cls, hpG, hpText]);
+      const hpText = txt(s, 0, -UNIT_H / 2 - 22, '', 9, T.dim).setOrigin(0.5, 0);
+      const box = s.add.container(x, y, [shadow, body, name, hpG, hpText]);
       this.layer.add(box);
-      const cell: Cell = { m, box, rect, hpG, hpText, hp, baseX: x, baseY: row, isTop };
+      const cell: Cell = { m, side, box, body, hpG, hpText, hp: this.result.startHp[m.uid] ?? m.hp, baseX: x, baseY: y, color };
       this.cells.set(m.uid, cell);
       this.drawHp(cell);
+      if (cell.hp <= 0) this.setFallen(cell, true);
     }
   }
 
   private drawHp(c: Cell): void {
     c.hpG.clear();
-    drawHpBar(c.hpG, 6, 51, CELL_W - 12, 6, c.hp / c.m.maxHp);
-    c.hpText.setText(c.hp > 0 ? `${c.hp}/${c.m.maxHp}` : '중상');
-    c.hpText.setColor(c.hp > 0 ? T.text : T.bad);
-    c.hpText.setPosition(CELL_W - 6, 36);
-    c.box.setAlpha(c.hp > 0 ? 1 : 0.45);
+    drawHpBar(c.hpG, -18, -UNIT_H / 2 - 9, 36, 5, c.hp / c.m.maxHp);
+    c.hpText.setText(c.hp > 0 ? `${c.hp}` : '중상');
+    c.hpText.setColor(c.hp > 0 ? T.dim : T.bad);
+  }
+
+  private setFallen(c: Cell, instant = false): void {
+    if (instant) {
+      c.box.setAngle(c.side === 'left' ? -80 : 80).setAlpha(0.4);
+      return;
+    }
+    this.scene.tweens.add({ targets: c.box, angle: c.side === 'left' ? -80 : 80, alpha: 0.4, duration: 260 / this.speed, ease: 'Quad.easeIn' });
   }
 
   private say(line: string): void {
     this.logLines.push(line);
-    this.logText.setText(this.logLines.slice(-9).join('\n'));
+    this.logText.setText(this.logLines.slice(-12).join('\n'));
   }
 
   // ───────── 재생 ─────────
@@ -145,43 +176,84 @@ export class EngagementView {
     }
     const actor = this.cells.get(e.actor)!;
     const target = this.cells.get(e.target)!;
-    const dir = target.baseY === actor.baseY ? 0 : target.baseY > actor.baseY ? 1 : -1;
-    // 공격 직전 짧은 멈춤 + 앞으로 내딛기
-    actor.box.setDepth(2);
-    await this.tween({ targets: actor.box, y: actor.baseY + dir * 12, duration: 110, ease: 'Sine.easeOut', yoyo: true });
-    actor.box.setDepth(0);
-    this.say(e.line);
-    if (e.type === 'attack') {
+    const skill = idx.skill(e.skill);
+    const dir = actor.side === 'left' ? 1 : -1;
+    this.layer.bringToTop(actor.box);
+    this.popup(actor.baseX, actor.baseY - UNIT_H / 2 - 26, skill.name, T.accent, 11);
+
+    // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다
+    await this.tween({ targets: actor.box, scaleX: 1.15, scaleY: 1.15, duration: 90, yoyo: true });
+
+    if (e.type === 'heal') {
+      await this.projectile(actor, target, 0x6fe08a, 'orb');
+      this.say(e.line);
       target.hp = e.targetHp;
-      this.flash(target);
-      this.popup(target, `-${e.damage}${e.mult > 1.001 ? '▲' : e.mult < 0.999 ? '▼' : ''}`, '#ff8a7a');
       this.drawHp(target);
-      await this.shake(target);
+      this.flash(target, 0x9af0b0);
+      this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, `+${e.amount}`, '#8fd37f', 18);
+      await this.wait(260);
+      return;
+    }
+
+    if (skill.reach === 'melee') {
+      // 근접: 적 앞까지 달려가 때리고 돌아온다
+      const tx = target.baseX - dir * MELEE_GAP;
+      await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 170, ease: 'Quad.easeOut' });
+      this.hit(actor, target, e);
+      await this.wait(170);
+      await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
     } else {
-      target.hp = e.targetHp;
-      this.popup(target, `+${e.amount}`, '#8fd37f');
-      this.drawHp(target);
+      // 원거리: 제자리에서 투사체를 쏜다
+      const kind = actor.m.classId === 'mage' ? 'orb' : 'arrow';
+      await this.tween({ targets: actor.box, x: actor.baseX - dir * 6, duration: 70, yoyo: true });
+      await this.projectile(actor, target, kind === 'orb' ? (skill.id === 'fireball' ? 0xff8a3c : 0xc58aff) : 0xe8d9a0, kind);
+      this.hit(actor, target, e);
       await this.wait(200);
     }
-    await this.wait(160);
   }
 
-  private flash(c: Cell): void {
-    const orig = c.rect.fillColor;
-    c.rect.setFillStyle(0xffffff);
-    this.scene.time.delayedCall(90 / this.speed, () => c.rect.setFillStyle(orig));
-  }
-
-  private shake(c: Cell): Promise<void> {
-    return this.tween({ targets: c.box, x: c.baseX + 5, duration: 45, yoyo: true, repeat: 2, ease: 'Linear' }).then(() => {
-      c.box.x = c.baseX;
+  private hit(actor: Cell, target: Cell, e: Extract<EngagementEvent, { type: 'attack' }>): void {
+    this.say(e.line);
+    target.hp = e.targetHp;
+    this.drawHp(target);
+    this.flash(target, 0xffffff);
+    this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, `-${e.damage}`, '#ff8a7a', 18);
+    if (e.mult > 1.001) this.popup(target.baseX, target.baseY + 4, '상성 유리', '#8fd37f', 10);
+    else if (e.mult < 0.999) this.popup(target.baseX, target.baseY + 4, '상성 불리', '#b0a99a', 10);
+    const away = actor.side === 'left' ? 1 : -1;
+    void this.tween({ targets: target.box, x: target.baseX + away * 7, duration: 55, yoyo: true, repeat: 2, ease: 'Linear' }).then(() => {
+      target.box.x = target.baseX;
     });
+    if (e.down) {
+      this.setFallen(target);
+      if (!this.skipping) this.scene.cameras.main.shake(110 / this.speed, 0.006);
+    }
   }
 
-  private popup(c: Cell, s: string, color: string): void {
-    const t = txt(this.scene, c.baseX + CELL_W / 2, c.baseY + 14, s, 18, color, { fontStyle: 'bold', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5);
+  /** 투사체: 화살(가는 막대) 또는 구슬. 날아가는 동안 기다린다. */
+  private projectile(from: Cell, to: Cell, color: number, kind: 'arrow' | 'orb'): Promise<void> {
+    const s = this.scene;
+    const x0 = from.baseX;
+    const y0 = from.baseY - 4;
+    const x1 = to.baseX;
+    const y1 = to.baseY - 4;
+    const obj =
+      kind === 'arrow'
+        ? s.add.rectangle(x0, y0, 16, 3, color).setRotation(Math.atan2(y1 - y0, x1 - x0))
+        : s.add.circle(x0, y0, 7, color, 0.95).setStrokeStyle(2, 0xffffff, 0.6);
+    this.layer.add(obj);
+    return this.tween({ targets: obj, x: x1, y: y1, duration: 230, ease: 'Sine.easeIn' }).then(() => obj.destroy());
+  }
+
+  private flash(c: Cell, color: number): void {
+    c.body.setFillStyle(color);
+    this.scene.time.delayedCall(100 / this.speed, () => c.body.setFillStyle(c.color));
+  }
+
+  private popup(x: number, y: number, s: string, color: string, size: number): void {
+    const t = txt(this.scene, x, y, s, size, color, { fontStyle: 'bold', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5);
     this.layer.add(t);
-    this.scene.tweens.add({ targets: t, y: t.y - 26, alpha: 0, duration: 650 / this.speed, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+    this.scene.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 700 / this.speed, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
   }
 
   /** 건너뛰기: 연출 없이 결과만 반영 */
@@ -191,6 +263,7 @@ export class EngagementView {
       const t = this.cells.get(e.target)!;
       t.hp = e.targetHp;
       this.drawHp(t);
+      if (e.type === 'attack' && e.down) this.setFallen(t, true);
     }
     if (e.type === 'round') this.roundText.setText(`${e.round}라운드`);
   }
@@ -199,7 +272,7 @@ export class EngagementView {
     return new Promise((res) => {
       const end = this.result.events.at(-1)!;
       const label = end.type === 'end' ? end.line : '';
-      this.layer.add(txt(this.scene, W / 2, 380, label, 14, T.accent, { fontStyle: 'bold' }).setOrigin(0.5, 0));
+      this.layer.add(txt(this.scene, W / 2, 88, label, 14, T.accent, { fontStyle: 'bold', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 0));
       const ok = makeButton(this.scene, W - 12 - 120, H - 40, 120, 30, '확인', () => {
         this.layer.destroy();
         res();

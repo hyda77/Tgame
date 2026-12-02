@@ -232,7 +232,7 @@ export class BattleScene extends Phaser.Scene {
   private drawPreview(info: Phaser.GameObjects.Container, y0: number): void {
     const { sq, target, pred } = this.pending!;
     const pct = (x: number) => `${Math.round(x * 100)}%`;
-    const lab = (m: number) => ({ good: '유리▲', even: '비슷', bad: '불리▼' })[matchupLabel(m)];
+    const lab = (m: number) => ({ good: '유리', even: '비슷', bad: '불리' })[matchupLabel(m)];
     const labColor = { good: T.good, even: T.dim, bad: T.bad }[matchupLabel(pred.attackerMatchup)];
     info.add(txt(this, 12, y0 + 4, `${sq.name} → ${target.name}`, 11, T.accent));
     info.add(txt(this, W - 12, y0 + 4, `상성 ${lab(pred.attackerMatchup)}`, 11, labColor).setOrigin(1, 0));
