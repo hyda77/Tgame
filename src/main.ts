@@ -1,2 +1,17 @@
-// 임시 진입점 (화면 단계에서 교체)
-console.log('Tgame');
+import Phaser from 'phaser';
+import { FormationScene } from './view/scenes/FormationScene';
+import { H, SCALE, W } from './view/theme';
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  backgroundColor: '#14110f',
+  width: W * SCALE,
+  height: H * SCALE,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  input: { activePointers: 2 },
+  scene: [FormationScene],
+});

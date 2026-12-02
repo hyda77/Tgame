@@ -173,3 +173,43 @@ describe('구조 규칙: 규칙 코드는 화면(Phaser)을 모른다', () => {
     }
   });
 });
+
+describe('편성 편집', () => {
+  const base = () => structuredClone(gameData.presets.defaultFormation);
+  it('편성 밖 용병을 빈 자리에 놓는다', async () => {
+    const { placeMerc, findMerc } = await import('../src/core/formation');
+    const f = placeMerc(base(), 'rusk', { squad: 2, row: 1, col: 0 });
+    expect(findMerc(f, 'rusk')).toEqual({ squad: 2, row: 1, col: 0 });
+    expect(findMerc(base(), 'rusk')).toBeNull(); // 원본은 그대로
+  });
+  it('이미 편성된 용병은 옮겨지고(복사 아님), 점유 중인 자리와는 서로 바뀐다', async () => {
+    const { placeMerc, findMerc } = await import('../src/core/formation');
+    const f0 = base();
+    const leon = findMerc(f0, 'leon')!;
+    const vega = findMerc(f0, 'vega')!;
+    const f = placeMerc(f0, 'leon', vega);
+    expect(findMerc(f, 'leon')).toEqual(vega);
+    expect(findMerc(f, 'vega')).toEqual(leon);
+    const total = (s: typeof f) => s.reduce((n, x) => n + x.members.length, 0);
+    expect(total(f)).toBe(total(f0));
+  });
+  it('편성 밖 용병이 점유 자리에 오면 원래 용병은 후보로 돌아간다', async () => {
+    const { placeMerc, findMerc } = await import('../src/core/formation');
+    const f0 = base();
+    const at = findMerc(f0, 'elda')!;
+    const f = placeMerc(f0, 'gar', at);
+    expect(findMerc(f, 'elda')).toBeNull();
+    expect(findMerc(f, 'gar')).toEqual(at);
+  });
+  it('전술 칸을 클래스 전술 목록에서 순환한다', async () => {
+    const { cycleTactic, findMerc, memberAt } = await import('../src/core/formation');
+    const f0 = base();
+    const at = findMerc(f0, 'hale')!;
+    const f1 = cycleTactic(idx, f0, at, 0);
+    const t1 = memberAt(f1, at)!.tactics!;
+    expect(t1[0]).not.toBe('t_power_weak');
+    expect(idx.cls('warrior').tacticPool).toContain(t1[0]);
+    const f2 = cycleTactic(idx, f0, at, 1); // 둘째 칸: 목록을 돌다가 '없음'도 나온다
+    expect(memberAt(f2, at)!.tactics!.length).toBe(2);
+  });
+});
