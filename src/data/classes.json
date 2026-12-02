@@ -1,0 +1,30 @@
+{
+  "_todo": "TODO(기획 미정): 시제품용 클래스 5개. 이름·계열·스킬 구성은 임시.",
+  "items": [
+    {
+      "id": "warrior", "name": "전사", "family": "infantry", "reach": "melee", "art": "unit_warrior",
+      "basicSkill": "slash", "skills": ["slash", "power_strike"],
+      "tacticPool": ["t_weakest", "t_front", "t_strongest", "t_power_front", "t_power_weak"]
+    },
+    {
+      "id": "tank", "name": "탱커", "family": "infantry", "reach": "melee", "art": "unit_tank",
+      "basicSkill": "slash", "skills": ["slash", "shield_slam"],
+      "tacticPool": ["t_weakest", "t_front", "t_strongest", "t_slam_strong", "t_slam_front"]
+    },
+    {
+      "id": "archer", "name": "궁수", "family": "archer", "reach": "ranged", "art": "unit_archer",
+      "basicSkill": "shoot", "skills": ["shoot", "aimed_shot"],
+      "tacticPool": ["t_weakest", "t_back", "t_strongest", "t_aimed_back", "t_aimed_weak"]
+    },
+    {
+      "id": "mage", "name": "마법사", "family": "mage", "reach": "ranged", "art": "unit_mage",
+      "basicSkill": "magic_bolt", "skills": ["magic_bolt", "fireball"],
+      "tacticPool": ["t_weakest", "t_back", "t_strongest", "t_fireball_strong", "t_fireball_late"]
+    },
+    {
+      "id": "healer", "name": "치유사", "family": "mage", "reach": "ranged", "art": "unit_healer",
+      "basicSkill": "staff_hit", "skills": ["staff_hit", "heal"],
+      "tacticPool": ["t_heal_50", "t_heal_75", "t_weakest", "t_front"]
+    }
+  ]
+}

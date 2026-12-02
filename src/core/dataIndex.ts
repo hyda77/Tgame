@@ -1,0 +1,132 @@
+// 데이터 조회 도우미와 데이터 검사 (규칙 코드)
+import type {
+  ClassDef,
+  GameData,
+  GradeDef,
+  MercenaryDef,
+  OrderDef,
+  SkillDef,
+  StageDef,
+  TacticDef,
+  TerrainDef,
+} from './types';
+
+function mapById<T extends { id: string }>(list: T[]): Map<string, T> {
+  return new Map(list.map((x) => [x.id, x]));
+}
+
+export interface DataIndex {
+  data: GameData;
+  grade(id: string): GradeDef;
+  cls(id: string): ClassDef;
+  skill(id: string): SkillDef;
+  tactic(id: string): TacticDef;
+  /** 아군 용병과 적 용병을 모두 찾는다. */
+  merc(id: string): MercenaryDef;
+  terrain(id: string): TerrainDef;
+  order(id: string): OrderDef;
+  stage(id: string): StageDef;
+}
+
+function need<T>(m: Map<string, T>, kind: string, id: string): T {
+  const v = m.get(id);
+  if (!v) throw new Error(`데이터에 ${kind} '${id}'가 없습니다`);
+  return v;
+}
+
+export function indexData(data: GameData): DataIndex {
+  const grades = mapById(data.grades);
+  const classes = mapById(data.classes);
+  const skills = mapById(data.skills);
+  const tactics = mapById(data.tactics);
+  const mercs = mapById([...data.mercenaries, ...data.enemies]);
+  const terrain = mapById(data.terrain);
+  const orders = mapById(data.orders);
+  const stages = mapById(data.stages);
+  return {
+    data,
+    grade: (id) => need(grades, '등급', id),
+    cls: (id) => need(classes, '클래스', id),
+    skill: (id) => need(skills, '스킬', id),
+    tactic: (id) => need(tactics, '전술', id),
+    merc: (id) => need(mercs, '용병', id),
+    terrain: (id) => need(terrain, '지형', id),
+    order: (id) => need(orders, '명령', id),
+    stage: (id) => need(stages, '스테이지', id),
+  };
+}
+
+/** 데이터끼리 서로 가리키는 id가 모두 존재하는지 검사한다. 문제 목록을 돌려준다. */
+export function validateGameData(data: GameData): string[] {
+  const errors: string[] = [];
+  const ids = {
+    grade: new Set(data.grades.map((x) => x.id)),
+    cls: new Set(data.classes.map((x) => x.id)),
+    skill: new Set(data.skills.map((x) => x.id)),
+    tactic: new Set(data.tactics.map((x) => x.id)),
+    merc: new Set([...data.mercenaries, ...data.enemies].map((x) => x.id)),
+    terrain: new Set(data.terrain.map((x) => x.id)),
+  };
+  const tacticDefs = new Map(data.tactics.map((t) => [t.id, t]));
+  const classDefs = new Map(data.classes.map((c) => [c.id, c]));
+
+  for (const c of data.classes) {
+    if (!ids.skill.has(c.basicSkill)) errors.push(`클래스 ${c.id}: 기본 스킬 ${c.basicSkill} 없음`);
+    if (!c.skills.includes(c.basicSkill)) errors.push(`클래스 ${c.id}: 기본 스킬이 skills에 없음`);
+    for (const s of c.skills) if (!ids.skill.has(s)) errors.push(`클래스 ${c.id}: 스킬 ${s} 없음`);
+    for (const t of c.tacticPool) {
+      const td = tacticDefs.get(t);
+      if (!td) {
+        errors.push(`클래스 ${c.id}: 전술 ${t} 없음`);
+        continue;
+      }
+      if (td.skill !== '@basic' && !c.skills.includes(td.skill))
+        errors.push(`클래스 ${c.id}: 전술 ${t}의 스킬 ${td.skill}을(를) 이 클래스가 못 씀`);
+    }
+    if (!data.assets[c.art]) errors.push(`클래스 ${c.id}: 그림 ID ${c.art}가 assets에 없음`);
+  }
+  for (const t of data.terrain) if (!data.assets[t.art]) errors.push(`지형 ${t.id}: 그림 ID ${t.art} 없음`);
+  for (const t of data.tactics) {
+    if (t.skill !== '@basic' && !ids.skill.has(t.skill)) errors.push(`전술 ${t.id}: 스킬 ${t.skill} 없음`);
+  }
+  for (const m of [...data.mercenaries, ...data.enemies]) {
+    if (!ids.grade.has(m.grade)) errors.push(`용병 ${m.id}: 등급 ${m.grade} 없음`);
+    const cls = classDefs.get(m.classId);
+    if (!cls) {
+      errors.push(`용병 ${m.id}: 클래스 ${m.classId} 없음`);
+      continue;
+    }
+    if (m.tactics.length > data.rules.squad.tacticSlots) errors.push(`용병 ${m.id}: 전술이 너무 많음`);
+    for (const t of m.tactics) {
+      if (!ids.tactic.has(t)) errors.push(`용병 ${m.id}: 전술 ${t} 없음`);
+      else if (!cls.tacticPool.includes(t)) errors.push(`용병 ${m.id}: 전술 ${t}은(는) ${cls.id}의 전술 목록에 없음`);
+    }
+  }
+  const checkSetup = (label: string, members: { merc: string; row: number; col: number }[]) => {
+    const seen = new Set<string>();
+    if (members.length > data.rules.squad.maxMembers) errors.push(`${label}: 인원 초과`);
+    for (const mem of members) {
+      if (!ids.merc.has(mem.merc)) errors.push(`${label}: 용병 ${mem.merc} 없음`);
+      if (mem.row < 0 || mem.row >= data.rules.squad.rows || mem.col < 0 || mem.col >= data.rules.squad.cols)
+        errors.push(`${label}: ${mem.merc} 자리 범위 밖`);
+      const key = `${mem.row},${mem.col}`;
+      if (seen.has(key)) errors.push(`${label}: 자리 ${key} 중복`);
+      seen.add(key);
+    }
+  };
+  for (const st of data.stages) {
+    if (st.tiles.length !== st.height) errors.push(`스테이지 ${st.id}: 지도 줄 수가 height와 다름`);
+    for (const row of st.tiles) {
+      if (row.length !== st.width) errors.push(`스테이지 ${st.id}: 지도 폭이 width와 다름`);
+      for (const ch of row) {
+        const tid = st.legend[ch];
+        if (!tid || !ids.terrain.has(tid)) errors.push(`스테이지 ${st.id}: 지도 문자 '${ch}' 지형 없음`);
+      }
+    }
+    if (st.playerStarts.length < data.rules.squad.maxSquads) errors.push(`스테이지 ${st.id}: 아군 시작 위치 부족`);
+    for (const e of st.enemySquads) checkSetup(`스테이지 ${st.id}/${e.id}`, e.members);
+  }
+  data.presets.defaultFormation.forEach((s, i) => checkSetup(`기본 편성 ${i + 1}`, s.members));
+  for (const o of data.orders) if (o.uses < 0) errors.push(`명령 ${o.id}: 횟수가 음수`);
+  return errors;
+}

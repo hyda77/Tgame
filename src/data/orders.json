@@ -1,0 +1,15 @@
+{
+  "_todo": "TODO(기획 미정): 전장 명령 종류와 횟수는 시제품용 임시값. 정식 버전은 주인공 특수장비로 결정(07-items.md).",
+  "items": [
+    {
+      "id": "charge", "name": "돌격", "uses": 2,
+      "description": "선택한 부대: 이번 턴 이동 +1, 교전 피해 +30%",
+      "effects": { "moveBonus": 1, "damageMult": 1.3 }
+    },
+    {
+      "id": "retreat", "name": "후퇴", "uses": 1,
+      "description": "선택한 부대: 적과 맞닿아도 이동 +2, 이번 턴 공격 불가",
+      "effects": { "moveBonus": 2, "ignoreEngagedLimit": true, "noAttack": true }
+    }
+  ]
+}

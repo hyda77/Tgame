@@ -1,0 +1,22 @@
+{
+  "_todo": "TODO(기획 미정): 시작 편성은 시제품용 임시값. 부대당 코스트 상한은 5 + 지휘력(2) = 7.",
+  "defaultFormation": [
+    { "members": [
+      { "merc": "tam", "row": 0, "col": 0 },
+      { "merc": "leon", "row": 0, "col": 1 },
+      { "merc": "pip", "row": 1, "col": 0 },
+      { "merc": "nox", "row": 1, "col": 1 },
+      { "merc": "oli", "row": 1, "col": 2 }
+    ] },
+    { "members": [
+      { "merc": "borg", "row": 0, "col": 1 },
+      { "merc": "rusk", "row": 0, "col": 2 },
+      { "merc": "mira", "row": 1, "col": 1 },
+      { "merc": "sera", "row": 1, "col": 2 }
+    ] },
+    { "members": [
+      { "merc": "hale", "row": 0, "col": 1 },
+      { "merc": "elda", "row": 1, "col": 1 }
+    ] }
+  ]
+}
