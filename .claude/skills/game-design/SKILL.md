@@ -33,7 +33,7 @@ description: 용병단 전술 RPG(가제)의 기획서이자 개발 규칙. 이 
 | [05-combat.md](05-combat.md) | 부대 편성, 전술, 전투 | 큰 틀 확정 |
 | [06-progression.md](06-progression.md) | 성장 | 큰 틀 확정 |
 | [07-items.md](07-items.md) | 아이템 등급, 파밍 | 큰 틀 확정 |
-| [08-world.md](08-world.md) | 세계관, 스토리 | 미정 |
+| [08-world.md](08-world.md) | 세계관, 스토리 | 분위기 확정 |
 | [09-roadmap.md](09-roadmap.md) | 개발 순서 | 확정 |
 | [10-prototype-1.md](10-prototype-1.md) | 전투 시제품 1차 범위 | 확정 |
 
