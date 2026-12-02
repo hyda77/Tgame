@@ -78,7 +78,10 @@ export class Battle {
     return this.state.squads.filter((s) => s.side === side);
   }
 
-  /** 이 부대의 이번 턴 이동력 (적과 맞닿아 있으면 줄어들고, 명령 보너스가 더해진다) */
+  /**
+   * 이 부대의 이번 턴 이동력 (적과 맞닿아 있으면 줄어들고, 명령 보너스가 더해진다)
+   * TODO(기획 미정): 이동 거리, 턴당 이동 1회+공격 1회, 교전 중 이동 제한은 시제품용 임시 규칙
+   */
   moveRange(squad: SquadState): number {
     const mv = this.state.data.rules.move;
     const fx = squad.orderEffects;

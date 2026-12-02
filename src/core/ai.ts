@@ -21,6 +21,7 @@ export function pickAttackTarget(candidates: SquadState[]): SquadState | null {
   return [...candidates].sort((a, b) => Number(hasHero(b)) - Number(hasHero(a)) || remainingHp(a) - remainingHp(b))[0];
 }
 
+// TODO(기획 미정): 적 AI 행동 방침(임시: 가장 가까운 적 부대로 다가가 맞닿으면 공격, 주인공 부대 우선)
 export function planAiAction(idx: DataIndex, state: BattleState, squad: SquadState, moveRange: number): AiPlan {
   const stay = { x: squad.pos.x, y: squad.pos.y };
   const adj = adjacentEnemies(state, squad);

@@ -71,7 +71,7 @@ export function resolveEngagement(
     for (const m of [...attacker.members, ...defender.members]) {
       for (const k of Object.keys(m.cooldowns)) if (m.cooldowns[k] > 0) m.cooldowns[k]--;
     }
-    // 행동 순서: 속도 높은 순, 동률은 무작위
+    // TODO(기획 미정): 행동 순서 규칙(임시: 속도 높은 순, 동률은 무작위)
     const order = [...attacker.members, ...defender.members]
       .filter(alive)
       .map((m) => ({ m, tie: rng.next() }))
@@ -105,7 +105,8 @@ export function resolveEngagement(
         continue;
       }
 
-      // 피해 계산 (임시 공식): 공격 × 스킬배율 × K/(K+방어) × 상성 × 지형 × 명령 × 무작위
+      // TODO(기획 미정): 피해 공식은 시제품용 임시 공식
+      // 공격 × 스킬배율 × K/(K+방어) × 상성 × 지형 × 명령 × 무작위
       const K = rules.engagement.defConstant;
       const defEff = target.def * (1 - (skill.defPierce ?? 0));
       const targetSquad = squadOf(target);
