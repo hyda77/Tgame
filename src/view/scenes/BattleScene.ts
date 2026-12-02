@@ -71,8 +71,7 @@ export class BattleScene extends Phaser.Scene {
   private hud!: Phaser.GameObjects.Container;
   private info?: Phaser.GameObjects.Container;
   private logLines: string[] = [];
-  private btnCharge!: Btn;
-  private btnRetreat!: Btn;
+  private btnOrder!: Btn;
   private btnWait!: Btn;
   private btnEnd!: Btn;
 
@@ -137,11 +136,10 @@ export class BattleScene extends Phaser.Scene {
       this.panel.add([b.box, b.label]);
       return b;
     };
-    this.btnCharge = mk(8, 84, '돌격', () => this.useOrder('charge'));
-    this.btnRetreat = mk(96, 84, '후퇴', () => this.useOrder('retreat'));
-    this.btnWait = mk(184, 80, '대기', () => this.waitSelected());
+    this.btnOrder = mk(8, 110, '명령', () => this.showOrderMenu());
+    this.btnWait = mk(124, 110, '대기', () => this.waitSelected());
     this.btnEnd = makeButton(this, 8, 604, W - 16, 30, '턴 종료', () => this.endTurn(), { fill: C.accent, color: '#1a1208', size: 14 });
-    const logBtn = makeButton(this, 268, y, 84, 28, '기록', () => this.showLog(), { size: 12 });
+    const logBtn = makeButton(this, 240, y, 112, 28, '기록', () => this.showLog(), { size: 12 });
     this.panel.add([logBtn.box, logBtn.label]);
   }
 
@@ -167,11 +165,9 @@ export class BattleScene extends Phaser.Scene {
     const mine = !this.busy && s.phase === 'player' && s.result === 'ongoing';
     const sel = this.selected;
     const canOrder = mine && !!sel && sel.side === 'player' && !sel.acted && !sel.moved && Object.keys(sel.orderEffects).length === 0;
-    for (const [btn, id, name] of [[this.btnCharge, 'charge', '돌격'], [this.btnRetreat, 'retreat', '후퇴']] as const) {
-      const left2 = s.orderUses[id] ?? 0;
-      btn.setLabel(`${name} (${left2})`);
-      btn.setEnabled(canOrder && left2 > 0);
-    }
+    const usesLeft = data.orders.reduce((n, o) => n + (s.orderUses[o.id] ?? 0), 0);
+    this.btnOrder.setLabel(`명령 (남은 ${usesLeft})`);
+    this.btnOrder.setEnabled(canOrder && usesLeft > 0);
     this.btnWait.setEnabled(mine && !!sel && sel.side === 'player' && !sel.acted);
     this.btnEnd.setEnabled(mine);
   }
@@ -206,8 +202,7 @@ export class BattleScene extends Phaser.Scene {
       info.add(txt(this, 14, y0 + 30, '부대를 눌러 선택하세요. 파란 칸으로 이동, 붉은 테두리 적을 누르면 교전합니다.', 11, T.dim, { wordWrap: { width: W - 28 } }));
     } else {
       const terrain = idx.terrain(this.battle.state.terrain[sq.pos.y][sq.pos.x]);
-      const fx = sq.orderEffects;
-      const tags = [fx.damageMult ? '돌격 중' : '', fx.noAttack ? '후퇴 중' : '', sq.acted ? '행동 끝' : ''].filter(Boolean).join(' ');
+      const tags = [sq.orderId ? `${idx.order(sq.orderId).name} 중` : '', sq.acted ? '행동 끝' : ''].filter(Boolean).join(' ');
       info.add(txt(this, 12, y0 + 4, `${sq.name}  ·  ${terrain.name}${terrain.damageTakenMult < 1 ? ' (받는 피해 감소)' : ''}  ${tags}`, 11, sq.side === 'player' ? T.accent : T.bad));
       const members = [...sq.members].sort((a, b) => a.row - b.row || a.col - b.col);
       members.forEach((m, i) => {
@@ -224,7 +219,7 @@ export class BattleScene extends Phaser.Scene {
         info.add(txt(this, x + 148, y + 1, ok ? String(m.hp) : '중상', 10, ok ? T.dim : T.bad));
       });
     }
-    info.add(txt(this, 12, 574, this.logLines.slice(-2).join('\n'), 11, T.dim, { wordWrap: { width: W - 24 } }));
+    info.add(txt(this, 12, 574, this.logLines.slice(-1).join('\n'), 11, T.dim, { wordWrap: { width: W - 24 } }));
     this.panel.add(info);
   }
 
@@ -330,8 +325,32 @@ export class BattleScene extends Phaser.Scene {
     if (!this.selected) return;
     this.pending = null;
     const res = this.battle.useOrder(orderId, this.selected.id);
-    this.say(res.ok ? `${this.selected.name}: ${idx.order(orderId).name} 명령! ${idx.order(orderId).description}` : res.reason);
+    this.say(res.ok ? `${this.selected.name}: ${idx.order(orderId).name} 명령!` : res.reason);
     this.refreshAll();
+  }
+
+  /** 전장 명령 목록: 남은 횟수와 효과를 보고 고른다 (정식 버전에서는 특수장비에 따라 목록이 달라진다) */
+  private showOrderMenu(): void {
+    const sel = this.selected;
+    if (!sel || this.busy) return;
+    const layer = this.add.container(0, 0).setDepth(50);
+    layer.add(this.add.rectangle(0, 0, W, H, 0x0c0a08, 0.92).setOrigin(0, 0).setInteractive());
+    layer.add(txt(this, 16, 16, `전장 명령 — ${sel.name}`, 15, T.accent));
+    layer.add(txt(this, 16, 42, '이동하기 전에, 부대마다 하나만 쓸 수 있고 전투 중 횟수가 정해져 있습니다.', 11, T.dim, { wordWrap: { width: W - 32 } }));
+    data.orders.forEach((o, i) => {
+      const left = this.battle.state.orderUses[o.id] ?? 0;
+      const y = 82 + i * 78;
+      const b = makeButton(this, 16, y, W - 32, 68, '', () => {
+        layer.destroy();
+        this.useOrder(o.id);
+      }, { enabled: left > 0, fill: C.panel2 });
+      b.label.setVisible(false);
+      layer.add([b.box, b.label]);
+      layer.add(txt(this, 28, y + 8, `${o.name}   남은 횟수 ${left}/${o.uses}`, 14, left > 0 ? T.text : T.dim));
+      layer.add(txt(this, 28, y + 30, o.description, 11, T.dim, { wordWrap: { width: W - 56 } }));
+    });
+    const close = makeButton(this, 16, H - 52, W - 32, 36, '닫기', () => layer.destroy(), { size: 14 });
+    layer.add([close.box, close.label]);
   }
 
   private waitSelected(): void {

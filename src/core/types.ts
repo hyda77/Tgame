@@ -109,6 +109,10 @@ export interface OrderEffects {
   ignoreEngagedLimit?: boolean;
   /** 이번 턴 공격 불가 */
   noAttack?: boolean;
+  /** 교전에서 부대 모두가 체력이 가장 낮은 적 한 명을 노린다 */
+  focusFire?: boolean;
+  /** 이 부대가 받는 피해 배율 */
+  damageTakenMult?: number;
 }
 
 /** 전장 명령 */
@@ -262,6 +266,8 @@ export interface SquadState {
   acted: boolean;
   /** 이번 턴에 이동력 보너스·피해 배율 등 명령 효과 */
   orderEffects: OrderEffects;
+  /** 이번 턴에 받은 명령 id (없으면 null) */
+  orderId: string | null;
 }
 
 export interface MercStats {

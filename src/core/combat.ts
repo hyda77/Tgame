@@ -1,7 +1,7 @@
 // 자동 교전: 두 부대가 진형과 조건부 전술대로 몇 라운드 싸운다.
 import type { DataIndex } from './dataIndex';
 import type { Rng } from './rng';
-import { chooseAction } from './tactics';
+import { chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
   EngagementEvent,
   EngagementResult,
@@ -85,7 +85,11 @@ export function resolveEngagement(
       const choice = chooseAction(idx, actor, own, foe, round);
       if (!choice) continue;
       const skill = idx.skill(choice.skillId);
-      const target = find(choice.targetUid);
+      let target = find(choice.targetUid);
+      // 집중 공격 명령: 피해를 주는 스킬은 모두 체력이 가장 낮은 적 한 명을 노린다
+      if (skill.kind === 'damage' && own.orderEffects.focusFire) {
+        target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
+      }
       if (skill.cooldown > 0) actor.cooldowns[skill.id] = skill.cooldown;
 
       if (skill.kind === 'heal') {
@@ -112,7 +116,8 @@ export function resolveEngagement(
       const targetSquad = squadOf(target);
       const terrainMult = idx.terrain(ctx.terrainAt(targetSquad.pos)).damageTakenMult;
       const orderMult = squadOf(actor).orderEffects.damageMult ?? 1;
-      const mult = matchupMult(idx, actor.classId, target.classId) * terrainMult * orderMult;
+      const takenMult = squadOf(target).orderEffects.damageTakenMult ?? 1;
+      const mult = matchupMult(idx, actor.classId, target.classId) * terrainMult * orderMult * takenMult;
       const v = rules.engagement.damageVariance;
       const variance = 1 + v * (rng.next() * 2 - 1);
       const raw = actor.atk * skill.power * (K / (K + defEff)) * mult * variance;

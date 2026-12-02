@@ -247,3 +247,46 @@ describe('교전 예측', () => {
     expect(matchupLabel(squadMatchup(b.idx, e, a))).toBe('bad');
   });
 });
+
+describe('새 전장 명령 (집중 공격, 결사 항전)', () => {
+  it('명령이 4종이고 횟수가 정해져 있다', () => {
+    const b = newBattle();
+    expect(Object.keys(b.state.orderUses).sort()).toEqual(['charge', 'focus', 'last_stand', 'retreat']);
+    expect(b.state.orderUses['last_stand']).toBe(1);
+    expect(b.useOrder('last_stand', 'p1').ok).toBe(true);
+    expect(b.squad('p1').orderId).toBe('last_stand');
+    expect(b.useOrder('last_stand', 'p2').ok).toBe(false);
+  });
+
+  it('집중 공격: 부대원이 모두 같은 적(체력 최저)을 노린다', async () => {
+    const { resolveEngagement } = await import('../src/core/combat');
+    const { ctx, squad } = await import('./helpers');
+    const mk = () => squad('player', 'a', { members: [
+      { merc: 'hale', row: 0, col: 1 }, { merc: 'mira', row: 1, col: 0 }, { merc: 'pip', row: 1, col: 1 }] });
+    const foe = () => squad('enemy', 'b', { members: [
+      { merc: 'e_shield', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_thug', row: 0, col: 2 }] });
+    const f = foe();
+    f.members[2].hp = 45; // 가장 약하지만 1라운드에는 안 쓰러지는 적
+    const a = mk();
+    a.orderEffects = { focusFire: true };
+    const r = resolveEngagement(ctx(4), a, f);
+    const firstAttack = r.events.find((e) => e.type === 'attack' && e.actor.startsWith('a:'));
+    expect(firstAttack && firstAttack.type === 'attack' && firstAttack.target).toBe(f.members[2].uid);
+    const mine = r.events.filter((e) => e.type === 'attack' && e.actor.startsWith('a:') && e.round === 1);
+    expect(new Set(mine.map((e) => (e.type === 'attack' ? e.target : ''))).size).toBe(1);
+  });
+
+  it('결사 항전: 받는 피해가 줄어든다', async () => {
+    const { resolveEngagement } = await import('../src/core/combat');
+    const { ctx, squad } = await import('./helpers');
+    const mk = () => squad('player', 'a', { members: [{ merc: 'borg', row: 0, col: 1 }, { merc: 'sera', row: 1, col: 1 }] });
+    const foe = () => squad('enemy', 'b', { members: [{ merc: 'e_brute', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 2 }] });
+    const taken = (fx: object) => {
+      const a = mk();
+      a.orderEffects = fx;
+      const r = resolveEngagement(ctx(8), a, foe());
+      return r.events.reduce((s, e) => s + (e.type === 'attack' && e.target.startsWith('a:') ? e.damage : 0), 0);
+    };
+    expect(taken({ damageTakenMult: 0.7 })).toBeLessThan(taken({}));
+  });
+});

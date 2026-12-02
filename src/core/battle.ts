@@ -176,6 +176,7 @@ export class Battle {
     if (Object.keys(squad.orderEffects).length > 0) return { ok: false, reason: '이 부대는 이미 명령을 받았습니다' };
     this.state.orderUses[orderId]--;
     squad.orderEffects = { ...order.effects } as OrderEffects;
+    squad.orderId = orderId;
     return { ok: true };
   }
 
@@ -217,6 +218,7 @@ export class Battle {
       s.moved = false;
       s.acted = false;
       s.orderEffects = {};
+      s.orderId = null;
     }
     if (this.state.turn > this.state.data.rules.maxTurns) {
       this.finish('defeat');

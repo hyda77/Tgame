@@ -85,7 +85,7 @@ export function buildSquad(
       status: 'ok',
     };
   });
-  return { id, name, side, pos: { ...pos }, members, moved: false, acted: false, orderEffects: {} };
+  return { id, name, side, pos: { ...pos }, members, moved: false, acted: false, orderEffects: {}, orderId: null };
 }
 
 // ───────── 편성 편집 (화면은 이 함수들만 호출한다) ─────────

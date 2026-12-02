@@ -38,7 +38,7 @@ function byOrder(a: MercState, b: MercState): number {
   return a.row - b.row || a.col - b.col;
 }
 
-function pickEnemy(rule: TargetRule, candidates: MercState[]): MercState | null {
+export function pickEnemy(rule: TargetRule, candidates: MercState[]): MercState | null {
   let pool = candidates;
   if (rule === 'front_row_enemy') pool = candidates.filter((m) => m.row === 0);
   else if (rule === 'back_row_enemy') pool = candidates.filter((m) => m.row === 1);
