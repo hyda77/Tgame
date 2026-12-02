@@ -11,6 +11,7 @@ import {
   validateFormation,
   type SlotRef,
 } from '../../core/formation';
+import { runSimulation } from '../../core/simulate';
 import { drawArt } from '../art';
 import { data, idx, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
@@ -26,6 +27,8 @@ export class FormationScene extends Phaser.Scene {
   private squadIdx = 0;
   private sel: { row: number; col: number } | null = null;
   private message = '';
+  /** 예상 승률 결과 (편성이 바뀌면 지운다) */
+  private pred: { key: string; text: string } | null = null;
 
   constructor() {
     super('Formation');
@@ -53,7 +56,13 @@ export class FormationScene extends Phaser.Scene {
     const errors = validateFormation(idx, f);
 
     this.add_(txt(this, 12, 8, '부대 편성', 16, T.accent));
-    this.add_(txt(this, W - 12, 11, `부대 코스트 상한 ${cap}`, 11, T.dim)).setOrigin(1, 0);
+    this.add_(txt(this, 100, 12, `코스트 상한 ${cap}`, 11, T.dim));
+    const predBtn = makeButton(this, W - 12 - 100, 6, 100, 22, '승률 예측', () => this.runPrediction(), {
+      size: 11,
+      enabled: errors.length === 0,
+    });
+    this.add_(predBtn.box);
+    this.add_(predBtn.label);
 
     // 부대 탭
     f.forEach((s, i) => {
@@ -91,8 +100,10 @@ export class FormationScene extends Phaser.Scene {
     this.drawRoster();
 
     // 안내와 시작 버튼
-    const msg = this.message || (errors.length > 0 ? errors[0] + (errors.length > 1 ? ` 외 ${errors.length - 1}건` : '') : '편성 완료. 전투를 시작할 수 있습니다.');
-    this.add_(txt(this, 12, 574, msg, 11, errors.length > 0 && !this.message ? T.bad : T.dim, { wordWrap: { width: W - 24 } }));
+    const formKey = JSON.stringify(f);
+    const predText = this.pred && this.pred.key === formKey ? this.pred.text : '';
+    const msg = this.message || predText || (errors.length > 0 ? errors[0] + (errors.length > 1 ? ` 외 ${errors.length - 1}건` : '') : '편성 완료. 전투를 시작할 수 있습니다.');
+    this.add_(txt(this, 12, 562, msg, 11, errors.length > 0 && !this.message ? T.bad : T.dim, { wordWrap: { width: W - 24 } }));
     const start = makeButton(
       this,
       12,
@@ -109,6 +120,23 @@ export class FormationScene extends Phaser.Scene {
     );
     this.add_(start.box);
     this.add_(start.label);
+  }
+
+  /** 이 편성으로 자동 지휘 전투를 여러 판 돌려 대략의 승률을 보여준다 (참고용). */
+  private runPrediction(): void {
+    const key = JSON.stringify(session.formation);
+    this.message = '계산 중…';
+    this.refresh();
+    this.time.delayedCall(40, () => {
+      const r = runSimulation(data, 'stage1', session.formation, 20, session.nextSeed);
+      const kind = r.winRate >= 0.7 ? '비교적 쉬움' : r.winRate >= 0.4 ? '보통' : '어려움';
+      this.pred = {
+        key,
+        text: `자동 지휘 20판 기준: 승리 ${Math.round(r.winRate * 100)}% · 평균 ${r.avgTurns.toFixed(1)}턴 → ${kind}. 직접 지휘와 전장 명령을 쓰면 더 유리합니다.`,
+      };
+      this.message = '';
+      this.refresh();
+    });
   }
 
   private drawSlot(row: number, col: number): void {

@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { Battle } from '../../core/battle';
 import { squadAlive, squadAt, key } from '../../core/grid';
+import { matchupLabel, type EngagementPrediction } from '../../core/predict';
 import type { EngagementResult, Pos, SquadState } from '../../core/types';
 import { artColor } from '../art';
 import { EngagementView } from '../EngagementView';
@@ -62,6 +63,8 @@ export class BattleScene extends Phaser.Scene {
   private hl!: Phaser.GameObjects.Graphics;
   private selected: SquadState | null = null;
   private inspected: SquadState | null = null;
+  /** 교전 확인 중인 공격 (예측 결과를 보여주고 '교전 시작'을 기다림) */
+  private pending: { sq: SquadState; target: SquadState; pred: EngagementPrediction } | null = null;
   private busy = false;
   private panel!: Phaser.GameObjects.Container;
   private hud!: Phaser.GameObjects.Container;
@@ -83,6 +86,7 @@ export class BattleScene extends Phaser.Scene {
     this.logLines = [];
     this.selected = null;
     this.inspected = null;
+    this.pending = null;
     this.busy = false;
     this.battle = new Battle(data, STAGE_ID, session.formation, session.nextSeed);
     this.drawMap();
@@ -179,7 +183,7 @@ export class BattleScene extends Phaser.Scene {
       this.hl.fillStyle(C.player, 0.4).fillRect(MAP_X + x * CELL + 1, MAP_Y + y * CELL + 1, CELL - 2, CELL - 2);
     }
     for (const e of this.battle.attackableTargets(sel)) {
-      this.hl.lineStyle(3, C.bad, 1).strokeRect(MAP_X + e.pos.x * CELL + 1, MAP_Y + e.pos.y * CELL + 1, CELL - 2, CELL - 2);
+      this.hl.lineStyle(this.pending?.target === e ? 5 : 3, C.bad, 1).strokeRect(MAP_X + e.pos.x * CELL + 1, MAP_Y + e.pos.y * CELL + 1, CELL - 2, CELL - 2);
     }
   }
 
@@ -191,7 +195,9 @@ export class BattleScene extends Phaser.Scene {
     const sq = this.inspected ?? this.selected;
     const y0 = 448;
     info.add(this.add.rectangle(4, y0, W - 8, 86, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
-    if (!sq) {
+    if (this.pending) {
+      this.drawPreview(info, y0);
+    } else if (!sq) {
       info.add(txt(this, 14, y0 + 30, '부대를 눌러 선택하세요. 파란 칸으로 이동, 붉은 테두리 적을 누르면 교전합니다.', 11, T.dim, { wordWrap: { width: W - 28 } }));
     } else {
       const terrain = idx.terrain(this.battle.state.terrain[sq.pos.y][sq.pos.x]);
@@ -217,6 +223,38 @@ export class BattleScene extends Phaser.Scene {
     this.panel.add(info);
   }
 
+  /** 교전 예측 표시: 승패 확률 막대, 예상 중상자, 남는 체력, 상성 */
+  private drawPreview(info: Phaser.GameObjects.Container, y0: number): void {
+    const { sq, target, pred } = this.pending!;
+    const pct = (x: number) => `${Math.round(x * 100)}%`;
+    const lab = (m: number) => ({ good: '유리▲', even: '비슷', bad: '불리▼' })[matchupLabel(m)];
+    const labColor = { good: T.good, even: T.dim, bad: T.bad }[matchupLabel(pred.attackerMatchup)];
+    info.add(txt(this, 12, y0 + 4, `${sq.name} → ${target.name}`, 11, T.accent));
+    info.add(txt(this, W - 12, y0 + 4, `상성 ${lab(pred.attackerMatchup)}`, 11, labColor).setOrigin(1, 0));
+    const g = this.add.graphics();
+    const w = W - 24;
+    const seg = [[pred.attackerWin, C.good], [pred.draw, 0x7a7266], [pred.defenderWin, C.bad]] as const;
+    let x = 12;
+    for (const [v, col] of seg) {
+      const sw = Math.round(w * v);
+      g.fillStyle(col, 1).fillRect(x, y0 + 21, sw, 9);
+      x += sw;
+    }
+    info.add(g);
+    info.add(txt(this, 12, y0 + 33, `이 교전만 보면 승리 ${pct(pred.attackerWin)} · 결판 안 남 ${pct(pred.draw)} · 패배 ${pct(pred.defenderWin)}`, 10, T.text));
+    info.add(txt(this, 12, y0 + 47, `교전 뒤 남는 체력 아군 ${pct(pred.attackerHpLeft)} · 적 ${pct(pred.defenderHpLeft)}  |  예상 중상 아군 ${pred.attackerDowns.toFixed(1)} · 적 ${pred.defenderDowns.toFixed(1)}`, 10, T.dim));
+    const go = makeButton(this, 10, y0 + 62, 170, 22, '교전 시작', () => {
+      const p = this.pending!;
+      this.pending = null;
+      void this.doAttack(p.sq, p.target);
+    }, { fill: C.accent, color: '#1a1208', size: 12 });
+    const cancel = makeButton(this, 184, y0 + 62, 166, 22, '취소', () => {
+      this.pending = null;
+      this.refreshAll();
+    }, { size: 12 });
+    info.add([go.box, go.label, cancel.box, cancel.label]);
+  }
+
   private say(s: string): void {
     this.logLines.push(s);
   }
@@ -230,9 +268,12 @@ export class BattleScene extends Phaser.Scene {
     const here = squadAt(b.state, p);
     const sel = this.selected;
     if (sel && here && here.side === 'enemy' && b.attackableTargets(sel).includes(here)) {
-      void this.doAttack(sel, here);
+      this.inspected = null;
+      this.pending = { sq: sel, target: here, pred: b.predict(sel.id, here.id) };
+      this.refreshAll();
       return;
     }
+    this.pending = null;
     if (here) {
       this.inspected = here.side === 'enemy' ? here : null;
       if (here.side === 'player') this.selected = here;
@@ -282,6 +323,7 @@ export class BattleScene extends Phaser.Scene {
 
   private useOrder(orderId: string): void {
     if (!this.selected) return;
+    this.pending = null;
     const res = this.battle.useOrder(orderId, this.selected.id);
     this.say(res.ok ? `${this.selected.name}: ${idx.order(orderId).name} 명령! ${idx.order(orderId).description}` : res.reason);
     this.refreshAll();
@@ -289,6 +331,7 @@ export class BattleScene extends Phaser.Scene {
 
   private waitSelected(): void {
     if (!this.selected) return;
+    this.pending = null;
     this.battle.endSquadAction(this.selected.id);
     this.selected = null;
     this.refreshAll();
@@ -299,6 +342,7 @@ export class BattleScene extends Phaser.Scene {
     this.busy = true;
     this.selected = null;
     this.inspected = null;
+    this.pending = null;
     this.battle.endPlayerPhase();
     this.refreshAll();
     for (const e of this.battle.squadsOf('enemy')) {
