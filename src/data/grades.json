@@ -1,0 +1,10 @@
+{
+  "_todo": "TODO(기획 미정): 등급별 코스트는 05-combat.md의 임시값(1,2,3,4,6)을 그대로 사용. 시제품에서 조정.",
+  "items": [
+    { "id": "nameless", "name": "무명", "cost": 1 },
+    { "id": "skilled", "name": "숙련", "cost": 2 },
+    { "id": "elite", "name": "정예", "cost": 3 },
+    { "id": "champion", "name": "영웅", "cost": 4 },
+    { "id": "unique", "name": "유니크", "cost": 6 }
+  ]
+}

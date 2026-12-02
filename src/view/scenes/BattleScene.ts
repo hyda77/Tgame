@@ -1,0 +1,388 @@
+// 전투 맵 화면: 격자 위에서 부대를 움직이고, 맞닿으면 교전한다.
+import Phaser from 'phaser';
+import { Battle } from '../../core/battle';
+import { squadAlive, squadAt, key } from '../../core/grid';
+import type { EngagementResult, Pos, SquadState } from '../../core/types';
+import { artColor } from '../art';
+import { EngagementView } from '../EngagementView';
+import { data, idx, session } from '../context';
+import { C, H, T, W, setupCamera, txt } from '../theme';
+import { drawHpBar, makeButton, type Btn } from '../ui';
+import type { ResultData } from './ResultScene';
+
+const CELL = 44;
+const MAP_X = 4;
+const MAP_Y = 44;
+const STAGE_ID = 'stage1';
+
+const cx = (x: number): number => MAP_X + x * CELL + CELL / 2;
+const cy = (y: number): number => MAP_Y + y * CELL + CELL / 2;
+
+class SquadToken {
+  readonly box: Phaser.GameObjects.Container;
+  private rect: Phaser.GameObjects.Rectangle;
+  private label: Phaser.GameObjects.Text;
+  private count: Phaser.GameObjects.Text;
+  private hp: Phaser.GameObjects.Graphics;
+
+  constructor(private scene: Phaser.Scene, readonly squad: SquadState, order: number) {
+    const color = squad.side === 'player' ? C.player : C.enemy;
+    this.rect = scene.add.rectangle(0, 0, CELL - 6, CELL - 6, color).setStrokeStyle(2, 0x000000, 0.5);
+    const name = squad.side === 'player' ? String(order) : String.fromCharCode(64 + order);
+    const hero = squad.members.some((m) => m.isHero);
+    this.label = txt(scene, 0, -6, `${hero ? '★' : ''}${name}`, 16, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5);
+    this.count = txt(scene, 0, 8, '', 11, '#ffffff').setOrigin(0.5);
+    this.hp = scene.add.graphics();
+    this.box = scene.add.container(cx(squad.pos.x), cy(squad.pos.y), [this.rect, this.label, this.count, this.hp]);
+    this.box.setDepth(5);
+    this.refresh();
+  }
+
+  refresh(): void {
+    const alive = this.squad.members.filter((m) => m.status === 'ok');
+    this.count.setText(`${alive.length}/${this.squad.members.length}`);
+    const hp = alive.reduce((s, m) => s + m.hp, 0);
+    const max = this.squad.members.reduce((s, m) => s + m.maxHp, 0);
+    this.hp.clear();
+    drawHpBar(this.hp, -(CELL - 10) / 2, CELL / 2 - 9, CELL - 10, 4, hp / max);
+    const dim = this.squad.side === 'player' && this.squad.acted;
+    this.box.setAlpha(dim ? 0.6 : 1);
+  }
+
+  moveTo(pos: Pos, ms = 220): Promise<void> {
+    return new Promise((res) => {
+      this.scene.tweens.add({ targets: this.box, x: cx(pos.x), y: cy(pos.y), duration: ms, ease: 'Sine.easeInOut', onComplete: () => res() });
+    });
+  }
+}
+
+export class BattleScene extends Phaser.Scene {
+  private battle!: Battle;
+  private tokens = new Map<string, SquadToken>();
+  private hl!: Phaser.GameObjects.Graphics;
+  private selected: SquadState | null = null;
+  private inspected: SquadState | null = null;
+  private busy = false;
+  private panel!: Phaser.GameObjects.Container;
+  private hud!: Phaser.GameObjects.Container;
+  private info?: Phaser.GameObjects.Container;
+  private logLines: string[] = [];
+  private btnCharge!: Btn;
+  private btnRetreat!: Btn;
+  private btnWait!: Btn;
+  private btnEnd!: Btn;
+
+  constructor() {
+    super('Battle');
+  }
+
+  create(): void {
+    setupCamera(this);
+    this.tokens.clear();
+    this.info = undefined;
+    this.logLines = [];
+    this.selected = null;
+    this.inspected = null;
+    this.busy = false;
+    this.battle = new Battle(data, STAGE_ID, session.formation, session.nextSeed);
+    this.drawMap();
+    this.hl = this.add.graphics().setDepth(2);
+    this.battle.state.squads.forEach((s) => {
+      const order = Number(s.id.replace(/\D/g, ''));
+      this.tokens.set(s.id, new SquadToken(this, s, order));
+    });
+
+    const zone = this.add.zone(MAP_X, MAP_Y, data.stages[0].width * CELL, data.stages[0].height * CELL).setOrigin(0, 0).setInteractive();
+    zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      const x = Math.floor((p.worldX - MAP_X) / CELL);
+      const y = Math.floor((p.worldY - MAP_Y) / CELL);
+      this.onCellTap({ x, y });
+    });
+
+    this.hud = this.add.container(0, 0);
+    this.panel = this.add.container(0, 0);
+    this.buildButtons();
+    this.say('전투 시작! 아군 부대를 눌러 이동하세요.');
+    this.refreshAll();
+  }
+
+  // ───────── 그리기 ─────────
+
+  private drawMap(): void {
+    const st = idx.stage(STAGE_ID);
+    const g = this.add.graphics().setDepth(0);
+    for (let y = 0; y < st.height; y++) {
+      for (let x = 0; x < st.width; x++) {
+        const t = idx.terrain(this.battle.state.terrain[y][x]);
+        g.fillStyle(artColor(data, t.art), 1).fillRect(MAP_X + x * CELL, MAP_Y + y * CELL, CELL, CELL);
+        if (t.id !== 'plain') {
+          txt(this, cx(x), cy(y), t.name, 10, '#b8c9b0').setOrigin(0.5).setAlpha(0.75).setDepth(1);
+        }
+      }
+    }
+    g.lineStyle(1, 0x000000, 0.35);
+    for (let x = 0; x <= st.width; x++) g.lineBetween(MAP_X + x * CELL, MAP_Y, MAP_X + x * CELL, MAP_Y + st.height * CELL);
+    for (let y = 0; y <= st.height; y++) g.lineBetween(MAP_X, MAP_Y + y * CELL, MAP_X + st.width * CELL, MAP_Y + y * CELL);
+  }
+
+  private buildButtons(): void {
+    const y = 538;
+    const mk = (x: number, w: number, label: string, fn: () => void, o = {}) => {
+      const b = makeButton(this, x, y, w, 28, label, fn, { size: 12, ...o });
+      this.panel.add([b.box, b.label]);
+      return b;
+    };
+    this.btnCharge = mk(8, 84, '돌격', () => this.useOrder('charge'));
+    this.btnRetreat = mk(96, 84, '후퇴', () => this.useOrder('retreat'));
+    this.btnWait = mk(184, 80, '대기', () => this.waitSelected());
+    this.btnEnd = makeButton(this, 8, 604, W - 16, 30, '턴 종료', () => this.endTurn(), { fill: C.accent, color: '#1a1208', size: 14 });
+    const logBtn = makeButton(this, 268, y, 84, 28, '기록', () => this.showLog(), { size: 12 });
+    this.panel.add([logBtn.box, logBtn.label]);
+  }
+
+  private refreshAll(): void {
+    const s = this.battle.state;
+    this.hud.removeAll(true);
+    this.hud.add(txt(this, 8, 10, `턴 ${s.turn}`, 15, T.accent));
+    const phaseText = s.phase === 'player' ? '아군 차례' : '적 차례';
+    this.hud.add(txt(this, W / 2, 11, phaseText, 13, s.phase === 'player' ? T.good : T.bad).setOrigin(0.5, 0));
+    const left = this.battle.squadsOf('enemy').filter(squadAlive).length;
+    this.hud.add(txt(this, W - 8, 12, `남은 적 부대 ${left}`, 11, T.dim).setOrigin(1, 0));
+
+    for (const t of this.tokens.values()) {
+      t.box.setVisible(squadAlive(t.squad));
+      t.refresh();
+    }
+    this.drawHighlights();
+    this.drawInfo();
+    const mine = !this.busy && s.phase === 'player' && s.result === 'ongoing';
+    const sel = this.selected;
+    const canOrder = mine && !!sel && sel.side === 'player' && !sel.acted && !sel.moved && Object.keys(sel.orderEffects).length === 0;
+    for (const [btn, id, name] of [[this.btnCharge, 'charge', '돌격'], [this.btnRetreat, 'retreat', '후퇴']] as const) {
+      const left2 = s.orderUses[id] ?? 0;
+      btn.setLabel(`${name} (${left2})`);
+      btn.setEnabled(canOrder && left2 > 0);
+    }
+    this.btnWait.setEnabled(mine && !!sel && sel.side === 'player' && !sel.acted);
+    this.btnEnd.setEnabled(mine);
+  }
+
+  private drawHighlights(): void {
+    this.hl.clear();
+    const sel = this.selected;
+    if (!sel || sel.side !== 'player' || this.battle.state.result !== 'ongoing') return;
+    this.hl.lineStyle(3, C.accent, 1).strokeRect(MAP_X + sel.pos.x * CELL + 1, MAP_Y + sel.pos.y * CELL + 1, CELL - 2, CELL - 2);
+    if (this.busy || this.battle.state.phase !== 'player') return;
+    for (const k of this.battle.legalMoves(sel).keys()) {
+      const [x, y] = k.split(',').map(Number);
+      if (x === sel.pos.x && y === sel.pos.y) continue;
+      this.hl.fillStyle(C.player, 0.4).fillRect(MAP_X + x * CELL + 1, MAP_Y + y * CELL + 1, CELL - 2, CELL - 2);
+    }
+    for (const e of this.battle.attackableTargets(sel)) {
+      this.hl.lineStyle(3, C.bad, 1).strokeRect(MAP_X + e.pos.x * CELL + 1, MAP_Y + e.pos.y * CELL + 1, CELL - 2, CELL - 2);
+    }
+  }
+
+  private drawInfo(): void {
+    // 아래 패널의 부대 정보 (패널 컨테이너 안의 정보 전용 서브 컨테이너를 매번 새로 만든다)
+    this.info?.destroy();
+    const info = this.add.container(0, 0);
+    this.info = info;
+    const sq = this.inspected ?? this.selected;
+    const y0 = 448;
+    info.add(this.add.rectangle(4, y0, W - 8, 86, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
+    if (!sq) {
+      info.add(txt(this, 14, y0 + 30, '부대를 눌러 선택하세요. 파란 칸으로 이동, 붉은 테두리 적을 누르면 교전합니다.', 11, T.dim, { wordWrap: { width: W - 28 } }));
+    } else {
+      const terrain = idx.terrain(this.battle.state.terrain[sq.pos.y][sq.pos.x]);
+      const fx = sq.orderEffects;
+      const tags = [fx.damageMult ? '돌격 중' : '', fx.noAttack ? '후퇴 중' : '', sq.acted ? '행동 끝' : ''].filter(Boolean).join(' ');
+      info.add(txt(this, 12, y0 + 4, `${sq.name}  ·  ${terrain.name}${terrain.damageTakenMult < 1 ? ' (받는 피해 감소)' : ''}  ${tags}`, 11, sq.side === 'player' ? T.accent : T.bad));
+      const members = [...sq.members].sort((a, b) => a.row - b.row || a.col - b.col);
+      members.forEach((m, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = 12 + col * 172;
+        const y = y0 + 22 + row * 21;
+        const ok = m.status === 'ok';
+        info.add(this.add.rectangle(x + 5, y + 8, 9, 9, artColor(data, m.art)).setAlpha(ok ? 1 : 0.35));
+        info.add(txt(this, x + 14, y + 1, `${m.isHero ? '★' : ''}${m.name}${m.row === 0 ? '' : ' (뒤)'}`, 11, ok ? T.text : T.dim));
+        const g = this.add.graphics();
+        drawHpBar(g, x + 92, y + 5, 54, 6, ok ? m.hp / m.maxHp : 0);
+        info.add(g);
+        info.add(txt(this, x + 150, y + 1, ok ? String(m.hp) : '중상', 10, ok ? T.dim : T.bad));
+      });
+    }
+    info.add(txt(this, 12, 574, this.logLines.slice(-2).join('\n'), 11, T.dim, { wordWrap: { width: W - 24 } }));
+    this.panel.add(info);
+  }
+
+  private say(s: string): void {
+    this.logLines.push(s);
+  }
+
+  // ───────── 입력 ─────────
+
+  private onCellTap(p: Pos): void {
+    const b = this.battle;
+    if (this.busy || b.state.result !== 'ongoing' || b.state.phase !== 'player') return;
+    if (p.x < 0 || p.y < 0 || p.x >= b.state.width || p.y >= b.state.height) return;
+    const here = squadAt(b.state, p);
+    const sel = this.selected;
+    if (sel && here && here.side === 'enemy' && b.attackableTargets(sel).includes(here)) {
+      void this.doAttack(sel, here);
+      return;
+    }
+    if (here) {
+      this.inspected = here.side === 'enemy' ? here : null;
+      if (here.side === 'player') this.selected = here;
+      this.refreshAll();
+      return;
+    }
+    if (sel && sel.side === 'player' && b.legalMoves(sel).has(key(p))) {
+      void this.doMove(sel, p);
+      return;
+    }
+    this.selected = null;
+    this.inspected = null;
+    this.refreshAll();
+  }
+
+  private async doMove(sq: SquadState, to: Pos): Promise<void> {
+    this.busy = true;
+    this.inspected = null;
+    const res = this.battle.moveSquad(sq.id, to);
+    if (!res.ok) {
+      this.say(res.reason);
+      this.busy = false;
+      this.refreshAll();
+      return;
+    }
+    this.drawHighlights();
+    await this.tokens.get(sq.id)!.moveTo(to);
+    this.busy = false;
+    this.refreshAll();
+  }
+
+  private async doAttack(sq: SquadState, target: SquadState): Promise<void> {
+    this.busy = true;
+    this.inspected = null;
+    const res = this.battle.attack(sq.id, target.id);
+    if (!res.ok) {
+      this.say(res.reason);
+      this.busy = false;
+      this.refreshAll();
+      return;
+    }
+    this.refreshAll();
+    await this.playEngagement(res.engagement);
+    this.busy = false;
+    this.afterEngagement();
+  }
+
+  private useOrder(orderId: string): void {
+    if (!this.selected) return;
+    const res = this.battle.useOrder(orderId, this.selected.id);
+    this.say(res.ok ? `${this.selected.name}: ${idx.order(orderId).name} 명령! ${idx.order(orderId).description}` : res.reason);
+    this.refreshAll();
+  }
+
+  private waitSelected(): void {
+    if (!this.selected) return;
+    this.battle.endSquadAction(this.selected.id);
+    this.selected = null;
+    this.refreshAll();
+  }
+
+  private async endTurn(): Promise<void> {
+    if (this.busy || this.battle.state.phase !== 'player') return;
+    this.busy = true;
+    this.selected = null;
+    this.inspected = null;
+    this.battle.endPlayerPhase();
+    this.refreshAll();
+    for (const e of this.battle.squadsOf('enemy')) {
+      if (!squadAlive(e) || this.battle.state.result !== 'ongoing') continue;
+      const r = this.battle.aiAct(e.id);
+      if (r.from.x !== r.to.x || r.from.y !== r.to.y) await this.tokens.get(e.id)!.moveTo(r.to);
+      if (r.engagement) {
+        this.refreshAll();
+        await this.playEngagement(r.engagement);
+      }
+      this.refreshAll();
+      if (this.battle.state.result !== 'ongoing') break;
+      await this.wait(120);
+    }
+    if (this.battle.state.result === 'ongoing') {
+      this.battle.endEnemyPhase();
+      this.say(`${this.battle.state.turn}턴 시작`);
+    }
+    this.busy = false;
+    this.afterEngagement();
+  }
+
+  private afterEngagement(): void {
+    this.refreshAll();
+    if (this.battle.state.result !== 'ongoing') this.finishBattle();
+  }
+
+  // ───────── 교전 연출 ─────────
+
+  private async playEngagement(result: EngagementResult): Promise<void> {
+    const downs = { player: 0, enemy: 0 };
+    for (const e of result.events) {
+      if (e.type === 'attack' && e.down) {
+        const m = this.battle.state.squads.flatMap((s) => s.members).find((x) => x.uid === e.target)!;
+        downs[m.side]++;
+      }
+    }
+    this.say(`${result.log[0]} (아군 중상 ${downs.player}, 적 중상 ${downs.enemy})`);
+    const view = new EngagementView(this, result, this.battle.squad(result.attackerSquad), this.battle.squad(result.defenderSquad));
+    await view.play();
+  }
+
+  private showModal(lines: string[]): Promise<void> {
+    return new Promise((res) => {
+      const layer = this.add.container(0, 0).setDepth(50);
+      const dim = this.add.rectangle(0, 0, W, H, 0x000000, 0.7).setOrigin(0, 0).setInteractive();
+      layer.add(dim);
+      layer.add(txt(this, 16, 60, lines.join('\n'), 12, T.text, { wordWrap: { width: W - 32 }, lineSpacing: 3 }));
+      const ok = makeButton(this, 16, H - 60, W - 32, 36, '확인', () => {
+        layer.destroy();
+        res();
+      }, { fill: C.accent, color: '#1a1208', size: 14 });
+      layer.add([ok.box, ok.label]);
+    });
+  }
+
+  private showLog(): void {
+    if (this.busy) return;
+    const lines = this.battle.state.history.flatMap((h) => h.log);
+    void this.showModal(lines.length > 0 ? lines.slice(-30) : ['아직 교전이 없습니다.']);
+  }
+
+  private wait(ms: number): Promise<void> {
+    return new Promise((res) => this.time.delayedCall(ms, res));
+  }
+
+  private finishBattle(): void {
+    const st = this.battle.state;
+    const players = this.battle.squadsOf('player').flatMap((q) => q.members);
+    const enemies = this.battle.squadsOf('enemy').flatMap((q) => q.members);
+    const res: ResultData = {
+      victory: st.result === 'victory',
+      turns: st.turn,
+      enemyDown: enemies.filter((m) => m.status === 'wounded').length,
+      enemyTotal: enemies.length,
+      rows: players.map((m) => ({
+        name: m.name,
+        isHero: m.isHero,
+        damage: st.stats[m.uid].damage,
+        taken: st.stats[m.uid].taken,
+        healed: st.stats[m.uid].healed,
+        wounded: m.status === 'wounded',
+      })),
+    };
+    void this.wait(500).then(() => this.scene.start('Result', res));
+  }
+}

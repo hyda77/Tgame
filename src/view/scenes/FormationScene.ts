@@ -1,0 +1,240 @@
+// 편성 화면: 3개 부대에 용병을 배치하고, 용병마다 전술을 고른다.
+import Phaser from 'phaser';
+import {
+  costCap,
+  cycleTactic,
+  findMerc,
+  memberAt,
+  placeMerc,
+  removeAt,
+  squadCost,
+  validateFormation,
+  type SlotRef,
+} from '../../core/formation';
+import { drawArt } from '../art';
+import { data, idx, session } from '../context';
+import { C, H, T, W, setupCamera, txt } from '../theme';
+import { makeButton } from '../ui';
+
+const CELL_W = 100;
+const CELL_H = 62;
+const GRID_X = 44;
+const GRID_Y = 76;
+
+export class FormationScene extends Phaser.Scene {
+  private dyn!: Phaser.GameObjects.Container;
+  private squadIdx = 0;
+  private sel: { row: number; col: number } | null = null;
+  private message = '';
+
+  constructor() {
+    super('Formation');
+  }
+
+  create(): void {
+    setupCamera(this);
+    this.refresh();
+  }
+
+  private add_<T extends Phaser.GameObjects.GameObject>(o: T): T {
+    this.dyn.add(o);
+    return o;
+  }
+
+  private slotRef(): SlotRef | null {
+    return this.sel ? { squad: this.squadIdx, row: this.sel.row, col: this.sel.col } : null;
+  }
+
+  private refresh(): void {
+    this.dyn?.destroy();
+    this.dyn = this.add.container(0, 0);
+    const f = session.formation;
+    const cap = costCap(idx, f);
+    const errors = validateFormation(idx, f);
+
+    this.add_(txt(this, 12, 8, '부대 편성', 16, T.accent));
+    this.add_(txt(this, W - 12, 11, `부대 코스트 상한 ${cap}`, 11, T.dim)).setOrigin(1, 0);
+
+    // 부대 탭
+    f.forEach((s, i) => {
+      const cost = squadCost(idx, s);
+      const over = cost > cap || s.members.length > data.rules.squad.maxMembers;
+      const b = makeButton(
+        this,
+        12 + i * 116,
+        32,
+        112,
+        30,
+        `${i + 1}부대  ${cost}/${cap}  ${s.members.length}명`,
+        () => {
+          this.squadIdx = i;
+          this.sel = null;
+          this.message = '';
+          this.refresh();
+        },
+        { fill: i === this.squadIdx ? C.accent : C.panel2, color: i === this.squadIdx ? '#1a1208' : over ? T.bad : T.text, size: 11 },
+      );
+      this.add_(b.box);
+      this.add_(b.label);
+    });
+
+    // 진형 격자 (앞줄이 위: 적과 가까운 쪽)
+    this.add_(txt(this, 12, GRID_Y + 22, '앞줄', 11, T.dim));
+    this.add_(txt(this, 12, GRID_Y + CELL_H + 6 + 22, '뒷줄', 11, T.dim));
+    for (let row = 0; row < data.rules.squad.rows; row++) {
+      for (let col = 0; col < data.rules.squad.cols; col++) {
+        this.drawSlot(row, col);
+      }
+    }
+
+    this.drawDetail();
+    this.drawRoster();
+
+    // 안내와 시작 버튼
+    const msg = this.message || (errors.length > 0 ? errors[0] + (errors.length > 1 ? ` 외 ${errors.length - 1}건` : '') : '편성 완료. 전투를 시작할 수 있습니다.');
+    this.add_(txt(this, 12, 574, msg, 11, errors.length > 0 && !this.message ? T.bad : T.dim, { wordWrap: { width: W - 24 } }));
+    const start = makeButton(
+      this,
+      12,
+      H - 44,
+      W - 24,
+      36,
+      '전투 시작',
+      () => {
+        if (validateFormation(idx, session.formation).length > 0) return;
+        session.nextSeed++;
+        this.scene.start('Battle');
+      },
+      { fill: errors.length === 0 ? C.accent : C.panel2, color: errors.length === 0 ? '#1a1208' : T.dim, size: 14, enabled: errors.length === 0 },
+    );
+    this.add_(start.box);
+    this.add_(start.label);
+  }
+
+  private drawSlot(row: number, col: number): void {
+    const x = GRID_X + col * (CELL_W + 4);
+    const y = GRID_Y + row * (CELL_H + 6);
+    const at: SlotRef = { squad: this.squadIdx, row, col };
+    const m = memberAt(session.formation, at);
+    const selected = this.sel?.row === row && this.sel?.col === col;
+    const box = this.add_(this.add.rectangle(x, y, CELL_W, CELL_H, C.panel).setOrigin(0, 0));
+    box.setStrokeStyle(selected ? 2 : 1, selected ? C.accent : C.line);
+    box.setInteractive({ useHandCursor: true });
+    box.on('pointerdown', () => {
+      this.sel = { row, col };
+      this.message = '';
+      this.refresh();
+    });
+    if (!m) {
+      this.add_(txt(this, x + CELL_W / 2, y + CELL_H / 2, '＋', 20, T.dim)).setOrigin(0.5);
+      return;
+    }
+    const def = idx.merc(m.merc);
+    const cls = idx.cls(def.classId);
+    this.add_(drawArt(this, data, cls.art, x + 20, y + 22, 24));
+    this.add_(txt(this, x + 38, y + 8, `${def.isHero ? '★' : ''}${def.name}`, 13, def.isHero ? T.accent : T.text));
+    this.add_(txt(this, x + 38, y + 26, `${cls.name}`, 11, T.dim));
+    this.add_(txt(this, x + 6, y + 44, `${idx.grade(def.grade).name} · 코스트 ${idx.grade(def.grade).cost}`, 10, T.dim));
+  }
+
+  private drawDetail(): void {
+    const y0 = 214;
+    this.add_(this.add.rectangle(12, y0, W - 24, 88, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
+    const at = this.slotRef();
+    const m = at ? memberAt(session.formation, at) : null;
+    if (!at) {
+      this.add_(txt(this, 22, y0 + 34, '위에서 자리를 눌러 선택하세요', 12, T.dim));
+      return;
+    }
+    if (!m) {
+      this.add_(txt(this, 22, y0 + 34, '빈 자리입니다. 아래에서 용병을 눌러 배치하세요', 12, T.dim));
+      return;
+    }
+    const def = idx.merc(m.merc);
+    const cls = idx.cls(def.classId);
+    const st = def.stats;
+    this.add_(txt(this, 22, y0 + 6, `${def.name}  ${cls.name} (${cls.reach === 'melee' ? '근접' : '원거리'})`, 13, T.text));
+    this.add_(txt(this, 22, y0 + 24, `체력 ${st.maxHp}  공격 ${st.atk}  방어 ${st.def}  속도 ${st.spd}${def.isHero ? `  지휘력 ${def.command ?? 0}` : ''}`, 11, T.dim));
+    const tactics = m.tactics ?? def.tactics;
+    for (let slot = 0; slot < data.rules.squad.tacticSlots; slot++) {
+      const tid = tactics[slot];
+      const label = tid ? idx.tactic(tid).name : '(없음)';
+      const b = makeButton(
+        this,
+        20,
+        y0 + 42 + slot * 22,
+        W - 40 - 56,
+        20,
+        `전술${slot + 1}: ${label}`,
+        () => {
+          session.formation = cycleTactic(idx, session.formation, at, slot);
+          this.refresh();
+        },
+        { size: 11 },
+      );
+      this.add_(b.box);
+      this.add_(b.label);
+    }
+    const rm = makeButton(
+      this,
+      W - 12 - 56 - 6,
+      y0 + 42,
+      56,
+      42,
+      '비우기',
+      () => {
+        session.formation = removeAt(session.formation, at);
+        this.refresh();
+      },
+      { size: 11, color: T.bad },
+    );
+    this.add_(rm.box);
+    this.add_(rm.label);
+  }
+
+  private drawRoster(): void {
+    const y0 = 308;
+    this.add_(txt(this, 12, y0, '용병 목록 (자리를 고르고 눌러서 배치)', 11, T.dim));
+    data.mercenaries.forEach((def, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 12 + col * 174;
+      const y = y0 + 16 + row * 34;
+      const cls = idx.cls(def.classId);
+      const where = findMerc(session.formation, def.id);
+      const box = this.add_(this.add.rectangle(x, y, 170, 31, where ? C.panel : C.panel2).setOrigin(0, 0));
+      box.setStrokeStyle(1, C.line);
+      box.setInteractive({ useHandCursor: true });
+      box.on('pointerdown', () => this.onPickRoster(def.id));
+      this.add_(drawArt(this, data, cls.art, x + 14, y + 15, 14));
+      this.add_(txt(this, x + 26, y + 3, `${def.isHero ? '★' : ''}${def.name} ${cls.name}`, 12, where ? T.dim : T.text));
+      this.add_(txt(this, x + 26, y + 18, `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost}`, 10, T.dim));
+      if (where) this.add_(txt(this, x + 166, y + 8, `${where.squad + 1}부대`, 11, T.accent)).setOrigin(1, 0);
+    });
+  }
+
+  private onPickRoster(mercId: string): void {
+    let target = this.slotRef();
+    if (!target) {
+      // 선택한 자리가 없으면 현재 부대의 첫 빈 자리를 쓴다
+      for (let row = 0; row < data.rules.squad.rows && !target; row++) {
+        for (let col = 0; col < data.rules.squad.cols; col++) {
+          const at = { squad: this.squadIdx, row, col };
+          if (!memberAt(session.formation, at)) {
+            target = at;
+            this.sel = { row, col };
+            break;
+          }
+        }
+      }
+    }
+    if (!target) {
+      this.message = '이 부대에 빈 자리가 없습니다. 자리를 눌러 선택하면 교체할 수 있어요.';
+      this.refresh();
+      return;
+    }
+    this.message = '';
+    session.formation = placeMerc(session.formation, mercId, target);
+    this.refresh();
+  }
+}

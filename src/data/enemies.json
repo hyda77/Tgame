@@ -1,0 +1,21 @@
+{
+  "_todo": "TODO(기획 미정): 시제품용 적 용병(산적단). 능력치는 임시값.",
+  "items": [
+    { "id": "e_thug", "name": "산적", "classId": "warrior", "grade": "nameless",
+      "stats": { "maxHp": 85, "atk": 13, "def": 6, "spd": 6 }, "tactics": ["t_weakest"] },
+    { "id": "e_brute", "name": "깡패", "classId": "warrior", "grade": "skilled",
+      "stats": { "maxHp": 100, "atk": 15, "def": 8, "spd": 6 }, "tactics": ["t_power_front", "t_weakest"] },
+    { "id": "e_shield", "name": "방패병", "classId": "tank", "grade": "nameless",
+      "stats": { "maxHp": 115, "atk": 8, "def": 12, "spd": 3 }, "tactics": ["t_front"] },
+    { "id": "e_hunter", "name": "사냥꾼", "classId": "archer", "grade": "nameless",
+      "stats": { "maxHp": 60, "atk": 13, "def": 3, "spd": 8 }, "tactics": ["t_weakest"] },
+    { "id": "e_sniper", "name": "저격수", "classId": "archer", "grade": "skilled",
+      "stats": { "maxHp": 65, "atk": 15, "def": 4, "spd": 9 }, "tactics": ["t_aimed_back", "t_weakest"] },
+    { "id": "e_shaman", "name": "주술사", "classId": "mage", "grade": "skilled",
+      "stats": { "maxHp": 60, "atk": 17, "def": 3, "spd": 6 }, "tactics": ["t_fireball_strong", "t_back"] },
+    { "id": "e_herbalist", "name": "약초꾼", "classId": "healer", "grade": "nameless",
+      "stats": { "maxHp": 60, "atk": 9, "def": 3, "spd": 6 }, "tactics": ["t_heal_50", "t_front"] },
+    { "id": "e_boss", "name": "산적 두목", "classId": "warrior", "grade": "elite",
+      "stats": { "maxHp": 130, "atk": 18, "def": 10, "spd": 7 }, "tactics": ["t_power_front", "t_weakest"] }
+  ]
+}
