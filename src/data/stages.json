@@ -6,7 +6,11 @@
       "name": "산적 소굴 앞",
       "width": 8,
       "height": 9,
-      "legend": { ".": "plain", "f": "forest", "#": "rock" },
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
       "tiles": [
         "..f..f..",
         ".#....#.",
@@ -18,29 +22,106 @@
         "...##...",
         "........"
       ],
-      "playerStarts": [{ "x": 3, "y": 8 }, { "x": 1, "y": 7 }, { "x": 6, "y": 7 }],
+      "playerStarts": [
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 1,
+          "y": 7
+        },
+        {
+          "x": 6,
+          "y": 7
+        }
+      ],
       "enemySquads": [
-        { "id": "e1", "name": "산적 본대", "pos": { "x": 3, "y": 1 },
+        {
+          "id": "e1",
+          "name": "산적 본대",
+          "pos": {
+            "x": 3,
+            "y": 1
+          },
           "members": [
-            { "merc": "e_boss", "row": 0, "col": 1 },
-            { "merc": "e_thug", "row": 0, "col": 0 },
-            { "merc": "e_shield", "row": 0, "col": 2 },
-            { "merc": "e_shaman", "row": 1, "col": 1 }
-          ] },
-        { "id": "e2", "name": "산적 궁수대", "pos": { "x": 1, "y": 0 },
+            {
+              "merc": "e_boss",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_shield",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "e_shaman",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "name": "산적 궁수대",
+          "pos": {
+            "x": 1,
+            "y": 0
+          },
           "members": [
-            { "merc": "e_shield", "row": 0, "col": 1 },
-            { "merc": "e_sniper", "row": 1, "col": 0 },
-            { "merc": "e_hunter", "row": 1, "col": 1 },
-            { "merc": "e_hunter", "row": 1, "col": 2 }
-          ] },
-        { "id": "e3", "name": "산적 돌격대", "pos": { "x": 6, "y": 0 },
+            {
+              "merc": "e_shield",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_sniper",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "merc": "e_hunter",
+              "row": 1,
+              "col": 1
+            },
+            {
+              "merc": "e_hunter",
+              "row": 1,
+              "col": 2
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "name": "산적 돌격대",
+          "pos": {
+            "x": 6,
+            "y": 0
+          },
           "members": [
-            { "merc": "e_brute", "row": 0, "col": 0 },
-            { "merc": "e_brute", "row": 0, "col": 2 },
-            { "merc": "e_thug", "row": 0, "col": 1 },
-            { "merc": "e_herbalist", "row": 1, "col": 1 }
-          ] }
+            {
+              "merc": "e_brute",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "e_thug",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_thug",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "e_herbalist",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        }
       ]
     }
   ]

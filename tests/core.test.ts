@@ -17,7 +17,7 @@ describe('편성', () => {
   it('코스트 초과와 중복 편성을 잡는다', () => {
     const f = structuredClone(gameData.presets.defaultFormation);
     f[1].members.push({ merc: 'gar', row: 1, col: 0 }); // 유니크(6) 추가 → 초과
-    f[2].members.push({ merc: 'tam', row: 0, col: 0 }); // 이미 1부대에 있음
+    f[2].members.push({ merc: 'borg', row: 0, col: 0 }); // 이미 1부대에 있음
     const errs = validateFormation(idx, f);
     expect(squadCost(idx, f[1])).toBeGreaterThan(7);
     expect(errs.some((e) => e.includes('초과'))).toBe(true);
