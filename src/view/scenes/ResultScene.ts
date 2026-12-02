@@ -28,7 +28,7 @@ export class ResultScene extends Phaser.Scene {
   create(res: ResultData): void {
     setupCamera(this);
     txt(this, W / 2, 26, res.victory ? '승리!' : '패배...', 30, res.victory ? T.good : T.bad, { fontStyle: 'bold' }).setOrigin(0.5, 0);
-    txt(this, W / 2, 72, res.victory ? '적 부대를 모두 물리쳤습니다.' : '주인공 부대가 무너졌습니다.', 13, T.dim).setOrigin(0.5, 0);
+    txt(this, W / 2, 72, res.victory ? '적 부대를 모두 물리쳤습니다.' : '주인공이 쓰러졌습니다.', 13, T.dim).setOrigin(0.5, 0);
     txt(this, W / 2, 96, `${res.turns}턴 · 적 용병 중상 ${res.enemyDown}/${res.enemyTotal}`, 12, T.text).setOrigin(0.5, 0);
 
     const y0 = 132;

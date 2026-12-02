@@ -131,6 +131,35 @@ describe('승패', () => {
     expect(ends).toEqual(['victory']);
   });
 
+  it('주인공 본인이 쓰러지면 부대원이 남아 있어도 즉시 패배', () => {
+    const b = newBattle();
+    const hero = b.squad('p1');
+    const leon = hero.members.find((m) => m.isHero)!;
+    leon.hp = 1;
+    b.squad('e1').pos = { x: 3, y: 7 };
+    hero.pos = { x: 3, y: 8 };
+    b.state.phase = 'enemy';
+    for (let i = 0; i < 6 && b.state.result === 'ongoing'; i++) {
+      b.squad('e1').acted = false;
+      b.attack('e1', 'p1');
+    }
+    expect(leon.status).toBe('wounded');
+    expect(b.state.result).toBe('defeat');
+  });
+
+  it('defeatOn을 squad_wiped로 바꾸면 주인공 부대 전멸일 때만 패배 (난이도 옵션 여지)', () => {
+    const data = structuredClone(gameData);
+    data.rules.defeatOn = 'squad_wiped';
+    const b = new Battle(data, 'stage1', setups, 1);
+    const hero = b.squad('p1');
+    hero.members.find((m) => m.isHero)!.status = 'wounded';
+    b.squad('e1').pos = { x: 3, y: 7 };
+    b.state.phase = 'enemy';
+    b.attack('e1', 'p1');
+    expect(hero.members.some((m) => m.status === 'ok')).toBe(true);
+    expect(b.state.result === 'ongoing' || hero.members.every((m) => m.status === 'wounded')).toBe(true);
+  });
+
   it('주인공 부대가 무너지면 패배 (다른 부대가 남아 있어도)', () => {
     const b = newBattle();
     const hero = b.squad('p1');

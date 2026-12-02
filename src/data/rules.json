@@ -18,7 +18,7 @@
     "costCapPerCommand": 1,
     "maxSquads": 3
   },
-  "defeatOn": "squad_wiped",
+  "defeatOn": "hero_down",
   "fallbackTargets": [
     "front_row_enemy",
     "any_enemy"
