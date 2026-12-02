@@ -1,96 +1,166 @@
 {
-  "_todo": "TODO(기획 미정): 시제품용 클래스 5개. 이름·계열·스킬 구성은 임시.",
+  "_todo": "TODO(기획 미정): 클래스 7개의 규칙(사거리, 이동력 성향)은 05/11 확정, 설명 문구와 전술 목록은 임시.",
   "items": [
     {
       "id": "warrior",
       "name": "전사",
-      "family": "infantry",
       "reach": "melee",
       "art": "unit_warrior",
+      "role": "균형 잡힌 근접 공격수",
+      "description": "앞줄에서 적 앞줄을 직접 때리는 근접 전투원. 기본기가 탄탄하고 특별한 능력은 없습니다. 전직하면 개성이 갈라집니다.",
+      "tendency": "균형형. 공격이 조금 높고 체력은 보통.",
       "basicSkill": "slash",
       "skills": [
-        "slash",
-        "power_strike"
+        "slash"
       ],
       "tacticPool": [
         "t_weakest",
         "t_front",
         "t_strongest",
-        "t_power_front",
-        "t_power_weak"
-      ],
-      "role": "앞줄 공격수",
-      "description": "앞줄에서 적 앞줄을 직접 때리는 근접 전투원. 공격이 높고, '강타'로 한 방 큰 피해를 노립니다."
+        "t_low_def",
+        "t_fastest",
+        "t_mage_first",
+        "t_healer_first",
+        "t_fast_weakest",
+        "t_last_few",
+        "t_wounded_front"
+      ]
     },
     {
       "id": "tank",
       "name": "탱커",
-      "family": "infantry",
       "reach": "melee",
       "art": "unit_tank",
+      "role": "앞줄 방패",
+      "description": "체력과 물리 방어가 가장 높고 공격은 가장 약한 근접 전투원. 앞줄에서 버티며 뒷줄이 싸울 시간을 법니다. 마법 방어가 낮아 마법에 약합니다.",
+      "tendency": "체력·물리 방어 최고, 공격 최저. 마법 방어와 속도가 낮음.",
       "basicSkill": "slash",
       "skills": [
-        "slash",
-        "shield_slam"
+        "slash"
       ],
       "tacticPool": [
         "t_weakest",
         "t_front",
         "t_strongest",
-        "t_slam_strong",
-        "t_slam_front"
+        "t_low_def",
+        "t_fastest",
+        "t_mage_first",
+        "t_healer_first",
+        "t_fast_weakest",
+        "t_last_few",
+        "t_wounded_front"
+      ]
+    },
+    {
+      "id": "spearman",
+      "name": "창병",
+      "reach": "mid",
+      "art": "unit_spearman",
+      "role": "뒷줄에서도 싸우는 근접",
+      "description": "긴 창으로 자기 부대 뒷줄에 서도 적 앞줄을 공격합니다. 앞줄을 탱커에게 맡기고 뒤에서 싸울 수 있습니다.",
+      "tendency": "균형형. 방어가 조금 높고 체력은 보통.",
+      "basicSkill": "thrust",
+      "skills": [
+        "thrust"
       ],
-      "role": "앞줄 방패",
-      "description": "체력과 방어가 매우 높고 공격은 약한 근접 전투원. 앞줄에서 버티며 뒷줄이 싸울 시간을 법니다."
+      "tacticPool": [
+        "t_weakest",
+        "t_front",
+        "t_strongest",
+        "t_low_def",
+        "t_fastest",
+        "t_mage_first",
+        "t_healer_first",
+        "t_fast_weakest",
+        "t_last_few",
+        "t_wounded_front"
+      ]
+    },
+    {
+      "id": "rogue",
+      "name": "도적",
+      "reach": "infiltrate",
+      "art": "unit_rogue",
+      "role": "뒷줄 침투",
+      "description": "적 앞줄을 건너뛰어 앞줄·뒷줄을 자유롭게 공격합니다. 뒷줄의 마법사와 치유사를 노리기 좋지만 체력이 낮습니다.",
+      "tendency": "속도·치명타·회피 높고 체력 낮음. 회피가 특히 높고 이동력이 큼.",
+      "basicSkill": "stab",
+      "skills": [
+        "stab"
+      ],
+      "tacticPool": [
+        "t_weakest",
+        "t_back",
+        "t_strongest",
+        "t_fastest",
+        "t_low_def",
+        "t_low_mdef",
+        "t_mage_first",
+        "t_healer_first",
+        "t_archer_first",
+        "t_back_if_mage",
+        "t_fast_weakest",
+        "t_last_few"
+      ]
     },
     {
       "id": "archer",
       "name": "궁수",
-      "family": "archer",
       "reach": "ranged",
       "art": "unit_archer",
+      "role": "원거리 공격수",
+      "description": "어느 줄에서든 적 어느 줄이든 쏠 수 있습니다. 속도가 빠르고 치명타가 높지만 체력이 낮아 앞줄이 지켜줘야 합니다.",
+      "tendency": "속도·치명타·회피 높고 체력 낮음. 치명타가 특히 높음.",
       "basicSkill": "shoot",
       "skills": [
-        "shoot",
-        "aimed_shot"
+        "shoot"
       ],
       "tacticPool": [
         "t_weakest",
         "t_back",
+        "t_front",
         "t_strongest",
-        "t_aimed_back",
-        "t_aimed_weak"
-      ],
-      "role": "원거리 공격수",
-      "description": "뒷줄에서 적의 어느 줄이든 쏠 수 있습니다. 속도가 빨라 먼저 움직이고, '조준 사격'으로 뒷줄의 약한 적을 노립니다."
+        "t_fastest",
+        "t_low_def",
+        "t_mage_first",
+        "t_healer_first",
+        "t_back_if_mage",
+        "t_fast_weakest",
+        "t_last_few"
+      ]
     },
     {
       "id": "mage",
       "name": "마법사",
-      "family": "mage",
       "reach": "ranged",
       "art": "unit_mage",
+      "role": "원거리 마법 공격수",
+      "description": "마법 피해를 주는 원거리 공격수. 물리 방어가 높은 적에게 강합니다. 공격이 가장 높지만 체력과 물리 방어가 낮습니다.",
+      "tendency": "공격 최고, 마법 방어 높음, 물리 방어·체력 낮음.",
       "basicSkill": "magic_bolt",
       "skills": [
-        "magic_bolt",
-        "fireball"
+        "magic_bolt"
       ],
       "tacticPool": [
         "t_weakest",
         "t_back",
         "t_strongest",
-        "t_fireball_strong",
-        "t_fireball_late"
-      ],
-      "role": "원거리 마법 공격수",
-      "description": "방어를 절반 무시하는 마법을 씁니다. 방어가 높은 적에게 강하지만 체력이 낮아 앞줄이 지켜줘야 합니다."
+        "t_low_mdef",
+        "t_fastest",
+        "t_mage_first",
+        "t_healer_first",
+        "t_back_if_mage",
+        "t_fast_weakest"
+      ]
     },
     {
       "id": "healer",
       "name": "치유사",
-      "family": "mage",
       "reach": "ranged",
       "art": "unit_healer",
+      "role": "회복 지원",
+      "description": "체력이 낮은 아군을 회복합니다. 회복할 사람이 없으면 약한 마법으로 공격합니다. 전직하면 치유가 강해집니다.",
+      "tendency": "마법 방어 높음, 공격·물리 방어·체력 낮음.",
       "basicSkill": "staff_hit",
       "skills": [
         "staff_hit",
@@ -100,10 +170,10 @@
         "t_heal_50",
         "t_heal_75",
         "t_weakest",
-        "t_front"
-      ],
-      "role": "회복 지원",
-      "description": "'치유'로 체력이 낮은 아군을 회복합니다. 공격은 약합니다. 전술에서 '아군 체력 N% 이하면 회복'을 고르세요."
+        "t_front",
+        "t_low_mdef",
+        "t_last_few"
+      ]
     }
   ]
 }

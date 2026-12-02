@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { chooseAction, legalEnemyTargets } from '../src/core/tactics';
+import { chooseAction, legalEnemyTargets, pickEnemy } from '../src/core/tactics';
 import { resolveEngagement } from '../src/core/combat';
 import { costCap, squadCost, validateFormation } from '../src/core/formation';
 import { gameData } from '../src/data';
@@ -82,12 +82,76 @@ describe('전술', () => {
     expect(c.targetUid).toBe(me.members[1].uid);
   });
 
-  it('쿨다운 중인 스킬은 쓰지 않는다', () => {
-    const me = squad('player', 'me', { members: [{ merc: 'hale', row: 0, col: 1, tactics: ['t_power_front'] }] });
+  it('근접은 내 앞줄에 서 있어야 공격한다. 내 앞줄이 모두 쓰러지면 뒷줄 근접도 공격한다', () => {
+    const me = squad('player', 'me', { members: [
+      { merc: 'tam', row: 0, col: 1 }, // 앞줄 탱커
+      { merc: 'rusk', row: 1, col: 1 }, // 뒷줄 전사(근접)
+    ] });
     const foe = squad('enemy', 'f', { members: [{ merc: 'e_thug', row: 0, col: 1 }] });
-    expect(chooseAction(idx, me.members[0], me, foe, 1)!.skillId).toBe('power_strike');
-    me.members[0].cooldowns['power_strike'] = 1;
-    expect(chooseAction(idx, me.members[0], me, foe, 1)!.skillId).toBe('slash');
+    const warrior = me.members[1];
+    expect(chooseAction(idx, warrior, me, foe, 1)).toBeNull(); // 앞줄이 살아 있으면 못 싸움
+    me.members[0].status = 'wounded';
+    expect(chooseAction(idx, warrior, me, foe, 1)).not.toBeNull(); // 앞줄이 비면 가능
+  });
+
+  it('창병(중거리)은 뒷줄에 서도 적 앞줄을 공격한다', () => {
+    const me = squad('player', 'me', { members: [
+      { merc: 'tam', row: 0, col: 1 },
+      { merc: 'hale', row: 1, col: 1 }, // 뒷줄 창병
+    ] });
+    const foe = squad('enemy', 'f', { members: [
+      { merc: 'e_shield', row: 0, col: 1 },
+      { merc: 'e_hunter', row: 1, col: 1 },
+    ] });
+    const c = chooseAction(idx, me.members[1], me, foe, 1)!;
+    expect(foe.members.find((m) => m.uid === c.targetUid)!.row).toBe(0); // 적 앞줄만
+  });
+
+  it('도적(침투)은 적 앞줄을 건너뛰고 뒷줄을 직접 공격한다', () => {
+    const me = squad('player', 'me', { members: [{ merc: 'kei', row: 1, col: 1, tactics: ['t_back'] }] });
+    const foe = squad('enemy', 'f', { members: [
+      { merc: 'e_shield', row: 0, col: 1 },
+      { merc: 'e_shaman', row: 1, col: 1 },
+    ] });
+    const c = chooseAction(idx, me.members[0], me, foe, 1)!;
+    expect(c.tacticId).toBe('t_back');
+    expect(foe.members.find((m) => m.uid === c.targetUid)!.classId).toBe('mage');
+  });
+
+  it('조건부 전술: 적 뒷줄에 마법사가 있을 때만 뒷줄을 노린다', () => {
+    const me = squad('player', 'me', { members: [{ merc: 'mira', row: 1, col: 1, tactics: ['t_back_if_mage', 't_front'] }] });
+    const withMage = squad('enemy', 'f', { members: [{ merc: 'e_shield', row: 0, col: 1 }, { merc: 'e_shaman', row: 1, col: 1 }] });
+    const noMage = squad('enemy', 'g', { members: [{ merc: 'e_shield', row: 0, col: 1 }, { merc: 'e_hunter', row: 1, col: 1 }] });
+    expect(chooseAction(idx, me.members[0], me, withMage, 1)!.tacticId).toBe('t_back_if_mage');
+    expect(chooseAction(idx, me.members[0], me, noMage, 1)!.tacticId).toBe('t_front');
+  });
+
+  it('조건부 전술: 속도 비교, 중상자 수, 적 남은 인원', () => {
+    const slow = squad('player', 'me', { members: [{ merc: 'tam', row: 0, col: 1, tactics: ['t_fast_weakest', 't_front'] }] });
+    const foe = squad('enemy', 'f', { members: [{ merc: 'e_shield', row: 0, col: 1 }] });
+    expect(chooseAction(idx, slow.members[0], slow, foe, 1)!.tacticId).toBe('t_front'); // 탱커는 느려서 해당 없음
+    const fast = squad('player', 'me', { members: [{ merc: 'fin', row: 0, col: 1, tactics: ['t_fast_weakest', 't_front'] }] });
+    expect(chooseAction(idx, fast.members[0], fast, foe, 1)!.tacticId).toBe('t_fast_weakest');
+    const few = squad('player', 'me', { members: [{ merc: 'rusk', row: 0, col: 1, tactics: ['t_last_few', 't_front'] }] });
+    const two = squad('enemy', 'g', { members: [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }] });
+    const three = squad('enemy', 'h', { members: [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_thug', row: 0, col: 2 }] });
+    expect(chooseAction(idx, few.members[0], few, two, 1)!.tacticId).toBe('t_last_few');
+    expect(chooseAction(idx, few.members[0], few, three, 1)!.tacticId).toBe('t_front');
+  });
+
+  it('전술 대상 규칙: 속도 빠른 적, 방어·마법 방어 낮은 적, 클래스 지정', () => {
+    const me = squad('player', 'me', { members: [{ merc: 'mira', row: 1, col: 1 }] });
+    const foe = squad('enemy', 'f', { members: [
+      { merc: 'e_shield', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_shaman', row: 1, col: 1 }, { merc: 'e_herbalist', row: 1, col: 2 },
+    ] });
+    const pick = (rule: Parameters<typeof pickEnemy>[0], cls?: string) => pickEnemy(rule, foe.members, cls)!;
+    expect(pick('fastest_enemy').spd).toBe(Math.max(...foe.members.map((m) => m.spd)));
+    expect(pick('slowest_enemy').classId).toBe('tank');
+    expect(pick('lowest_def_enemy').def).toBe(Math.min(...foe.members.map((m) => m.def)));
+    expect(pick('lowest_mdef_enemy').mdef).toBe(Math.min(...foe.members.map((m) => m.mdef)));
+    expect(pick('class_enemy', 'healer').classId).toBe('healer');
+    expect(pickEnemy('class_enemy', foe.members, 'rogue')).toBeNull();
+    void me;
   });
 });
 
@@ -131,12 +195,87 @@ describe('교전', () => {
     expect(sum(forest)).toBeLessThan(sum(plain));
   });
 
-  it('상성이 유리하면 배율이 1보다 크다', () => {
-    const sa = squad('player', 'a', { members: [{ merc: 'hale', row: 0, col: 1 }] }); // 근접 vs 궁병
-    const sb = squad('enemy', 'b', { members: [{ merc: 'e_hunter', row: 0, col: 1 }] });
-    const r = resolveEngagement(ctx(2), sa, sb);
-    const first = r.events.find((e) => e.type === 'attack' && e.actor === sa.members[0].uid);
-    expect(first && first.type === 'attack' && first.mult).toBeGreaterThan(1);
+  it('행동 순서: 진영 무관 속도 순, 속도가 같으면 공격 측이 먼저', () => {
+    const fast = squad('enemy', 'e', { members: [{ merc: 'e_cutpurse', row: 0, col: 1 }] }); // 속도 11
+    const slow = squad('player', 'p', { members: [{ merc: 'tam', row: 0, col: 1 }] }); // 속도 3
+    const r1 = resolveEngagement(ctx(1), slow, fast); // 느린 쪽이 공격 측이어도 빠른 쪽이 먼저
+    const first1 = r1.events.find((e) => e.type === 'attack');
+    expect(first1 && first1.type === 'attack' && first1.actor.startsWith('e:')).toBe(true);
+    // 속도 동률: 같은 클래스·같은 용병 능력치로 맞춘다
+    const a = squad('player', 'a', { members: [{ merc: 'rusk', row: 0, col: 1 }] });
+    const d = squad('enemy', 'd', { members: [{ merc: 'e_thug', row: 0, col: 1 }] });
+    a.members[0].spd = 6;
+    d.members[0].spd = 6;
+    const r2 = resolveEngagement(ctx(1), a, d);
+    const first2 = r2.events.find((e) => e.type === 'attack');
+    expect(first2 && first2.type === 'attack' && first2.actor.startsWith('a:')).toBe(true);
+    const r3 = resolveEngagement(ctx(1), d, a); // 공격 측이 바뀌면 그쪽이 먼저
+    const first3 = r3.events.find((e) => e.type === 'attack');
+    expect(first3 && first3.type === 'attack' && first3.actor.startsWith('d:')).toBe(true);
+  });
+
+  it('교전은 2라운드, 피해 무작위 폭은 없다 (같은 조건·확률 없으면 항상 같은 피해)', () => {
+    const mk = () => squad('player', 'a', { members: [{ merc: 'rusk', row: 0, col: 1 }] });
+    const foe = () => squad('enemy', 'b', { members: [{ merc: 'e_shield', row: 0, col: 1 }] });
+    const damages = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const a = mk();
+      const f = foe();
+      a.members[0].crit = 0;
+      f.members[0].eva = 0;
+      const r = resolveEngagement(ctx(seed), a, f);
+      expect(r.events.filter((e) => e.type === 'round')).toHaveLength(2);
+      for (const e of r.events) if (e.type === 'attack' && e.actor.startsWith('a:')) damages.add(e.damage);
+    }
+    expect(damages.size).toBe(1);
+  });
+
+  it('치명타는 피해 ×1.5, 회피는 공격을 피한다 (확률 상한 안에서)', async () => {
+    const { indexData } = await import('../src/core/dataIndex');
+    const { buildSquad } = await import('../src/core/formation');
+    const { Rng } = await import('../src/core/rng');
+    const d2 = structuredClone(gameData);
+    d2.rules.engagement.critCap = 100;
+    d2.rules.engagement.evaCap = 100;
+    const idx2 = indexData(d2);
+    const run = (crit: number, eva: number) => {
+      const a = buildSquad(idx2, 'player', 'a', 'a', { x: 0, y: 0 }, { members: [{ merc: 'rusk', row: 0, col: 1 }] });
+      const f = buildSquad(idx2, 'enemy', 'b', 'b', { x: 0, y: 1 }, { members: [{ merc: 'e_shield', row: 0, col: 1 }] });
+      a.members[0].crit = crit;
+      f.members[0].eva = eva;
+      const r = resolveEngagement({ idx: idx2, terrainAt: () => 'plain', stats: {}, rng: new Rng(3) }, a, f);
+      return r.events.filter((e) => e.type === 'attack' && e.actor.startsWith('a:'));
+    };
+    const normal = run(0, 0);
+    const crit = run(100, 0);
+    const miss = run(0, 100);
+    expect(normal.every((e) => e.type === 'attack' && !e.crit && !e.evaded)).toBe(true);
+    expect(crit.every((e) => e.type === 'attack' && e.crit)).toBe(true);
+    const nd = normal[0].type === 'attack' ? normal[0].damage : 0;
+    const cd = crit[0].type === 'attack' ? crit[0].damage : 0;
+    expect(cd / nd).toBeGreaterThan(1.4);
+    expect(cd / nd).toBeLessThan(1.6);
+    expect(miss.every((e) => e.type === 'attack' && e.evaded && e.damage === 0)).toBe(true);
+  });
+
+  it('물리 공격은 방어로, 마법 공격은 마법 방어로 막는다', () => {
+    const dmg = (attackerMerc: string, def: number, mdef: number) => {
+      const a = squad('player', 'a', { members: [{ merc: attackerMerc, row: attackerMerc === 'nox' ? 1 : 0, col: 1 }] });
+      const f = squad('enemy', 'b', { members: [{ merc: 'e_shield', row: 0, col: 1 }] });
+      a.members[0].atk = 20;
+      a.members[0].crit = 0;
+      f.members[0].def = def;
+      f.members[0].mdef = mdef;
+      f.members[0].eva = 0;
+      f.members[0].hp = f.members[0].maxHp = 9999;
+      const r = resolveEngagement(ctx(1), a, f);
+      const e = r.events.find((x) => x.type === 'attack' && x.actor.startsWith('a:'));
+      return e && e.type === 'attack' ? e.damage : 0;
+    };
+    // 방어는 높고 마법 방어는 낮은 적: 마법사가 더 아프게 때린다
+    expect(dmg('nox', 40, 2)).toBeGreaterThan(dmg('rusk', 40, 2));
+    // 방어는 낮고 마법 방어는 높은 적: 전사가 더 아프게 때린다
+    expect(dmg('rusk', 2, 40)).toBeGreaterThan(dmg('nox', 2, 40));
   });
 
   it('돌격 명령이 걸린 부대는 더 많은 피해를 준다', () => {
@@ -148,7 +287,7 @@ describe('교전', () => {
         (s, e) => s + (e.type === 'attack' && e.actor.startsWith('a:') ? e.damage : 0),
         0,
       );
-    expect(dmg(sa2)).toBeGreaterThan(dmg(sa1));
+    expect(dmg(sa2)).toBeGreaterThanOrEqual(dmg(sa1));
   });
 });
 

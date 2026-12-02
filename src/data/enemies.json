@@ -1,21 +1,200 @@
 {
   "_todo": "TODO(기획 미정): 시제품용 적 용병(산적단). 능력치는 임시값.",
   "items": [
-    { "id": "e_thug", "name": "산적", "classId": "warrior", "grade": "nameless",
-      "stats": { "maxHp": 85, "atk": 13, "def": 6, "spd": 6 }, "tactics": ["t_weakest"] },
-    { "id": "e_brute", "name": "깡패", "classId": "warrior", "grade": "skilled",
-      "stats": { "maxHp": 100, "atk": 15, "def": 8, "spd": 6 }, "tactics": ["t_power_front", "t_weakest"] },
-    { "id": "e_shield", "name": "방패병", "classId": "tank", "grade": "nameless",
-      "stats": { "maxHp": 115, "atk": 8, "def": 12, "spd": 3 }, "tactics": ["t_front"] },
-    { "id": "e_hunter", "name": "사냥꾼", "classId": "archer", "grade": "nameless",
-      "stats": { "maxHp": 60, "atk": 13, "def": 3, "spd": 8 }, "tactics": ["t_weakest"] },
-    { "id": "e_sniper", "name": "저격수", "classId": "archer", "grade": "skilled",
-      "stats": { "maxHp": 65, "atk": 15, "def": 4, "spd": 9 }, "tactics": ["t_aimed_back", "t_weakest"] },
-    { "id": "e_shaman", "name": "주술사", "classId": "mage", "grade": "skilled",
-      "stats": { "maxHp": 60, "atk": 17, "def": 3, "spd": 6 }, "tactics": ["t_fireball_strong", "t_back"] },
-    { "id": "e_herbalist", "name": "약초꾼", "classId": "healer", "grade": "nameless",
-      "stats": { "maxHp": 60, "atk": 9, "def": 3, "spd": 6 }, "tactics": ["t_heal_50", "t_front"] },
-    { "id": "e_boss", "name": "산적 두목", "classId": "warrior", "grade": "elite",
-      "stats": { "maxHp": 130, "atk": 18, "def": 10, "spd": 7 }, "tactics": ["t_power_front", "t_weakest"] }
+    {
+      "id": "e_thug",
+      "name": "산적",
+      "classId": "warrior",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 90,
+        "atk": 12,
+        "def": 8,
+        "mdef": 4,
+        "spd": 6,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "e_brute",
+      "name": "깡패",
+      "classId": "warrior",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 100,
+        "atk": 14,
+        "def": 9,
+        "mdef": 4,
+        "spd": 5,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "e_shield",
+      "name": "방패병",
+      "classId": "tank",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 122,
+        "atk": 7,
+        "def": 13,
+        "mdef": 4,
+        "spd": 3,
+        "move": 2,
+        "crit": 2,
+        "eva": 0
+      },
+      "tactics": [
+        "t_front"
+      ]
+    },
+    {
+      "id": "e_lancer",
+      "name": "창잡이",
+      "classId": "spearman",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 86,
+        "atk": 11,
+        "def": 10,
+        "mdef": 4,
+        "spd": 6,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_front",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "e_cutpurse",
+      "name": "소매치기",
+      "classId": "rogue",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 58,
+        "atk": 11,
+        "def": 4,
+        "mdef": 4,
+        "spd": 11,
+        "move": 4,
+        "crit": 20,
+        "eva": 25
+      },
+      "tactics": [
+        "t_mage_first",
+        "t_back"
+      ]
+    },
+    {
+      "id": "e_hunter",
+      "name": "사냥꾼",
+      "classId": "archer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 58,
+        "atk": 11,
+        "def": 4,
+        "mdef": 4,
+        "spd": 9,
+        "move": 3,
+        "crit": 25,
+        "eva": 10
+      },
+      "tactics": [
+        "t_back_if_mage",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "e_sniper",
+      "name": "저격수",
+      "classId": "archer",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 65,
+        "atk": 12,
+        "def": 4,
+        "mdef": 5,
+        "spd": 9,
+        "move": 3,
+        "crit": 25,
+        "eva": 10
+      },
+      "tactics": [
+        "t_back_if_mage",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "e_shaman",
+      "name": "주술사",
+      "classId": "mage",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 60,
+        "atk": 17,
+        "def": 3,
+        "mdef": 12,
+        "spd": 5,
+        "move": 2,
+        "crit": 5,
+        "eva": 2
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "e_herbalist",
+      "name": "약초꾼",
+      "classId": "healer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 58,
+        "atk": 7,
+        "def": 3,
+        "mdef": 11,
+        "spd": 6,
+        "move": 2,
+        "crit": 0,
+        "eva": 2
+      },
+      "tactics": [
+        "t_heal_50",
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "e_boss",
+      "name": "산적 두목",
+      "classId": "warrior",
+      "grade": "elite",
+      "stats": {
+        "maxHp": 112,
+        "atk": 16,
+        "def": 10,
+        "mdef": 4,
+        "spd": 6,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    }
   ]
 }

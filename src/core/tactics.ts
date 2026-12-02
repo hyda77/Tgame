@@ -1,6 +1,7 @@
 // 조건부 전술: "이 조건이면 이 스킬을 이 대상에게"
+// 줄·사거리 규칙(05-combat.md)도 여기서 판단한다: 어디에 서서 누구를 칠 수 있는가.
 import type { DataIndex } from './dataIndex';
-import type { ConditionDef, MercState, SkillDef, SquadState, TargetRule } from './types';
+import type { ConditionDef, MercState, SkillDef, SquadState, TacticDef, TargetRule } from './types';
 
 export interface ActionChoice {
   skillId: string;
@@ -13,40 +14,95 @@ const ALLY_RULES: TargetRule[] = ['lowest_hp_ally'];
 
 const alive = (m: MercState): boolean => m.status === 'ok';
 
-function conditionMet(cond: ConditionDef, actor: MercState, ownSquad: SquadState, round: number): boolean {
+/** 우리 부대 앞줄(0줄)에 살아 있는 용병이 있는가 */
+export function hasFrontAlive(squad: SquadState): boolean {
+  return squad.members.some((m) => alive(m) && m.row === 0);
+}
+
+/**
+ * 이 자리에서 이 스킬을 쓸 수 있는가.
+ * 근접은 내 앞줄에 서 있어야 한다. 내 앞줄이 모두 쓰러지면 뒷줄 근접도 쓸 수 있다.
+ * 그 밖의 사거리와 치유는 어느 줄에서든 쓸 수 있다.
+ */
+export function canUseFromPosition(skill: SkillDef, actor: MercState, own: SquadState): boolean {
+  if (skill.kind === 'heal' || skill.reach !== 'melee') return true;
+  return actor.row === 0 || !hasFrontAlive(own);
+}
+
+/**
+ * 이 스킬로 칠 수 있는 적.
+ * 근접·중거리: 적 앞줄(앞줄이 비면 뒷줄). 원거리·침투: 어느 줄이든.
+ */
+export function legalEnemyTargets(skill: SkillDef, enemy: SquadState): MercState[] {
+  const living = enemy.members.filter(alive);
+  if (skill.reach === 'ranged' || skill.reach === 'infiltrate') return living;
+  const front = living.filter((m) => m.row === 0);
+  return front.length > 0 ? front : living;
+}
+
+function conditionMet(
+  cond: ConditionDef,
+  actor: MercState,
+  own: SquadState,
+  enemy: SquadState,
+  round: number,
+): boolean {
+  const foes = enemy.members.filter(alive);
   switch (cond.type) {
     case 'always':
       return true;
     case 'self_hp_below':
       return actor.hp / actor.maxHp < cond.value;
     case 'any_ally_hp_below':
-      return ownSquad.members.some((m) => alive(m) && m.hp / m.maxHp < cond.value);
+      return own.members.some((m) => alive(m) && m.hp / m.maxHp < cond.value);
     case 'round_at_least':
       return round >= cond.value;
+    case 'enemy_has_class':
+      return foes.some(
+        (m) => m.classId === cond.classId && (cond.row === 'any' || (cond.row === 'front' ? m.row === 0 : m.row === 1)),
+      );
+    case 'speed_vs_enemies':
+      return cond.mode === 'faster_than_all'
+        ? foes.length > 0 && foes.every((m) => actor.spd > m.spd)
+        : foes.some((m) => m.spd > actor.spd);
+    case 'self_row':
+      return cond.row === 'front' ? actor.row === 0 : actor.row === 1;
+    case 'ally_wounded_at_least':
+      return own.members.filter((m) => m.status === 'wounded').length >= cond.value;
+    case 'enemy_alive_at_most':
+      return foes.length <= cond.value;
   }
-}
-
-/** 이 스킬로 때릴 수 있는 적. 근접은 앞줄(0줄)만, 앞줄이 비면 뒷줄도 가능. 원거리는 전부. */
-export function legalEnemyTargets(skill: SkillDef, enemy: SquadState): MercState[] {
-  const living = enemy.members.filter(alive);
-  if (skill.reach === 'ranged') return living;
-  const front = living.filter((m) => m.row === 0);
-  return front.length > 0 ? front : living;
 }
 
 function byOrder(a: MercState, b: MercState): number {
   return a.row - b.row || a.col - b.col;
 }
 
-function pickEnemy(rule: TargetRule, candidates: MercState[]): MercState | null {
+/** 후보 중 전술 대상 규칙에 맞는 적 한 명 (없으면 null). 동률이면 자리 순. */
+export function pickEnemy(rule: TargetRule, candidates: MercState[], targetClass?: string): MercState | null {
   let pool = candidates;
   if (rule === 'front_row_enemy') pool = candidates.filter((m) => m.row === 0);
   else if (rule === 'back_row_enemy') pool = candidates.filter((m) => m.row === 1);
+  else if (rule === 'class_enemy') pool = candidates.filter((m) => m.classId === targetClass);
   if (pool.length === 0) return null;
   const sorted = [...pool].sort(byOrder);
-  if (rule === 'highest_atk_enemy') return sorted.reduce((best, m) => (m.atk > best.atk ? m : best));
-  // lowest_hp_enemy, front/back_row_enemy, any_enemy: 체력이 가장 낮은 적 (동률이면 자리 순)
-  return sorted.reduce((best, m) => (m.hp < best.hp ? m : best));
+  const best = (better: (a: MercState, b: MercState) => boolean): MercState =>
+    sorted.reduce((b, m) => (better(m, b) ? m : b));
+  switch (rule) {
+    case 'highest_atk_enemy':
+      return best((m, b) => m.atk > b.atk);
+    case 'fastest_enemy':
+      return best((m, b) => m.spd > b.spd);
+    case 'slowest_enemy':
+      return best((m, b) => m.spd < b.spd);
+    case 'lowest_def_enemy':
+      return best((m, b) => m.def < b.def);
+    case 'lowest_mdef_enemy':
+      return best((m, b) => m.mdef < b.mdef);
+    default:
+      // lowest_hp_enemy, front/back_row_enemy, class_enemy, any_enemy: 체력이 가장 낮은 적
+      return best((m, b) => m.hp < b.hp);
+  }
 }
 
 function pickAlly(candidates: MercState[]): MercState | null {
@@ -58,45 +114,46 @@ function pickAlly(candidates: MercState[]): MercState | null {
 function tryUse(
   idx: DataIndex,
   actor: MercState,
-  ownSquad: SquadState,
-  enemySquad: SquadState,
+  own: SquadState,
+  enemy: SquadState,
   skillId: string,
   rule: TargetRule,
+  targetClass?: string,
 ): ActionChoice | null {
   const skill = idx.skill(skillId);
-  if ((actor.cooldowns[skillId] ?? 0) > 0) return null;
+  if (!canUseFromPosition(skill, actor, own)) return null;
   if (skill.kind === 'heal') {
     if (!ALLY_RULES.includes(rule)) return null;
-    const t = pickAlly(ownSquad.members.filter(alive));
+    const t = pickAlly(own.members.filter(alive));
     return t ? { skillId, targetUid: t.uid, tacticId: null } : null;
   }
   if (ALLY_RULES.includes(rule)) return null;
-  const t = pickEnemy(rule, legalEnemyTargets(skill, enemySquad));
+  const t = pickEnemy(rule, legalEnemyTargets(skill, enemy), targetClass);
   return t ? { skillId, targetUid: t.uid, tacticId: null } : null;
 }
 
 /**
  * 이 용병이 이번 차례에 무엇을 할지 고른다.
  * 전술을 위에서부터 검사해 처음 맞는 것을 쓰고, 없으면 기본 공격으로 돌아간다.
- * 할 수 있는 일이 전혀 없으면 null.
+ * 할 수 있는 일이 전혀 없으면(예: 뒷줄 근접인데 내 앞줄이 살아 있음) null.
  */
 export function chooseAction(
   idx: DataIndex,
   actor: MercState,
-  ownSquad: SquadState,
-  enemySquad: SquadState,
+  own: SquadState,
+  enemy: SquadState,
   round: number,
 ): ActionChoice | null {
   const cls = idx.cls(actor.classId);
   for (const tid of actor.tactics) {
-    const t = idx.tactic(tid);
-    if (!conditionMet(t.when, actor, ownSquad, round)) continue;
+    const t: TacticDef = idx.tactic(tid);
+    if (!conditionMet(t.when, actor, own, enemy, round)) continue;
     const skillId = t.skill === '@basic' ? cls.basicSkill : t.skill;
-    const choice = tryUse(idx, actor, ownSquad, enemySquad, skillId, t.target);
+    const choice = tryUse(idx, actor, own, enemy, skillId, t.target, t.targetClass);
     if (choice) return { ...choice, tacticId: tid };
   }
   for (const rule of idx.data.rules.fallbackTargets) {
-    const choice = tryUse(idx, actor, ownSquad, enemySquad, cls.basicSkill, rule);
+    const choice = tryUse(idx, actor, own, enemy, cls.basicSkill, rule);
     if (choice) return choice;
   }
   return null;

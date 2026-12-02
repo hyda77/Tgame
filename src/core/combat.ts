@@ -1,7 +1,8 @@
-// 자동 교전: 두 부대가 진형과 조건부 전술대로 몇 라운드 싸운다.
+// 자동 교전: 두 부대가 진형과 조건부 전술대로 라운드를 진행한다.
+// 행동 순서: (패시브는 이후 단계) → 진영 무관 속도 높은 순, 속도가 같으면 공격 측 먼저.
 import type { DataIndex } from './dataIndex';
 import type { Rng } from './rng';
-import { chooseAction } from './tactics';
+import { chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
   EngagementEvent,
   EngagementResult,
@@ -30,15 +31,6 @@ function statsOf(ctx: CombatContext, uid: string): MercStats {
   return (ctx.stats[uid] ??= emptyStats());
 }
 
-/** 상성 배율 (공격 용병 클래스 → 방어 용병 클래스) */
-export function matchupMult(idx: DataIndex, attackerClass: string, defenderClass: string): number {
-  const m = idx.data.rules.matchup;
-  if (!m.enabled) return 1;
-  const a = idx.cls(attackerClass).family;
-  const d = idx.cls(defenderClass).family;
-  return m.table[a]?.[d] ?? 1;
-}
-
 export function resolveEngagement(
   ctx: CombatContext,
   attacker: SquadState,
@@ -50,14 +42,11 @@ export function resolveEngagement(
   const log: string[] = [];
   const squadOf = (m: MercState): SquadState => (m.side === attacker.side ? attacker : defender);
   const enemyOf = (s: SquadState): SquadState => (s === attacker ? defender : attacker);
-  const find = (uid: string): MercState =>
-    [...attacker.members, ...defender.members].find((m) => m.uid === uid)!;
+  const all = [...attacker.members, ...defender.members];
+  const find = (uid: string): MercState => all.find((m) => m.uid === uid)!;
 
   const startHp: Record<string, number> = {};
-  for (const m of [...attacker.members, ...defender.members]) {
-    m.cooldowns = {};
-    startHp[m.uid] = m.hp;
-  }
+  for (const m of all) startHp[m.uid] = m.hp;
 
   const emit = (e: EngagementEvent): void => {
     events.push(e);
@@ -68,25 +57,26 @@ export function resolveEngagement(
 
   outer: for (let round = 1; round <= rules.engagement.rounds; round++) {
     emit({ type: 'round', round, line: `── ${round}라운드 ──` });
-    for (const m of [...attacker.members, ...defender.members]) {
-      for (const k of Object.keys(m.cooldowns)) if (m.cooldowns[k] > 0) m.cooldowns[k]--;
-    }
-    // TODO(기획 미정): 행동 순서 규칙(임시: 속도 높은 순, 동률은 무작위)
-    const order = [...attacker.members, ...defender.members]
-      .filter(alive)
-      .map((m) => ({ m, tie: rng.next() }))
-      .sort((a, b) => b.m.spd - a.m.spd || a.tie - b.tie)
+    // TODO(기획 미정): 행동 순서 규칙의 패시브 단계는 성장 단계에서 구현 (05-combat.md)
+    // 속도 높은 순. 속도가 같으면 공격 측 먼저, 그다음은 편성 순서.
+    const order = all
+      .map((m, i) => ({ m, i, atk: m.side === attacker.side ? 0 : 1 }))
+      .filter((x) => alive(x.m))
+      .sort((a, b) => b.m.spd - a.m.spd || a.atk - b.atk || a.i - b.i)
       .map((x) => x.m);
 
     for (const actor of order) {
-      if (!alive(actor)) continue;
+      if (!alive(actor)) continue; // 먼저 움직인 쪽이 쓰러뜨리면 행동 불가
       const own = squadOf(actor);
       const foe = enemyOf(own);
       const choice = chooseAction(idx, actor, own, foe, round);
       if (!choice) continue;
       const skill = idx.skill(choice.skillId);
-      const target = find(choice.targetUid);
-      if (skill.cooldown > 0) actor.cooldowns[skill.id] = skill.cooldown;
+      let target = find(choice.targetUid);
+      // 집중 공격 명령: 피해를 주는 스킬은 모두 체력이 가장 낮은 적 한 명을 노린다
+      if (skill.kind === 'damage' && own.orderEffects.focusFire) {
+        target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
+      }
 
       if (skill.kind === 'heal') {
         const amount = Math.max(0, Math.min(Math.round(actor.atk * skill.power), target.maxHp - target.hp));
@@ -105,35 +95,43 @@ export function resolveEngagement(
         continue;
       }
 
-      // TODO(기획 미정): 피해 공식은 시제품용 임시 공식
-      // 공격 × 스킬배율 × K/(K+방어) × 상성 × 지형 × 명령 × 무작위
-      const K = rules.engagement.defConstant;
-      const defEff = target.def * (1 - (skill.defPierce ?? 0));
-      const targetSquad = squadOf(target);
-      const terrainMult = idx.terrain(ctx.terrainAt(targetSquad.pos)).damageTakenMult;
-      const orderMult = squadOf(actor).orderEffects.damageMult ?? 1;
-      const mult = matchupMult(idx, actor.classId, target.classId) * terrainMult * orderMult;
-      const v = rules.engagement.damageVariance;
-      const variance = 1 + v * (rng.next() * 2 - 1);
-      const raw = actor.atk * skill.power * (K / (K + defEff)) * mult * variance;
-      const damage = Math.max(1, Math.round(raw));
-      const dealt = Math.min(damage, target.hp);
-      target.hp -= dealt;
-      const down = target.hp <= 0;
-      if (down) target.status = 'wounded';
-      statsOf(ctx, actor.uid).damage += dealt;
-      statsOf(ctx, target.uid).taken += dealt;
-      if (down) statsOf(ctx, target.uid).downs += 1;
-      const note = mult > 1.001 ? ' (유리)' : mult < 0.999 ? ' (불리)' : '';
+      // 회피 → 치명타 → 피해. 확률은 치명타·회피에만 있다 (피해 무작위 폭 없음).
+      const evaded = rng.next() * 100 < Math.min(target.eva, rules.engagement.evaCap);
+      let crit = false;
+      let dealt = 0;
+      let down = false;
+      if (!evaded) {
+        crit = rng.next() * 100 < Math.min(actor.crit, rules.engagement.critCap);
+        // TODO(기획 미정): 피해 공식은 시제품용 임시 공식
+        // 공격 × 스킬배율 × K/(K+방어) × 지형 × 명령 × 치명타 (방어는 속성에 따라 물리/마법)
+        const K = rules.engagement.defConstant;
+        const defense = skill.damageType === 'magic' ? target.mdef : target.def;
+        const terrainMult = idx.terrain(ctx.terrainAt(squadOf(target).pos)).damageTakenMult;
+        const orderMult = own.orderEffects.damageMult ?? 1;
+        const takenMult = squadOf(target).orderEffects.damageTakenMult ?? 1;
+        const raw =
+          actor.atk * skill.power * (K / (K + defense)) * terrainMult * orderMult * takenMult *
+          (crit ? rules.engagement.critMultiplier : 1);
+        const damage = Math.max(1, Math.round(raw));
+        dealt = Math.min(damage, target.hp);
+        target.hp -= dealt;
+        down = target.hp <= 0;
+        if (down) target.status = 'wounded';
+        statsOf(ctx, actor.uid).damage += dealt;
+        statsOf(ctx, target.uid).taken += dealt;
+        if (down) statsOf(ctx, target.uid).downs += 1;
+      }
+      const result = evaded ? ' 회피!' : `${crit ? ' 치명타!' : ''} -${dealt}${down ? ' 중상!' : ''}`;
       emit({
         type: 'attack',
-        line: `${actor.name}: ${skill.name} → ${target.name} -${dealt}${note}${down ? ' 중상!' : ''}`,
+        line: `${actor.name}: ${skill.name} → ${target.name}${result}`,
         round,
         actor: actor.uid,
         target: target.uid,
         skill: skill.id,
         damage: dealt,
-        mult,
+        crit,
+        evaded,
         targetHp: target.hp,
         down,
       });

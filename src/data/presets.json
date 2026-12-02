@@ -1,21 +1,62 @@
 {
-  "_todo": "TODO(기획 미정): 시작 편성은 시제품용 임시값. 부대당 코스트 상한은 5 + 지휘력(2) = 7. 벤치에 남는 용병: 탐, 러스크, 가르.",
+  "_todo": "TODO(기획 미정): 시작 편성은 시제품용 임시값. 부대당 코스트 상한은 5 + 지휘력(2) = 7. 주인공(창병)은 뒷줄에서도 싸울 수 있어 1부대 뒷줄에 둠. 벤치: 탐, 러스크, 랜스, 핀, 미라, 올리, 가르.",
   "defaultFormation": [
-    { "members": [
-      { "merc": "borg", "row": 0, "col": 0 },
-      { "merc": "leon", "row": 0, "col": 1 },
-      { "merc": "sera", "row": 1, "col": 1 }
-    ] },
-    { "members": [
-      { "merc": "hale", "row": 0, "col": 1 },
-      { "merc": "mira", "row": 1, "col": 0 },
-      { "merc": "pip", "row": 1, "col": 1 },
-      { "merc": "nox", "row": 1, "col": 2 },
-      { "merc": "oli", "row": 0, "col": 2 }
-    ] },
-    { "members": [
-      { "merc": "vega", "row": 0, "col": 1 },
-      { "merc": "elda", "row": 1, "col": 1 }
-    ] }
+    {
+      "members": [
+        {
+          "merc": "borg",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "merc": "leon",
+          "row": 1,
+          "col": 0
+        },
+        {
+          "merc": "sera",
+          "row": 1,
+          "col": 2
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "merc": "hale",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "merc": "kei",
+          "row": 1,
+          "col": 0
+        },
+        {
+          "merc": "pip",
+          "row": 1,
+          "col": 1
+        },
+        {
+          "merc": "nox",
+          "row": 1,
+          "col": 2
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "merc": "vega",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "merc": "elda",
+          "row": 1,
+          "col": 1
+        }
+      ]
+    }
   ]
 }

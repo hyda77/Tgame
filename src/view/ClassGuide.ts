@@ -1,13 +1,13 @@
-// 클래스 도감: 클래스마다 역할, 능력치 범위, 스킬, 상성, 고를 수 있는 전술을 보여준다.
+// 클래스 도감: 클래스마다 사거리·줄 규칙, 능력치 성향과 범위, 기본 행동, 고를 수 있는 전술을 보여준다.
 // 내용은 모두 데이터에서 계산한다 (src/core/guide.ts).
 import Phaser from 'phaser';
-import { classGuide, type MatchupEntry } from '../core/guide';
+import { classGuide, type StatRange } from '../core/guide';
 import { drawArt } from './art';
 import { data, idx } from './context';
 import { C, H, T, W, txt } from './theme';
 import { makeButton } from './ui';
 
-const fmt = (list: MatchupEntry[]): string => (list.length ? list.map((e) => `${e.familyName} ×${e.mult}`).join(', ') : '없음');
+const r = (v: StatRange): string => (v[0] === v[1] ? `${v[0]}` : `${v[0]}~${v[1]}`);
 
 export function openClassGuide(scene: Phaser.Scene, startClassId?: string): void {
   const layer = scene.add.container(0, 0).setDepth(80);
@@ -22,12 +22,14 @@ export function openClassGuide(scene: Phaser.Scene, startClassId?: string): void
     layer.add(b);
     b.add(txt(scene, 12, 10, '클래스 도감', 16, T.accent));
 
+    const n = data.classes.length;
+    const tabW = (W - 24 - (n - 1) * 2) / n;
     data.classes.forEach((c, i) => {
       const sel = c.id === current;
-      const btn = makeButton(scene, 12 + i * 67.5, 36, 64, 26, c.name, () => {
+      const btn = makeButton(scene, 12 + i * (tabW + 2), 36, tabW, 26, c.name, () => {
         current = c.id;
         draw();
-      }, { fill: sel ? C.accent : C.panel2, color: sel ? '#1a1208' : T.text, size: 12 });
+      }, { fill: sel ? C.accent : C.panel2, color: sel ? '#1a1208' : T.text, size: 11 });
       b.add([btn.box, btn.label]);
     });
 
@@ -37,29 +39,33 @@ export function openClassGuide(scene: Phaser.Scene, startClassId?: string): void
       b.add(t);
       y += t.height + gap;
     };
+    const wrap = { wordWrap: { width: W - 24 }, lineSpacing: 2 };
     b.add(drawArt(scene, data, g.cls.art, 26, y + 14, 28));
     b.add(txt(scene, 48, y, g.cls.name, 18, T.text));
     b.add(txt(scene, 48 + g.cls.name.length * 19 + 6, y + 5, g.cls.role, 12, T.accent));
     y += 34;
-    add(txt(scene, 12, y, `${g.reachText} · ${g.familyName} 계열`, 11, T.dim, { wordWrap: { width: W - 24 } }), 6);
-    if (g.stats) {
-      const r = (v: [number, number]) => (v[0] === v[1] ? `${v[0]}` : `${v[0]}~${v[1]}`);
-      add(txt(scene, 12, y, `능력치 (이 클래스 용병 ${g.members.length}명 기준)\n체력 ${r(g.stats.hp)} · 공격 ${r(g.stats.atk)} · 방어 ${r(g.stats.def)} · 속도 ${r(g.stats.spd)}`, 11, T.text, { wordWrap: { width: W - 24 }, lineSpacing: 2 }), 10);
-    }
-    add(txt(scene, 12, y, g.cls.description, 12, T.text, { wordWrap: { width: W - 24 }, lineSpacing: 3 }), 12);
+    add(txt(scene, 12, y, g.cls.description, 12, T.text, { wordWrap: { width: W - 24 }, lineSpacing: 3 }), 10);
 
-    add(txt(scene, 12, y, '스킬', 12, T.accent), 4);
-    for (const s of g.skills) {
-      add(txt(scene, 12, y, `${s.name}  ${s.line}\n${s.description}`, 10, T.dim, { wordWrap: { width: W - 24 }, lineSpacing: 2 }), 6);
+    add(txt(scene, 12, y, '줄과 사거리', 12, T.accent), 3);
+    add(txt(scene, 12, y, `${g.reachName}: ${g.reachText}\n피해 속성: ${g.damageTypeText} (${g.damageTypeText === '마법' ? '마법 방어로 막음' : '물리 방어로 막음'})`, 10, T.dim, wrap), 9);
+
+    add(txt(scene, 12, y, '능력치', 12, T.accent), 3);
+    add(txt(scene, 12, y, `성향: ${g.cls.tendency}`, 10, T.dim, wrap), 3);
+    if (g.stats) {
+      const s = g.stats;
+      add(
+        txt(scene, 12, y, `체력 ${r(s.hp)} · 공격 ${r(s.atk)} · 속도 ${r(s.spd)} · 이동력 ${r(s.move)}\n물리 방어 ${r(s.def)} · 마법 방어 ${r(s.mdef)} · 치명타 ${r(s.crit)}% · 회피 ${r(s.eva)}%\n(이 클래스 용병 ${g.members.length}명 기준)`, 10, T.text, wrap),
+        9,
+      );
     }
-    y += 4;
-    add(txt(scene, 12, y, '상성 (공격 피해 배율)', 12, T.accent), 4);
-    add(
-      txt(scene, 12, y, `내가 공격할 때  유리: ${fmt(g.attackGood)}  /  불리: ${fmt(g.attackBad)}\n내가 공격받을 때  피해 증가: ${fmt(g.defendBad)}  /  감소: ${fmt(g.defendGood)}`, 10, T.dim, { wordWrap: { width: W - 24 }, lineSpacing: 2 }),
-      12,
-    );
-    add(txt(scene, 12, y, '고를 수 있는 전술', 12, T.accent), 4);
-    add(txt(scene, 12, y, g.tactics.join(' · '), 10, T.dim, { wordWrap: { width: W - 24 }, lineSpacing: 2 }), 8);
+
+    add(txt(scene, 12, y, '기본 행동 (특수능력은 전직에서)', 12, T.accent), 3);
+    for (const sk of g.skills) {
+      add(txt(scene, 12, y, `${sk.name}: ${sk.line}\n${sk.description}`, 10, T.dim, wrap), 5);
+    }
+    y += 3;
+    add(txt(scene, 12, y, '고를 수 있는 전술', 12, T.accent), 3);
+    add(txt(scene, 12, y, g.tactics.join(' · '), 10, T.dim, wrap), 7);
     add(txt(scene, 12, y, `이 클래스 용병: ${g.members.join(', ')}`, 10, T.dim, { wordWrap: { width: W - 24 } }), 0);
 
     const close = makeButton(scene, 12, H - 44, W - 24, 34, '닫기', () => layer.destroy(), { fill: C.accent, color: '#1a1208', size: 14 });

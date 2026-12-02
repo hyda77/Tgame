@@ -17,7 +17,8 @@ const X_FRONT = 112;
 const X_BACK = 44;
 const LANE_Y = [140, 218, 296];
 const BACK_SHIFT = -26;
-const MELEE_GAP = 36; // 근접 공격 때 적 앞에 서는 거리
+/** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
+const STRIKE_GAP: Record<string, number> = { melee: 36, mid: 76, infiltrate: 26 };
 
 type Side = 'left' | 'right';
 
@@ -195,20 +196,19 @@ export class EngagementView {
       return;
     }
 
-    if (skill.reach === 'melee') {
-      // 근접: 적 앞까지 달려가 때리고 돌아온다
-      const tx = target.baseX - dir * MELEE_GAP;
+    if (skill.reach === 'ranged') {
+      // 원거리: 제자리에서 투사체를 쏜다 (물리는 화살, 마법은 구슬)
+      await this.tween({ targets: actor.box, x: actor.baseX - dir * 6, duration: 70, yoyo: true });
+      await this.projectile(actor, target, skill.damageType === 'magic' ? 0xc58aff : 0xe8d9a0, skill.damageType === 'magic' ? 'orb' : 'arrow');
+      this.hit(actor, target, e);
+      await this.wait(200);
+    } else {
+      // 근접·중거리·침투: 적 앞까지 달려가 때리고 돌아온다 (창은 떨어져서, 도적은 파고들어)
+      const tx = target.baseX - dir * (STRIKE_GAP[skill.reach] ?? 36);
       await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 170, ease: 'Quad.easeOut' });
       this.hit(actor, target, e);
       await this.wait(170);
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
-    } else {
-      // 원거리: 제자리에서 투사체를 쏜다
-      const kind = actor.m.classId === 'mage' ? 'orb' : 'arrow';
-      await this.tween({ targets: actor.box, x: actor.baseX - dir * 6, duration: 70, yoyo: true });
-      await this.projectile(actor, target, kind === 'orb' ? (skill.id === 'fireball' ? 0xff8a3c : 0xc58aff) : 0xe8d9a0, kind);
-      this.hit(actor, target, e);
-      await this.wait(200);
     }
   }
 
@@ -216,17 +216,26 @@ export class EngagementView {
     this.say(e.line);
     target.hp = e.targetHp;
     this.drawHp(target);
-    this.flash(target, 0xffffff);
-    this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, `-${e.damage}`, '#ff8a7a', 18);
-    if (e.mult > 1.001) this.popup(target.baseX, target.baseY + 4, '상성 유리', '#8fd37f', 10);
-    else if (e.mult < 0.999) this.popup(target.baseX, target.baseY + 4, '상성 불리', '#b0a99a', 10);
     const away = actor.side === 'left' ? 1 : -1;
-    void this.tween({ targets: target.box, x: target.baseX + away * 7, duration: 55, yoyo: true, repeat: 2, ease: 'Linear' }).then(() => {
+    if (e.evaded) {
+      // 회피: 옆으로 슥 피한다
+      this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, '회피!', '#9ec9ff', 15);
+      void this.tween({ targets: target.box, y: target.baseY - 14, duration: 90, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
+        target.box.y = target.baseY;
+      });
+      return;
+    }
+    this.flash(target, e.crit ? 0xffe066 : 0xffffff);
+    this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, `-${e.damage}`, e.crit ? '#ffd84a' : '#ff8a7a', e.crit ? 24 : 18);
+    if (e.crit) this.popup(target.baseX, target.baseY + 6, '치명타!', '#ffd84a', 12);
+    void this.tween({ targets: target.box, x: target.baseX + away * (e.crit ? 11 : 7), duration: 55, yoyo: true, repeat: 2, ease: 'Linear' }).then(() => {
       target.box.x = target.baseX;
     });
     if (e.down) {
       this.setFallen(target);
       if (!this.skipping) this.scene.cameras.main.shake(110 / this.speed, 0.006);
+    } else if (e.crit && !this.skipping) {
+      this.scene.cameras.main.shake(70 / this.speed, 0.003);
     }
   }
 

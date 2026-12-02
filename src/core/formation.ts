@@ -77,15 +77,18 @@ export function buildSquad(
       hp: def.stats.maxHp,
       atk: def.stats.atk,
       def: def.stats.def,
+      mdef: def.stats.mdef,
       spd: def.stats.spd,
+      move: def.stats.move,
+      crit: def.stats.crit,
+      eva: def.stats.eva,
       row: fm.row,
       col: fm.col,
       tactics: [...(fm.tactics ?? def.tactics)].slice(0, idx.data.rules.squad.tacticSlots),
-      cooldowns: {},
       status: 'ok',
     };
   });
-  return { id, name, side, pos: { ...pos }, members, moved: false, acted: false, orderEffects: {} };
+  return { id, name, side, pos: { ...pos }, members, moved: false, acted: false, orderEffects: {}, orderId: null };
 }
 
 // ───────── 편성 편집 (화면은 이 함수들만 호출한다) ─────────

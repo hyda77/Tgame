@@ -1,12 +1,13 @@
 {
-  "_todo": "TODO(기획 미정): 이 파일의 모든 수치는 시제품용 임시값. 플레이하며 조정 후 05-combat.md에 반영.",
+  "_todo": "TODO(기획 미정): 이 파일의 모든 수치는 시제품용 임시값. 구조(2라운드, 치명타·회피, 배율 상성 없음, 주인공 쓰러짐=패배)는 05-combat.md 확정.",
   "engagement": {
-    "rounds": 4,
-    "damageVariance": 0.1,
-    "defConstant": 30
+    "rounds": 2,
+    "defConstant": 30,
+    "critMultiplier": 1.5,
+    "critCap": 50,
+    "evaCap": 40
   },
   "move": {
-    "base": 3,
     "engaged": 1
   },
   "squad": {
@@ -18,33 +19,10 @@
     "costCapPerCommand": 1,
     "maxSquads": 3
   },
-  "defeatOn": "squad_wiped",
+  "defeatOn": "hero_down",
   "fallbackTargets": [
     "front_row_enemy",
     "any_enemy"
   ],
-  "matchup": {
-    "_todo": "TODO(기획 미정): 상성 체계. 임시로 근접 > 궁병 > 마법 > 근접 삼각. enabled=false면 끈다.",
-    "enabled": true,
-    "table": {
-      "infantry": {
-        "archer": 1.2,
-        "mage": 0.85
-      },
-      "archer": {
-        "mage": 1.2,
-        "infantry": 0.85
-      },
-      "mage": {
-        "infantry": 1.2,
-        "archer": 0.85
-      }
-    },
-    "names": {
-      "infantry": "근접",
-      "archer": "궁병",
-      "mage": "마법"
-    }
-  },
-  "maxTurns": 30
+  "maxTurns": 40
 }

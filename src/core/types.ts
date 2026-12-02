@@ -9,21 +9,28 @@ export interface GradeDef {
   cost: number;
 }
 
-/** 상성 계열. 클래스가 어느 계열인지에 따라 피해 배율이 달라진다. */
-export type Family = string;
+/**
+ * 사거리 4종 (05-combat.md)
+ * - melee 근접: 내 앞줄에서만(내 앞줄이 비면 뒷줄도), 적 앞줄(적 앞줄이 비면 뒷줄)
+ * - mid 중거리: 어느 줄에서든, 적 앞줄(적 앞줄이 비면 뒷줄)
+ * - ranged 원거리: 어느 줄에서든, 적 어느 줄이든
+ * - infiltrate 침투: 어느 줄에서든, 적 앞·뒷줄 자유롭게
+ */
+export type Reach = 'melee' | 'mid' | 'ranged' | 'infiltrate';
 
-/** 사거리 구분: 근접은 적 앞줄만, 원거리는 어느 줄이든 공격할 수 있다. */
-export type Reach = 'melee' | 'ranged';
+/** 피해 속성: 물리는 방어, 마법은 마법 방어로 막는다. */
+export type DamageType = 'physical' | 'magic';
 
 export interface ClassDef {
   id: string;
   name: string;
-  family: Family;
   reach: Reach;
   /** 그림 ID. 실제 그림/색은 assets.json에서 찾는다. */
   art: string;
   /** 한 줄 역할 설명 (예: 앞줄 방패) */
   role: string;
+  /** 능력치 성향 설명 (도감용) */
+  tendency: string;
   /** 도감에 보여줄 설명 */
   description: string;
   basicSkill: string;
@@ -39,10 +46,8 @@ export interface SkillDef {
   /** 능력치(atk) 대비 배율 */
   power: number;
   reach: Reach;
-  /** 한 번 쓰면 몇 라운드 동안 못 쓰는지 (0이면 제한 없음) */
-  cooldown: number;
-  /** 방어 무시 비율 0~1 (선택) */
-  defPierce?: number;
+  /** 피해 스킬의 속성 (치유는 없음) */
+  damageType?: DamageType;
   description: string;
 }
 
@@ -50,7 +55,17 @@ export type ConditionDef =
   | { type: 'always' }
   | { type: 'self_hp_below'; value: number }
   | { type: 'any_ally_hp_below'; value: number }
-  | { type: 'round_at_least'; value: number };
+  | { type: 'round_at_least'; value: number }
+  /** 적 부대의 해당 줄에 특정 클래스가 살아 있으면 */
+  | { type: 'enemy_has_class'; classId: string; row: 'front' | 'back' | 'any' }
+  /** 속도 비교: 내가 살아 있는 모든 적보다 빠르면 / 한 명이라도 나보다 빠른 적이 있으면 */
+  | { type: 'speed_vs_enemies'; mode: 'faster_than_all' | 'slower_than_any' }
+  /** 내가 서 있는 줄 */
+  | { type: 'self_row'; row: 'front' | 'back' }
+  /** 우리 부대 중상자 수가 N명 이상이면 */
+  | { type: 'ally_wounded_at_least'; value: number }
+  /** 적 부대의 살아 있는 인원이 N명 이하이면 */
+  | { type: 'enemy_alive_at_most'; value: number };
 
 export type TargetRule =
   | 'lowest_hp_enemy'
@@ -58,7 +73,12 @@ export type TargetRule =
   | 'front_row_enemy'
   | 'back_row_enemy'
   | 'any_enemy'
-  | 'lowest_hp_ally';
+  | 'lowest_hp_ally'
+  | 'class_enemy'
+  | 'fastest_enemy'
+  | 'slowest_enemy'
+  | 'lowest_def_enemy'
+  | 'lowest_mdef_enemy';
 
 export interface TacticDef {
   id: string;
@@ -67,13 +87,25 @@ export interface TacticDef {
   /** 스킬 id. '@basic'은 그 용병 클래스의 기본 공격을 뜻한다. */
   skill: string;
   target: TargetRule;
+  /** target이 class_enemy일 때 노릴 클래스 */
+  targetClass?: string;
 }
 
 export interface Stats {
   maxHp: number;
   atk: number;
+  /** 물리 방어 */
   def: number;
+  /** 마법 방어 */
+  mdef: number;
+  /** 속도: 높을수록 교전에서 먼저 움직인다 */
   spd: number;
+  /** 맵 이동력 (부대는 가장 느린 용병 기준) */
+  move: number;
+  /** 치명타 확률 (%) */
+  crit: number;
+  /** 회피 확률 (%) */
+  eva: number;
 }
 
 export interface MercenaryDef {
@@ -109,6 +141,10 @@ export interface OrderEffects {
   ignoreEngagedLimit?: boolean;
   /** 이번 턴 공격 불가 */
   noAttack?: boolean;
+  /** 교전에서 부대 모두가 체력이 가장 낮은 적 한 명을 노린다 */
+  focusFire?: boolean;
+  /** 이 부대가 받는 피해 배율 */
+  damageTakenMult?: number;
 }
 
 /** 전장 명령 */
@@ -125,14 +161,17 @@ export interface Rules {
   engagement: {
     /** 한 번의 교전이 몇 라운드 진행되는지 */
     rounds: number;
-    /** 피해 무작위 폭 (0.1 = ±10%) */
-    damageVariance: number;
     /** 방어 계산용 상수: 피해 = 공격 × K / (K + 방어) */
     defConstant: number;
+    /** 치명타 피해 배율 */
+    critMultiplier: number;
+    /** 치명타 확률 상한 (%) */
+    critCap: number;
+    /** 회피 확률 상한 (%) */
+    evaCap: number;
   };
   move: {
-    base: number;
-    /** 적과 맞닿아 있을 때의 이동력 */
+    /** 적과 맞닿아 있을 때의 이동력 상한 */
     engaged: number;
   };
   squad: {
@@ -149,13 +188,6 @@ export interface Rules {
   defeatOn: 'squad_wiped' | 'hero_down';
   /** 전술이 하나도 맞지 않을 때: 기본 공격을 이 순서의 대상 규칙으로 */
   fallbackTargets: TargetRule[];
-  /** 상성: 공격 계열 → 방어 계열 → 피해 배율 */
-  matchup: {
-    enabled: boolean;
-    /** 계열 이름 (도감 표시용) */
-    names: Record<Family, string>;
-    table: Record<Family, Record<Family, number>>;
-  };
   /** 한 전투의 최대 턴 수 (넘으면 무승부=패배 취급) */
   maxTurns: number;
 }
@@ -240,12 +272,14 @@ export interface MercState {
   hp: number;
   atk: number;
   def: number;
+  mdef: number;
   spd: number;
+  move: number;
+  crit: number;
+  eva: number;
   row: number;
   col: number;
   tactics: string[];
-  /** 스킬 id → 남은 쿨다운 라운드 */
-  cooldowns: Record<string, number>;
   /** 'ok' 또는 'wounded'(중상: 전투에서 빠진다) */
   status: 'ok' | 'wounded';
 }
@@ -262,6 +296,8 @@ export interface SquadState {
   acted: boolean;
   /** 이번 턴에 이동력 보너스·피해 배율 등 명령 효과 */
   orderEffects: OrderEffects;
+  /** 이번 턴에 받은 명령 id (없으면 null) */
+  orderId: string | null;
 }
 
 export interface MercStats {
@@ -304,7 +340,10 @@ export type EngagementEvent =
       target: string;
       skill: string;
       damage: number;
-      mult: number; // 상성·지형·명령 포함 최종 배율(표시용)
+      /** 치명타였는가 */
+      crit: boolean;
+      /** 회피당했는가 (피해 0) */
+      evaded: boolean;
       targetHp: number;
       down: boolean;
     }

@@ -28,26 +28,39 @@ describe('전투 시작', () => {
 });
 
 describe('이동', () => {
-  it('이동력 3: 평지 3칸까지, 바위는 못 지나간다', () => {
+  it('부대 이동력은 가장 느린 용병 기준: 1부대(탱커 2, 전사 3, 치유사 2) = 2', () => {
     const b = newBattle();
     const p1 = b.squad('p1'); // (3,8)
+    expect(b.moveRange(p1)).toBe(2);
     const moves = b.legalMoves(p1);
-    expect(moves.has('2,6')).toBe(true); // 바위를 돌아 3칸
-    expect(moves.has('2,5')).toBe(false); // 4칸은 못 감
+    expect(moves.has('2,7')).toBe(true); // 바위를 돌아 2칸
+    expect(moves.has('2,6')).toBe(false); // 3칸은 못 감
     expect(moves.has('3,7')).toBe(false); // (3,7)은 바위
+  });
+
+  it('빠른 용병만 있으면 부대가 빠르고, 느린 용병이 섞이면 느려진다', async () => {
+    const { buildSquad } = await import('../src/core/formation');
+    const b = newBattle();
+    const fast = buildSquad(b.idx, 'player', 'f', 'f', { x: 7, y: 8 }, { members: [{ merc: 'fin', row: 0, col: 0 }, { merc: 'kei', row: 1, col: 0 }] });
+    const mixed = buildSquad(b.idx, 'player', 'm', 'm', { x: 7, y: 8 }, { members: [{ merc: 'fin', row: 0, col: 0 }, { merc: 'tam', row: 0, col: 1 }] });
+    b.state.squads.push(fast, mixed);
+    expect(b.moveRange(fast)).toBe(4); // 핀 5, 케이스 4 → 4
+    expect(b.moveRange(mixed)).toBe(2); // 탐 2
+    mixed.members[1].status = 'wounded'; // 느린 용병이 쓰러지면 빨라진다
+    expect(b.moveRange(mixed)).toBe(5);
   });
 
   it('턴당 한 번만 이동하고, 갈 수 없는 칸은 거부한다', () => {
     const b = newBattle();
     expect(b.moveSquad('p1', { x: 3, y: 4 }).ok).toBe(false);
-    expect(b.moveSquad('p1', { x: 2, y: 6 }).ok).toBe(true);
-    expect(b.moveSquad('p1', { x: 2, y: 5 }).ok).toBe(false);
+    expect(b.moveSquad('p1', { x: 2, y: 7 }).ok).toBe(true);
+    expect(b.moveSquad('p1', { x: 2, y: 6 }).ok).toBe(false);
   });
 
   it('적 차례에는 아군을 움직일 수 없다', () => {
     const b = newBattle();
     b.endPlayerPhase();
-    expect(b.moveSquad('p1', { x: 2, y: 6 }).ok).toBe(false);
+    expect(b.moveSquad('p1', { x: 2, y: 7 }).ok).toBe(false);
   });
 });
 
@@ -100,7 +113,7 @@ describe('전장 명령', () => {
     b.squad('p1').pos = { x: 3, y: 2 };
     expect(b.moveRange(b.squad('p1'))).toBe(1);
     b.useOrder('retreat', 'p1');
-    expect(b.moveRange(b.squad('p1'))).toBe(5);
+    expect(b.moveRange(b.squad('p1'))).toBe(4); // 가장 느린 용병 2 + 후퇴 보너스 2
     expect(b.attackableTargets(b.squad('p1'))).toHaveLength(0);
   });
 
@@ -129,6 +142,35 @@ describe('승패', () => {
     b.attack('p3', 'e3');
     expect(b.state.result).toBe('victory');
     expect(ends).toEqual(['victory']);
+  });
+
+  it('주인공 본인이 쓰러지면 부대원이 남아 있어도 즉시 패배', () => {
+    const b = newBattle();
+    const hero = b.squad('p1');
+    const leon = hero.members.find((m) => m.isHero)!;
+    leon.hp = 1;
+    b.squad('e1').pos = { x: 3, y: 7 };
+    hero.pos = { x: 3, y: 8 };
+    b.state.phase = 'enemy';
+    for (let i = 0; i < 6 && b.state.result === 'ongoing'; i++) {
+      b.squad('e1').acted = false;
+      b.attack('e1', 'p1');
+    }
+    expect(leon.status).toBe('wounded');
+    expect(b.state.result).toBe('defeat');
+  });
+
+  it('defeatOn을 squad_wiped로 바꾸면 주인공 부대 전멸일 때만 패배 (난이도 옵션 여지)', () => {
+    const data = structuredClone(gameData);
+    data.rules.defeatOn = 'squad_wiped';
+    const b = new Battle(data, 'stage1', setups, 1);
+    const hero = b.squad('p1');
+    hero.members.find((m) => m.isHero)!.status = 'wounded';
+    b.squad('e1').pos = { x: 3, y: 7 };
+    b.state.phase = 'enemy';
+    b.attack('e1', 'p1');
+    expect(hero.members.some((m) => m.status === 'ok')).toBe(true);
+    expect(b.state.result === 'ongoing' || hero.members.every((m) => m.status === 'wounded')).toBe(true);
   });
 
   it('주인공 부대가 무너지면 패배 (다른 부대가 남아 있어도)', () => {
@@ -208,13 +250,47 @@ describe('교전 예측', () => {
     expect(p.attackerWin).toBeGreaterThan(0.9);
     expect(p.defenderDowns).toBeGreaterThan(2);
   });
-  it('근접 vs 궁병 상성은 유리로 계산된다', async () => {
-    const { matchupLabel, squadMatchup } = await import('../src/core/predict');
-    const b = newBattle(5);
-    const sq = (await import('./helpers')).squad;
-    const a = sq('player', 'a', { members: [{ merc: 'hale', row: 0, col: 1 }] });
-    const e = sq('enemy', 'b', { members: [{ merc: 'e_hunter', row: 0, col: 1 }] });
-    expect(matchupLabel(squadMatchup(b.idx, a, e))).toBe('good');
-    expect(matchupLabel(squadMatchup(b.idx, e, a))).toBe('bad');
+});
+
+describe('새 전장 명령 (집중 공격, 결사 항전)', () => {
+  it('명령이 4종이고 횟수가 정해져 있다', () => {
+    const b = newBattle();
+    expect(Object.keys(b.state.orderUses).sort()).toEqual(['charge', 'focus', 'last_stand', 'retreat']);
+    expect(b.state.orderUses['last_stand']).toBe(1);
+    expect(b.useOrder('last_stand', 'p1').ok).toBe(true);
+    expect(b.squad('p1').orderId).toBe('last_stand');
+    expect(b.useOrder('last_stand', 'p2').ok).toBe(false);
+  });
+
+  it('집중 공격: 부대원이 모두 같은 적(체력 최저)을 노린다', async () => {
+    const { resolveEngagement } = await import('../src/core/combat');
+    const { ctx, squad } = await import('./helpers');
+    const mk = () => squad('player', 'a', { members: [
+      { merc: 'hale', row: 0, col: 1 }, { merc: 'mira', row: 1, col: 0 }, { merc: 'pip', row: 1, col: 1 }] });
+    const foe = () => squad('enemy', 'b', { members: [
+      { merc: 'e_shield', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_thug', row: 0, col: 2 }] });
+    const f = foe();
+    f.members[2].hp = 45; // 가장 약하지만 1라운드에는 안 쓰러지는 적
+    const a = mk();
+    a.orderEffects = { focusFire: true };
+    const r = resolveEngagement(ctx(4), a, f);
+    const firstAttack = r.events.find((e) => e.type === 'attack' && e.actor.startsWith('a:'));
+    expect(firstAttack && firstAttack.type === 'attack' && firstAttack.target).toBe(f.members[2].uid);
+    const mine = r.events.filter((e) => e.type === 'attack' && e.actor.startsWith('a:') && e.round === 1);
+    expect(new Set(mine.map((e) => (e.type === 'attack' ? e.target : ''))).size).toBe(1);
+  });
+
+  it('결사 항전: 받는 피해가 줄어든다', async () => {
+    const { resolveEngagement } = await import('../src/core/combat');
+    const { ctx, squad } = await import('./helpers');
+    const mk = () => squad('player', 'a', { members: [{ merc: 'borg', row: 0, col: 1 }, { merc: 'sera', row: 1, col: 1 }] });
+    const foe = () => squad('enemy', 'b', { members: [{ merc: 'e_brute', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 2 }] });
+    const taken = (fx: object) => {
+      const a = mk();
+      a.orderEffects = fx;
+      const r = resolveEngagement(ctx(8), a, foe());
+      return r.events.reduce((s, e) => s + (e.type === 'attack' && e.target.startsWith('a:') ? e.damage : 0), 0);
+    };
+    expect(taken({ damageTakenMult: 0.7 })).toBeLessThan(taken({}));
   });
 });
