@@ -235,17 +235,17 @@ export class FormationScene extends Phaser.Scene {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const x = 12 + col * 174;
-      const y = y0 + 16 + row * 34;
+      const y = y0 + 15 + row * 29;
       const cls = idx.cls(def.classId);
       const where = findMerc(session.formation, def.id);
-      const box = this.add_(this.add.rectangle(x, y, 170, 31, where ? C.panel : C.panel2).setOrigin(0, 0));
+      const box = this.add_(this.add.rectangle(x, y, 170, 27, where ? C.panel : C.panel2).setOrigin(0, 0));
       box.setStrokeStyle(1, C.line);
       box.setInteractive({ useHandCursor: true });
       box.on('pointerdown', () => this.onPickRoster(def.id));
-      this.add_(drawArt(this, data, cls.art, x + 14, y + 15, 14));
-      this.add_(txt(this, x + 26, y + 3, `${def.isHero ? '★' : ''}${def.name} ${cls.name}`, 12, where ? T.dim : T.text));
-      this.add_(txt(this, x + 26, y + 18, `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost}`, 10, T.dim));
-      if (where) this.add_(txt(this, x + 166, y + 8, `${where.squad + 1}부대`, 11, T.accent)).setOrigin(1, 0);
+      this.add_(drawArt(this, data, cls.art, x + 14, y + 13, 14));
+      this.add_(txt(this, x + 26, y + 1, `${def.isHero ? '★' : ''}${def.name} ${cls.name}`, 11, where ? T.dim : T.text));
+      this.add_(txt(this, x + 26, y + 14, `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost}`, 9, T.dim));
+      if (where) this.add_(txt(this, x + 166, y + 6, `${where.squad + 1}부대`, 11, T.accent)).setOrigin(1, 0);
     });
   }
 
