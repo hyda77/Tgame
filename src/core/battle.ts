@@ -1,0 +1,246 @@
+// 전투 진행: 턴, 이동, 교전, 전장 명령, 승패. 화면(Phaser)을 모른다.
+import { planAiAction } from './ai';
+import { emptyStats, resolveEngagement, type CombatContext } from './combat';
+import { indexData, type DataIndex } from './dataIndex';
+import { buildSquad } from './formation';
+import { adjacentEnemies, key, livingSquads, reachable, squadAlive } from './grid';
+import { Rng } from './rng';
+import type { BattleEvents } from '../events/battleEvents';
+import { EventBus } from '../events/eventBus';
+import type {
+  BattleState,
+  EngagementResult,
+  GameData,
+  OrderEffects,
+  Pos,
+  Side,
+  SquadSetup,
+  SquadState,
+} from './types';
+
+export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
+
+export interface AiActionResult {
+  squadId: string;
+  from: Pos;
+  to: Pos;
+  engagement: EngagementResult | null;
+}
+
+export class Battle {
+  readonly idx: DataIndex;
+  readonly state: BattleState;
+  readonly bus = new EventBus<BattleEvents>();
+  private rng: Rng;
+
+  constructor(data: GameData, stageId: string, playerSetups: SquadSetup[], seed = 1) {
+    this.idx = indexData(data);
+    const stage = this.idx.stage(stageId);
+    this.rng = new Rng(seed);
+    const squads: SquadState[] = [];
+    playerSetups.forEach((setup, i) => {
+      const hasHero = setup.members.some((m) => this.idx.merc(m.merc).isHero);
+      const name = hasHero ? `${i + 1}부대(주인공)` : `${i + 1}부대`;
+      squads.push(buildSquad(this.idx, 'player', `p${i + 1}`, name, stage.playerStarts[i], setup));
+    });
+    for (const e of stage.enemySquads) squads.push(buildSquad(this.idx, 'enemy', e.id, e.name, e.pos, e));
+    const stats: BattleState['stats'] = {};
+    for (const s of squads) for (const m of s.members) stats[m.uid] = emptyStats();
+    const orderUses: Record<string, number> = {};
+    for (const o of data.orders) orderUses[o.id] = o.uses;
+    this.state = {
+      data,
+      stageId,
+      width: stage.width,
+      height: stage.height,
+      terrain: stage.tiles.map((row) => [...row].map((ch) => stage.legend[ch])),
+      squads,
+      turn: 1,
+      phase: 'player',
+      orderUses,
+      result: 'ongoing',
+      stats,
+      history: [],
+      seed,
+      rngState: this.rng.state,
+    };
+  }
+
+  // ───────── 조회 ─────────
+
+  squad(id: string): SquadState {
+    const s = this.state.squads.find((x) => x.id === id);
+    if (!s) throw new Error(`부대 ${id} 없음`);
+    return s;
+  }
+
+  squadsOf(side: Side): SquadState[] {
+    return this.state.squads.filter((s) => s.side === side);
+  }
+
+  /** 이 부대의 이번 턴 이동력 (적과 맞닿아 있으면 줄어들고, 명령 보너스가 더해진다) */
+  moveRange(squad: SquadState): number {
+    const mv = this.state.data.rules.move;
+    const fx = squad.orderEffects;
+    const engaged = adjacentEnemies(this.state, squad).length > 0;
+    const base = engaged && !fx.ignoreEngagedLimit ? mv.engaged : mv.base;
+    return base + (fx.moveBonus ?? 0);
+  }
+
+  /** 지금 이동할 수 있는 칸들 ("x,y" → 비용). 이미 이동/행동했으면 빈 맵. */
+  legalMoves(squad: SquadState): Map<string, number> {
+    if (this.state.result !== 'ongoing' || squad.moved || squad.acted || !squadAlive(squad)) return new Map();
+    return reachable(this.idx, this.state, squad, this.moveRange(squad));
+  }
+
+  /** 지금 공격할 수 있는 적 부대들 */
+  attackableTargets(squad: SquadState): SquadState[] {
+    if (this.state.result !== 'ongoing' || squad.acted || squad.orderEffects.noAttack || !squadAlive(squad)) return [];
+    return adjacentEnemies(this.state, squad);
+  }
+
+  private terrainAt = (p: Pos): string => this.state.terrain[p.y][p.x];
+
+  private ctx(): CombatContext {
+    return { idx: this.idx, terrainAt: this.terrainAt, stats: this.state.stats, rng: this.rng };
+  }
+
+  // ───────── 행동 ─────────
+
+  moveSquad(squadId: string, to: Pos): ActionResult {
+    const squad = this.squad(squadId);
+    if (this.state.result !== 'ongoing') return { ok: false, reason: '전투가 끝났습니다' };
+    if (squad.side !== this.state.phase) return { ok: false, reason: '지금은 이 편의 차례가 아닙니다' };
+    if (squad.acted) return { ok: false, reason: '이미 행동을 마친 부대입니다' };
+    if (squad.moved) return { ok: false, reason: '이번 턴에 이미 이동했습니다' };
+    if (!this.legalMoves(squad).has(key(to))) return { ok: false, reason: '갈 수 없는 칸입니다' };
+    const from = { ...squad.pos };
+    squad.pos = { ...to };
+    squad.moved = true;
+    this.bus.emit('squadMoved', { squadId, from, to: { ...to } });
+    return { ok: true };
+  }
+
+  /** 행동을 마친다 (대기). */
+  endSquadAction(squadId: string): void {
+    this.squad(squadId).acted = true;
+  }
+
+  attack(squadId: string, targetId: string): ActionResult<{ engagement: EngagementResult }> {
+    const squad = this.squad(squadId);
+    const target = this.squad(targetId);
+    if (this.state.result !== 'ongoing') return { ok: false, reason: '전투가 끝났습니다' };
+    if (squad.side !== this.state.phase) return { ok: false, reason: '지금은 이 편의 차례가 아닙니다' };
+    if (squad.acted) return { ok: false, reason: '이미 행동을 마친 부대입니다' };
+    if (squad.orderEffects.noAttack) return { ok: false, reason: '후퇴 중에는 공격할 수 없습니다' };
+    if (!this.attackableTargets(squad).includes(target)) return { ok: false, reason: '맞닿은 적이 아닙니다' };
+    const engagement = this.runEngagement(squad, target);
+    squad.acted = true;
+    return { ok: true, engagement };
+  }
+
+  private runEngagement(attacker: SquadState, defender: SquadState): EngagementResult {
+    const result = resolveEngagement(this.ctx(), attacker, defender);
+    this.state.rngState = this.rng.state;
+    this.state.history.push(result);
+    this.bus.emit('engagement', { result });
+    for (const e of result.events) {
+      if (e.type === 'attack' && e.down) {
+        const owner = attacker.members.some((m) => m.uid === e.target) ? attacker : defender;
+        const m = owner.members.find((x) => x.uid === e.target)!;
+        this.bus.emit('mercDown', { squadId: owner.id, mercUid: m.uid, mercName: m.name });
+      }
+    }
+    for (const s of [attacker, defender]) if (!squadAlive(s)) this.bus.emit('squadDestroyed', { squadId: s.id });
+    this.checkEnd();
+    return result;
+  }
+
+  /** 전장 명령을 부대에 건다. 이동 전에, 턴당 부대마다 하나만. */
+  useOrder(orderId: string, squadId: string): ActionResult {
+    const squad = this.squad(squadId);
+    const order = this.idx.order(orderId);
+    if (this.state.result !== 'ongoing') return { ok: false, reason: '전투가 끝났습니다' };
+    if (squad.side !== 'player' || this.state.phase !== 'player') return { ok: false, reason: '아군 차례에만 쓸 수 있습니다' };
+    if ((this.state.orderUses[orderId] ?? 0) <= 0) return { ok: false, reason: '남은 횟수가 없습니다' };
+    if (squad.acted || squad.moved) return { ok: false, reason: '이동 전에만 명령을 내릴 수 있습니다' };
+    if (Object.keys(squad.orderEffects).length > 0) return { ok: false, reason: '이 부대는 이미 명령을 받았습니다' };
+    this.state.orderUses[orderId]--;
+    squad.orderEffects = { ...order.effects } as OrderEffects;
+    return { ok: true };
+  }
+
+  // ───────── 턴 진행 ─────────
+
+  /** 플레이어 차례를 끝내고 적 차례로 넘긴다. */
+  endPlayerPhase(): void {
+    if (this.state.result !== 'ongoing') return;
+    this.state.phase = 'enemy';
+  }
+
+  /** 적(또는 자동 지휘 중인 편) 부대 하나가 움직이고 필요하면 공격한다. */
+  aiAct(squadId: string): AiActionResult {
+    const squad = this.squad(squadId);
+    const from = { ...squad.pos };
+    if (this.state.result !== 'ongoing' || !squadAlive(squad)) {
+      return { squadId, from, to: from, engagement: null };
+    }
+    const plan = planAiAction(this.idx, this.state, squad, this.moveRange(squad));
+    if (plan.to.x !== squad.pos.x || plan.to.y !== squad.pos.y) {
+      squad.pos = { ...plan.to };
+      squad.moved = true;
+      this.bus.emit('squadMoved', { squadId, from, to: { ...plan.to } });
+    }
+    let engagement: EngagementResult | null = null;
+    if (plan.attack && !squad.orderEffects.noAttack) {
+      engagement = this.runEngagement(squad, this.squad(plan.attack));
+    }
+    squad.acted = true;
+    return { squadId, from, to: { ...squad.pos }, engagement };
+  }
+
+  /** 적 차례를 끝내고 다음 턴을 시작한다. */
+  endEnemyPhase(): void {
+    if (this.state.result !== 'ongoing') return;
+    this.state.turn++;
+    this.state.phase = 'player';
+    for (const s of this.state.squads) {
+      s.moved = false;
+      s.acted = false;
+      s.orderEffects = {};
+    }
+    if (this.state.turn > this.state.data.rules.maxTurns) {
+      this.finish('defeat');
+      return;
+    }
+    this.bus.emit('turnStart', { turn: this.state.turn });
+  }
+
+  /** 시뮬레이터용: 한쪽 편 전체를 AI로 움직인다. */
+  autoPlaySide(side: Side): AiActionResult[] {
+    const out: AiActionResult[] = [];
+    for (const s of this.squadsOf(side)) {
+      if (this.state.result !== 'ongoing') break;
+      if (squadAlive(s)) out.push(this.aiAct(s.id));
+    }
+    return out;
+  }
+
+  // ───────── 승패 ─────────
+
+  private finish(result: 'victory' | 'defeat'): void {
+    if (this.state.result !== 'ongoing') return;
+    this.state.result = result;
+    this.bus.emit('battleEnd', { result });
+  }
+
+  private checkEnd(): void {
+    const squads = this.state.squads;
+    if (livingSquads(this.state).every((s) => s.side === 'player')) return this.finish('victory');
+    const heroSquad = squads.find((s) => s.side === 'player' && s.members.some((m) => m.isHero));
+    if (!heroSquad) return;
+    const rule = this.state.data.rules.defeatOn;
+    const heroDown = heroSquad.members.some((m) => m.isHero && m.status === 'wounded');
+    if (rule === 'hero_down' ? heroDown : !squadAlive(heroSquad)) this.finish('defeat');
+  }
+}

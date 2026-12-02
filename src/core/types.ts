@@ -249,7 +249,9 @@ export interface SquadState {
   side: Side;
   pos: Pos;
   members: MercState[];
-  /** 이번 턴에 이미 행동했는가 */
+  /** 이번 턴에 이미 이동했는가 (이동은 턴당 한 번) */
+  moved: boolean;
+  /** 이번 턴 행동을 마쳤는가 (공격하거나 대기하면 true) */
   acted: boolean;
   /** 이번 턴에 이동력 보너스·피해 배율 등 명령 효과 */
   orderEffects: OrderEffects;
@@ -276,6 +278,8 @@ export interface BattleState {
   orderUses: Record<string, number>;
   result: 'ongoing' | 'victory' | 'defeat';
   stats: Record<string, MercStats>;
+  /** 지금까지의 교전 기록 (전투 기록 보기용) */
+  history: EngagementResult[];
   seed: number;
   rngState: number;
 }
@@ -309,6 +313,8 @@ export type EngagementEvent =
 export interface EngagementResult {
   attackerSquad: string;
   defenderSquad: string;
+  /** 교전 시작 시점의 체력 (용병 uid → hp) */
+  startHp: Record<string, number>;
   events: EngagementEvent[];
   log: string[];
 }

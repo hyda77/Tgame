@@ -53,7 +53,11 @@ export function resolveEngagement(
   const find = (uid: string): MercState =>
     [...attacker.members, ...defender.members].find((m) => m.uid === uid)!;
 
-  for (const m of [...attacker.members, ...defender.members]) m.cooldowns = {};
+  const startHp: Record<string, number> = {};
+  for (const m of [...attacker.members, ...defender.members]) {
+    m.cooldowns = {};
+    startHp[m.uid] = m.hp;
+  }
 
   log.push(`${attacker.name} → ${defender.name} 교전 시작`);
   let reason: 'wiped' | 'rounds' = 'rounds';
@@ -140,5 +144,5 @@ export function resolveEngagement(
   const winner = !squadAlive(defender) ? attacker.id : !squadAlive(attacker) ? defender.id : null;
   events.push({ type: 'end', reason, winnerSquad: winner });
   log.push(winner ? `${winner === attacker.id ? attacker.name : defender.name} 승리` : '결판 나지 않음');
-  return { attackerSquad: attacker.id, defenderSquad: defender.id, events, log };
+  return { attackerSquad: attacker.id, defenderSquad: defender.id, startHp, events, log };
 }

@@ -85,5 +85,5 @@ export function buildSquad(
       status: 'ok',
     };
   });
-  return { id, name, side, pos: { ...pos }, members, acted: false, orderEffects: {} };
+  return { id, name, side, pos: { ...pos }, members, moved: false, acted: false, orderEffects: {} };
 }
