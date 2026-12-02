@@ -4,9 +4,11 @@ import { Battle } from '../../core/battle';
 import { squadAlive, squadAt, key } from '../../core/grid';
 import type { EngagementResult, Pos, SquadState } from '../../core/types';
 import { artColor } from '../art';
+import { EngagementView } from '../EngagementView';
 import { data, idx, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { drawHpBar, makeButton, type Btn } from '../ui';
+import type { ResultData } from './ResultScene';
 
 const CELL = 44;
 const MAP_X = 4;
@@ -324,7 +326,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.battle.state.result !== 'ongoing') this.finishBattle();
   }
 
-  // ───────── 교전 표시 (8단계에서 연출로 교체) ─────────
+  // ───────── 교전 연출 ─────────
 
   private async playEngagement(result: EngagementResult): Promise<void> {
     const downs = { player: 0, enemy: 0 };
@@ -335,7 +337,8 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.say(`${result.log[0]} (아군 중상 ${downs.player}, 적 중상 ${downs.enemy})`);
-    await this.showModal(result.log.slice(-14));
+    const view = new EngagementView(this, result, this.battle.squad(result.attackerSquad), this.battle.squad(result.defenderSquad));
+    await view.play();
   }
 
   private showModal(lines: string[]): Promise<void> {
@@ -363,9 +366,23 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private finishBattle(): void {
-    const won = this.battle.state.result === 'victory';
-    void this.showModal([won ? '승리!' : '패배...', won ? '적 부대를 모두 물리쳤습니다.' : '주인공 부대가 무너졌습니다.']).then(() => {
-      this.scene.start('Formation');
-    });
+    const st = this.battle.state;
+    const players = this.battle.squadsOf('player').flatMap((q) => q.members);
+    const enemies = this.battle.squadsOf('enemy').flatMap((q) => q.members);
+    const res: ResultData = {
+      victory: st.result === 'victory',
+      turns: st.turn,
+      enemyDown: enemies.filter((m) => m.status === 'wounded').length,
+      enemyTotal: enemies.length,
+      rows: players.map((m) => ({
+        name: m.name,
+        isHero: m.isHero,
+        damage: st.stats[m.uid].damage,
+        taken: st.stats[m.uid].taken,
+        healed: st.stats[m.uid].healed,
+        wounded: m.status === 'wounded',
+      })),
+    };
+    void this.wait(500).then(() => this.scene.start('Result', res));
   }
 }

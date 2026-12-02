@@ -286,10 +286,12 @@ export interface BattleState {
 
 // ───────── 교전 기록 (화면이 재생할 이벤트) ─────────
 
+/** 모든 이벤트는 화면에 그대로 보여줄 기록 문장(line)을 갖는다. */
 export type EngagementEvent =
-  | { type: 'round'; round: number }
+  | { type: 'round'; round: number; line: string }
   | {
       type: 'attack';
+      line: string;
       round: number;
       actor: string; // merc uid
       target: string;
@@ -301,6 +303,7 @@ export type EngagementEvent =
     }
   | {
       type: 'heal';
+      line: string;
       round: number;
       actor: string;
       target: string;
@@ -308,7 +311,7 @@ export type EngagementEvent =
       amount: number;
       targetHp: number;
     }
-  | { type: 'end'; reason: 'wiped' | 'rounds'; winnerSquad: string | null };
+  | { type: 'end'; line: string; reason: 'wiped' | 'rounds'; winnerSquad: string | null };
 
 export interface EngagementResult {
   attackerSquad: string;

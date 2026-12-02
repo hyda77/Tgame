@@ -59,12 +59,15 @@ export function resolveEngagement(
     startHp[m.uid] = m.hp;
   }
 
+  const emit = (e: EngagementEvent): void => {
+    events.push(e);
+    log.push(e.line);
+  };
   log.push(`${attacker.name} → ${defender.name} 교전 시작`);
   let reason: 'wiped' | 'rounds' = 'rounds';
 
   outer: for (let round = 1; round <= rules.engagement.rounds; round++) {
-    events.push({ type: 'round', round });
-    log.push(`── ${round}라운드 ──`);
+    emit({ type: 'round', round, line: `── ${round}라운드 ──` });
     for (const m of [...attacker.members, ...defender.members]) {
       for (const k of Object.keys(m.cooldowns)) if (m.cooldowns[k] > 0) m.cooldowns[k]--;
     }
@@ -89,8 +92,9 @@ export function resolveEngagement(
         const amount = Math.max(0, Math.min(Math.round(actor.atk * skill.power), target.maxHp - target.hp));
         target.hp += amount;
         statsOf(ctx, actor.uid).healed += amount;
-        events.push({
+        emit({
           type: 'heal',
+          line: `${actor.name}: ${skill.name} → ${target.name} +${amount}`,
           round,
           actor: actor.uid,
           target: target.uid,
@@ -98,7 +102,6 @@ export function resolveEngagement(
           amount,
           targetHp: target.hp,
         });
-        log.push(`${actor.name}: ${skill.name} → ${target.name} +${amount}`);
         continue;
       }
 
@@ -120,8 +123,10 @@ export function resolveEngagement(
       statsOf(ctx, actor.uid).damage += dealt;
       statsOf(ctx, target.uid).taken += dealt;
       if (down) statsOf(ctx, target.uid).downs += 1;
-      events.push({
+      const note = mult > 1.001 ? ' (유리)' : mult < 0.999 ? ' (불리)' : '';
+      emit({
         type: 'attack',
+        line: `${actor.name}: ${skill.name} → ${target.name} -${dealt}${note}${down ? ' 중상!' : ''}`,
         round,
         actor: actor.uid,
         target: target.uid,
@@ -131,8 +136,6 @@ export function resolveEngagement(
         targetHp: target.hp,
         down,
       });
-      const note = mult > 1.001 ? ' (유리)' : mult < 0.999 ? ' (불리)' : '';
-      log.push(`${actor.name}: ${skill.name} → ${target.name} -${dealt}${note}${down ? ' 중상!' : ''}`);
 
       if (!squadAlive(attacker) || !squadAlive(defender)) {
         reason = 'wiped';
@@ -142,7 +145,11 @@ export function resolveEngagement(
   }
 
   const winner = !squadAlive(defender) ? attacker.id : !squadAlive(attacker) ? defender.id : null;
-  events.push({ type: 'end', reason, winnerSquad: winner });
-  log.push(winner ? `${winner === attacker.id ? attacker.name : defender.name} 승리` : '결판 나지 않음');
+  emit({
+    type: 'end',
+    line: winner ? `${winner === attacker.id ? attacker.name : defender.name} 승리` : '결판 나지 않음',
+    reason,
+    winnerSquad: winner,
+  });
   return { attackerSquad: attacker.id, defenderSquad: defender.id, startHp, events, log };
 }
