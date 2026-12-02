@@ -2,29 +2,108 @@
   "_todo": "TODO(기획 미정): 시제품용 클래스 5개. 이름·계열·스킬 구성은 임시.",
   "items": [
     {
-      "id": "warrior", "name": "전사", "family": "infantry", "reach": "melee", "art": "unit_warrior",
-      "basicSkill": "slash", "skills": ["slash", "power_strike"],
-      "tacticPool": ["t_weakest", "t_front", "t_strongest", "t_power_front", "t_power_weak"]
+      "id": "warrior",
+      "name": "전사",
+      "family": "infantry",
+      "reach": "melee",
+      "art": "unit_warrior",
+      "basicSkill": "slash",
+      "skills": [
+        "slash",
+        "power_strike"
+      ],
+      "tacticPool": [
+        "t_weakest",
+        "t_front",
+        "t_strongest",
+        "t_power_front",
+        "t_power_weak"
+      ],
+      "role": "앞줄 공격수",
+      "description": "앞줄에서 적 앞줄을 직접 때리는 근접 전투원. 공격이 높고, '강타'로 한 방 큰 피해를 노립니다."
     },
     {
-      "id": "tank", "name": "탱커", "family": "infantry", "reach": "melee", "art": "unit_tank",
-      "basicSkill": "slash", "skills": ["slash", "shield_slam"],
-      "tacticPool": ["t_weakest", "t_front", "t_strongest", "t_slam_strong", "t_slam_front"]
+      "id": "tank",
+      "name": "탱커",
+      "family": "infantry",
+      "reach": "melee",
+      "art": "unit_tank",
+      "basicSkill": "slash",
+      "skills": [
+        "slash",
+        "shield_slam"
+      ],
+      "tacticPool": [
+        "t_weakest",
+        "t_front",
+        "t_strongest",
+        "t_slam_strong",
+        "t_slam_front"
+      ],
+      "role": "앞줄 방패",
+      "description": "체력과 방어가 매우 높고 공격은 약한 근접 전투원. 앞줄에서 버티며 뒷줄이 싸울 시간을 법니다."
     },
     {
-      "id": "archer", "name": "궁수", "family": "archer", "reach": "ranged", "art": "unit_archer",
-      "basicSkill": "shoot", "skills": ["shoot", "aimed_shot"],
-      "tacticPool": ["t_weakest", "t_back", "t_strongest", "t_aimed_back", "t_aimed_weak"]
+      "id": "archer",
+      "name": "궁수",
+      "family": "archer",
+      "reach": "ranged",
+      "art": "unit_archer",
+      "basicSkill": "shoot",
+      "skills": [
+        "shoot",
+        "aimed_shot"
+      ],
+      "tacticPool": [
+        "t_weakest",
+        "t_back",
+        "t_strongest",
+        "t_aimed_back",
+        "t_aimed_weak"
+      ],
+      "role": "원거리 공격수",
+      "description": "뒷줄에서 적의 어느 줄이든 쏠 수 있습니다. 속도가 빨라 먼저 움직이고, '조준 사격'으로 뒷줄의 약한 적을 노립니다."
     },
     {
-      "id": "mage", "name": "마법사", "family": "mage", "reach": "ranged", "art": "unit_mage",
-      "basicSkill": "magic_bolt", "skills": ["magic_bolt", "fireball"],
-      "tacticPool": ["t_weakest", "t_back", "t_strongest", "t_fireball_strong", "t_fireball_late"]
+      "id": "mage",
+      "name": "마법사",
+      "family": "mage",
+      "reach": "ranged",
+      "art": "unit_mage",
+      "basicSkill": "magic_bolt",
+      "skills": [
+        "magic_bolt",
+        "fireball"
+      ],
+      "tacticPool": [
+        "t_weakest",
+        "t_back",
+        "t_strongest",
+        "t_fireball_strong",
+        "t_fireball_late"
+      ],
+      "role": "원거리 마법 공격수",
+      "description": "방어를 절반 무시하는 마법을 씁니다. 방어가 높은 적에게 강하지만 체력이 낮아 앞줄이 지켜줘야 합니다."
     },
     {
-      "id": "healer", "name": "치유사", "family": "mage", "reach": "ranged", "art": "unit_healer",
-      "basicSkill": "staff_hit", "skills": ["staff_hit", "heal"],
-      "tacticPool": ["t_heal_50", "t_heal_75", "t_weakest", "t_front"]
+      "id": "healer",
+      "name": "치유사",
+      "family": "mage",
+      "reach": "ranged",
+      "art": "unit_healer",
+      "basicSkill": "staff_hit",
+      "skills": [
+        "staff_hit",
+        "heal"
+      ],
+      "tacticPool": [
+        "t_heal_50",
+        "t_heal_75",
+        "t_weakest",
+        "t_front"
+      ],
+      "role": "회복 지원",
+      "description": "'치유'로 체력이 낮은 아군을 회복합니다. 공격은 약합니다. 전술에서 '아군 체력 N% 이하면 회복'을 고르세요."
     }
   ]
 }

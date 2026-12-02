@@ -5,6 +5,7 @@ import { squadAlive, squadAt, key } from '../../core/grid';
 import { matchupLabel, type EngagementPrediction } from '../../core/predict';
 import type { EngagementResult, Pos, SquadState } from '../../core/types';
 import { artColor } from '../art';
+import { openClassGuide } from '../ClassGuide';
 import { EngagementView } from '../EngagementView';
 import { data, idx, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
@@ -151,7 +152,11 @@ export class BattleScene extends Phaser.Scene {
     const phaseText = s.phase === 'player' ? '아군 차례' : '적 차례';
     this.hud.add(txt(this, W / 2, 11, phaseText, 13, s.phase === 'player' ? T.good : T.bad).setOrigin(0.5, 0));
     const left = this.battle.squadsOf('enemy').filter(squadAlive).length;
-    this.hud.add(txt(this, W - 8, 12, `남은 적 부대 ${left}`, 11, T.dim).setOrigin(1, 0));
+    this.hud.add(txt(this, W - 58, 12, `남은 적 ${left}`, 11, T.dim).setOrigin(1, 0));
+    const guide = makeButton(this, W - 52, 8, 44, 24, '도감', () => {
+      if (!this.busy) openClassGuide(this);
+    }, { size: 11 });
+    this.hud.add([guide.box, guide.label]);
 
     for (const t of this.tokens.values()) {
       t.box.setVisible(squadAlive(t.squad));
@@ -212,11 +217,11 @@ export class BattleScene extends Phaser.Scene {
         const y = y0 + 22 + row * 21;
         const ok = m.status === 'ok';
         info.add(this.add.rectangle(x + 5, y + 8, 9, 9, artColor(data, m.art)).setAlpha(ok ? 1 : 0.35));
-        info.add(txt(this, x + 14, y + 1, `${m.isHero ? '★' : ''}${m.name}${m.row === 0 ? '' : ' (뒤)'}`, 11, ok ? T.text : T.dim));
+        info.add(txt(this, x + 14, y + 1, `${m.isHero ? '★' : ''}${m.name}·${idx.cls(m.classId).name}${m.row === 0 ? '' : '(뒤)'}`, 10, ok ? T.text : T.dim));
         const g = this.add.graphics();
-        drawHpBar(g, x + 92, y + 5, 54, 6, ok ? m.hp / m.maxHp : 0);
+        drawHpBar(g, x + 104, y + 5, 40, 6, ok ? m.hp / m.maxHp : 0);
         info.add(g);
-        info.add(txt(this, x + 150, y + 1, ok ? String(m.hp) : '중상', 10, ok ? T.dim : T.bad));
+        info.add(txt(this, x + 148, y + 1, ok ? String(m.hp) : '중상', 10, ok ? T.dim : T.bad));
       });
     }
     info.add(txt(this, 12, 574, this.logLines.slice(-2).join('\n'), 11, T.dim, { wordWrap: { width: W - 24 } }));

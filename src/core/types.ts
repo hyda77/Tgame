@@ -22,6 +22,10 @@ export interface ClassDef {
   reach: Reach;
   /** 그림 ID. 실제 그림/색은 assets.json에서 찾는다. */
   art: string;
+  /** 한 줄 역할 설명 (예: 앞줄 방패) */
+  role: string;
+  /** 도감에 보여줄 설명 */
+  description: string;
   basicSkill: string;
   skills: string[];
   /** 이 클래스 용병이 고를 수 있는 조건부 전술 목록 (tactics.json의 id) */
@@ -39,6 +43,7 @@ export interface SkillDef {
   cooldown: number;
   /** 방어 무시 비율 0~1 (선택) */
   defPierce?: number;
+  description: string;
 }
 
 export type ConditionDef =
@@ -147,6 +152,8 @@ export interface Rules {
   /** 상성: 공격 계열 → 방어 계열 → 피해 배율 */
   matchup: {
     enabled: boolean;
+    /** 계열 이름 (도감 표시용) */
+    names: Record<Family, string>;
     table: Record<Family, Record<Family, number>>;
   };
   /** 한 전투의 최대 턴 수 (넘으면 무승부=패배 취급) */

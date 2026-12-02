@@ -13,6 +13,7 @@ import {
 } from '../../core/formation';
 import { runSimulation } from '../../core/simulate';
 import { drawArt } from '../art';
+import { openClassGuide } from '../ClassGuide';
 import { data, idx, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
@@ -56,7 +57,14 @@ export class FormationScene extends Phaser.Scene {
     const errors = validateFormation(idx, f);
 
     this.add_(txt(this, 12, 8, '부대 편성', 16, T.accent));
-    this.add_(txt(this, 100, 12, `코스트 상한 ${cap}`, 11, T.dim));
+    this.add_(txt(this, 96, 12, `코스트 상한 ${cap}`, 11, T.dim));
+    const guideBtn = makeButton(this, 194, 6, 52, 22, '도감', () => {
+      const at = this.slotRef();
+      const m = at ? memberAt(session.formation, at) : null;
+      openClassGuide(this, m ? idx.merc(m.merc).classId : undefined);
+    }, { size: 11 });
+    this.add_(guideBtn.box);
+    this.add_(guideBtn.label);
     const predBtn = makeButton(this, W - 12 - 100, 6, 100, 22, '승률 예측', () => this.runPrediction(), {
       size: 11,
       enabled: errors.length === 0,
@@ -181,7 +189,7 @@ export class FormationScene extends Phaser.Scene {
     const def = idx.merc(m.merc);
     const cls = idx.cls(def.classId);
     const st = def.stats;
-    this.add_(txt(this, 22, y0 + 6, `${def.name}  ${cls.name} (${cls.reach === 'melee' ? '근접' : '원거리'})`, 13, T.text));
+    this.add_(txt(this, 22, y0 + 6, `${def.name}  ${cls.name} · ${cls.role}`, 13, T.text));
     this.add_(txt(this, 22, y0 + 24, `체력 ${st.maxHp}  공격 ${st.atk}  방어 ${st.def}  속도 ${st.spd}${def.isHero ? `  지휘력 ${def.command ?? 0}` : ''}`, 11, T.dim));
     const tactics = m.tactics ?? def.tactics;
     for (let slot = 0; slot < data.rules.squad.tacticSlots; slot++) {
