@@ -4,6 +4,7 @@ import { emptyStats, resolveEngagement, type CombatContext } from './combat';
 import { indexData, type DataIndex } from './dataIndex';
 import { buildSquad } from './formation';
 import { adjacentEnemies, key, livingSquads, reachable, squadAlive } from './grid';
+import { predictEngagement, type EngagementPrediction } from './predict';
 import { Rng } from './rng';
 import type { BattleEvents } from '../events/battleEvents';
 import { EventBus } from '../events/eventBus';
@@ -100,6 +101,11 @@ export class Battle {
   attackableTargets(squad: SquadState): SquadState[] {
     if (this.state.result !== 'ongoing' || squad.acted || squad.orderEffects.noAttack || !squadAlive(squad)) return [];
     return adjacentEnemies(this.state, squad);
+  }
+
+  /** 이 교전을 하면 어떻게 될지 미리 계산한다 (실제 전투 상태와 난수는 그대로). */
+  predict(attackerId: string, defenderId: string, runs = 60): EngagementPrediction {
+    return predictEngagement(this.idx, this.terrainAt, this.squad(attackerId), this.squad(defenderId), runs);
   }
 
   private terrainAt = (p: Pos): string => this.state.terrain[p.y][p.x];
