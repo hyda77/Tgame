@@ -1,0 +1,181 @@
+{
+  "_todo": "TODO(기획 미정): 직업 이름과 능력 구성은 12-jobs.md 확정. 효과 수치는 임시값. 전직 레벨은 progression.json(임시 10/25).",
+  "items": [
+    {
+      "id": "swordsman",
+      "classId": "warrior",
+      "name": "검객",
+      "description": "한 손 검을 다루는 정밀·반격 기교형 전사",
+      "promotionPassive": "sharp_blade",
+      "stage2Passive": "restraint",
+      "stage2Active": "riposte"
+    },
+    {
+      "id": "duelist",
+      "classId": "warrior",
+      "name": "듀얼러",
+      "description": "쌍수로 싸우는 빠른 연타형 전사",
+      "promotionPassive": "flurry",
+      "stage2Passive": "twin_haste",
+      "stage2Active": "double_slash"
+    },
+    {
+      "id": "berserker",
+      "classId": "warrior",
+      "name": "광전사",
+      "description": "양손 대형 무기를 휘두르는 느리고 강한 한 방형 전사",
+      "promotionPassive": "heavy_blow",
+      "stage2Passive": "rage",
+      "stage2Active": "smash"
+    },
+    {
+      "id": "bulwark",
+      "classId": "tank",
+      "name": "불워크",
+      "description": "양손 대방패로 모든 것을 막아내는 극한의 철벽",
+      "promotionPassive": "iron_wall",
+      "stage2Passive": "stalwart",
+      "stage2Active": "defensive_stance"
+    },
+    {
+      "id": "vanguard",
+      "classId": "tank",
+      "name": "뱅가드",
+      "description": "한손 둔기와 방패로 앞에서 부수는 공격형 탱커",
+      "promotionPassive": "crushing_blows",
+      "stage2Passive": "shatter",
+      "stage2Active": "bash"
+    },
+    {
+      "id": "warden",
+      "classId": "tank",
+      "name": "워든",
+      "description": "한손 검과 방패로 부대를 지키는 지원형 탱커",
+      "promotionPassive": "warcry",
+      "stage2Passive": "shield_block",
+      "stage2Active": "guardian"
+    },
+    {
+      "id": "pikeman",
+      "classId": "spearman",
+      "name": "파이크맨",
+      "description": "장창으로 한 열을 꿰뚫는 수비형 창병",
+      "promotionPassive": "phalanx",
+      "stage2Passive": "spear_first",
+      "stage2Active": "spear_guard",
+      "attackRule": {
+        "type": "column_pierce",
+        "mult": 0.85
+      }
+    },
+    {
+      "id": "impaler",
+      "classId": "spearman",
+      "name": "임팔러",
+      "description": "관통 공격으로 탱커를 노리는 탱커 킬러",
+      "promotionPassive": "piercing",
+      "stage2Passive": "tank_hunter",
+      "stage2Active": "piercing_thrust"
+    },
+    {
+      "id": "halberdier",
+      "classId": "spearman",
+      "name": "할버디어",
+      "description": "넓은 범위를 휩쓰는 범위 공격 창병",
+      "promotionPassive": "trample",
+      "stage2Passive": "front_pressure",
+      "stage2Active": "sweep"
+    },
+    {
+      "id": "assassin",
+      "classId": "rogue",
+      "name": "어쌔신",
+      "description": "급소를 노리는 치명타 암살자",
+      "promotionPassive": "vital_aim",
+      "stage2Passive": "shadow_strike",
+      "stage2Active": "vital_stab"
+    },
+    {
+      "id": "trickster",
+      "classId": "rogue",
+      "name": "트릭스터",
+      "description": "회피와 교란으로 적을 흔드는 속임수 도적",
+      "promotionPassive": "confuse",
+      "stage2Passive": "trickery",
+      "stage2Active": "smoke"
+    },
+    {
+      "id": "saboteur",
+      "classId": "rogue",
+      "name": "사보츄어",
+      "description": "적을 방해하고 약화시키는 파괴 공작 도적",
+      "promotionPassive": "corrode",
+      "stage2Passive": "sabotage",
+      "stage2Active": "shackle"
+    },
+    {
+      "id": "marksman",
+      "classId": "archer",
+      "name": "막스맨",
+      "description": "장궁으로 한 발을 꽂는 저격 궁수",
+      "promotionPassive": "steady_aim",
+      "stage2Passive": "clear_sight",
+      "stage2Active": "snipe"
+    },
+    {
+      "id": "rapider",
+      "classId": "archer",
+      "name": "래피더",
+      "description": "숏보우로 빠르게 쏘는 연사 궁수",
+      "promotionPassive": "rapid_fire",
+      "stage2Passive": "momentum",
+      "stage2Active": "arrow_rain"
+    },
+    {
+      "id": "mechanic",
+      "classId": "archer",
+      "name": "메카니어",
+      "description": "크로스보우와 장치를 쓰는 정밀 궁수",
+      "promotionPassive": "iron_tip",
+      "stage2Passive": "precision_scope",
+      "stage2Active": "bolt_burst"
+    },
+    {
+      "id": "arcane_mage",
+      "classId": "mage",
+      "name": "메이지",
+      "description": "안정적인 정통 마법을 쓰는 마법사",
+      "promotionPassive": "arcane_array",
+      "stage2Passive": "mana_barrier",
+      "stage2Active": "arcane_storm"
+    },
+    {
+      "id": "sorcerer",
+      "classId": "mage",
+      "name": "소서러",
+      "description": "위험한 폭발 마법을 쓰는 마법사",
+      "promotionPassive": "explosive_talent",
+      "stage2Passive": "blood_talent",
+      "stage2Active": "explosion"
+    },
+    {
+      "id": "priest",
+      "classId": "healer",
+      "name": "사제",
+      "description": "회복과 축복 중심의 치유사",
+      "promotionPassive": "blessing",
+      "stage2Passive": "healing_boost",
+      "stage2Active": "great_heal"
+    },
+    {
+      "id": "shield_priest",
+      "classId": "healer",
+      "name": "방패사제",
+      "description": "보호와 생존 중심의 치유사. 공격 능력이 없다",
+      "promotionPassive": "domain",
+      "stage2Passive": "area_heal",
+      "stage2Active": "barrier",
+      "noAttack": true
+    }
+  ]
+}

@@ -1,0 +1,587 @@
+{
+  "_todo": "TODO(기획 미정): 효과 수치는 모두 시제품용 임시값. 구조(어느 직업이 어떤 능력을 갖는지)는 12-jobs.md 확정. effects는 같은 규칙끼리 단계적으로 전투에 구현한다.",
+  "items": [
+    {
+      "id": "sharp_blade",
+      "name": "예리한 검",
+      "stage": 1,
+      "description": "치명타 +15% (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "crit",
+          "add": 15
+        }
+      ]
+    },
+    {
+      "id": "flurry",
+      "name": "난무",
+      "stage": 1,
+      "description": "매 라운드 첫 공격 뒤 30% 확률로 추가 타격",
+      "effects": [
+        {
+          "type": "extra_attack",
+          "chance": 30
+        }
+      ]
+    },
+    {
+      "id": "heavy_blow",
+      "name": "육중한 일격",
+      "stage": 1,
+      "description": "공격 +20%, 속도 -2 (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "mult": 1.2
+        },
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "spd",
+          "add": -2
+        }
+      ]
+    },
+    {
+      "id": "iron_wall",
+      "name": "철벽",
+      "stage": 1,
+      "description": "물리 방어 +25%, 속도 -1. 1라운드 동안 모든 공격을 대신 맞는다",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "def",
+          "mult": 1.25
+        },
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "spd",
+          "add": -1
+        },
+        {
+          "type": "redirect",
+          "scope": "all",
+          "rounds": 1
+        }
+      ]
+    },
+    {
+      "id": "crushing_blows",
+      "name": "쇄진",
+      "stage": 1,
+      "description": "공격 +15%, 적 방어 15% 무시. 1라운드 동안 도발",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "mult": 1.15
+        },
+        {
+          "type": "pierce",
+          "amount": 0.15
+        },
+        {
+          "type": "taunt",
+          "rounds": 1
+        }
+      ]
+    },
+    {
+      "id": "warcry",
+      "name": "워크라이",
+      "stage": 1,
+      "description": "아군 전체 물리 방어 +10% (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "def",
+          "mult": 1.1
+        }
+      ]
+    },
+    {
+      "id": "phalanx",
+      "name": "방진",
+      "stage": 1,
+      "description": "같은 줄 아군 물리 방어 +10% (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "line",
+          "stat": "def",
+          "mult": 1.1
+        }
+      ]
+    },
+    {
+      "id": "piercing",
+      "name": "관통",
+      "stage": 1,
+      "description": "적 방어 25% 무시 (교전 내내)",
+      "effects": [
+        {
+          "type": "pierce",
+          "amount": 0.25
+        }
+      ]
+    },
+    {
+      "id": "trample",
+      "name": "무리 짓밟기",
+      "stage": 1,
+      "description": "살아 있는 적 한 명당 공격 +5% (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "perEnemyAlive": 0.05
+        }
+      ]
+    },
+    {
+      "id": "vital_aim",
+      "name": "급소 노리기",
+      "stage": 1,
+      "description": "치명타 +25% (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "crit",
+          "add": 25
+        }
+      ]
+    },
+    {
+      "id": "confuse",
+      "name": "교란",
+      "stage": 1,
+      "description": "적 전체 치명타 확률 -10%, 본인 회피 +10% (교전 내내)",
+      "effects": [
+        {
+          "type": "enemy_stat",
+          "who": "all",
+          "stat": "crit",
+          "add": -10
+        },
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "eva",
+          "add": 10
+        }
+      ]
+    },
+    {
+      "id": "corrode",
+      "name": "부식",
+      "stage": 1,
+      "description": "교전 시작 시 적 전체 물리 방어 -10%",
+      "effects": [
+        {
+          "type": "enemy_stat",
+          "who": "all",
+          "stat": "def",
+          "mult": 0.9
+        }
+      ]
+    },
+    {
+      "id": "steady_aim",
+      "name": "정조준",
+      "stage": 1,
+      "description": "매 라운드 첫 공격 위력 +25%",
+      "effects": [
+        {
+          "type": "damage_mult",
+          "mult": 1.25,
+          "when": "first_attack_each_round"
+        }
+      ]
+    },
+    {
+      "id": "rapid_fire",
+      "name": "연속 사격",
+      "stage": 1,
+      "description": "매 라운드 첫 공격 뒤 25% 확률로 추가 발사",
+      "effects": [
+        {
+          "type": "extra_attack",
+          "chance": 25
+        }
+      ]
+    },
+    {
+      "id": "iron_tip",
+      "name": "철제 촉",
+      "stage": 1,
+      "description": "교전 시작 시 방어가 가장 높은 적 한 명의 물리 방어 -15%",
+      "effects": [
+        {
+          "type": "enemy_stat",
+          "who": "one_highest_def",
+          "stat": "def",
+          "mult": 0.85
+        }
+      ]
+    },
+    {
+      "id": "arcane_array",
+      "name": "마력 포진",
+      "stage": 1,
+      "description": "교전 시작 시 적 전체 마법 방어 -10%",
+      "effects": [
+        {
+          "type": "enemy_stat",
+          "who": "all",
+          "stat": "mdef",
+          "mult": 0.9
+        }
+      ]
+    },
+    {
+      "id": "explosive_talent",
+      "name": "폭발적 재능",
+      "stage": 1,
+      "description": "공격 +25%, 마법 방어 -15% (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "mult": 1.25
+        },
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "mdef",
+          "mult": 0.85
+        }
+      ]
+    },
+    {
+      "id": "blessing",
+      "name": "축복",
+      "stage": 1,
+      "description": "아군 전체 공격 +5%, 방어 +5% (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "atk",
+          "mult": 1.05
+        },
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "def",
+          "mult": 1.05
+        }
+      ]
+    },
+    {
+      "id": "domain",
+      "name": "영역",
+      "stage": 1,
+      "description": "적이 아군 전열을 공격할 때 대신 맞는다. 자신의 체력 +20% (앞줄이면 효과 증가)",
+      "effects": [
+        {
+          "type": "redirect",
+          "scope": "front_allies",
+          "rounds": 2
+        },
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "maxHp",
+          "mult": 1.2
+        }
+      ]
+    },
+    {
+      "id": "restraint",
+      "name": "견제",
+      "stage": 2,
+      "description": "첫 공격 대상의 속도 -2 (교전 내내)",
+      "effects": [
+        {
+          "type": "enemy_stat",
+          "who": "first_target",
+          "stat": "spd",
+          "add": -2
+        }
+      ]
+    },
+    {
+      "id": "twin_haste",
+      "name": "쌍검 가속",
+      "stage": 2,
+      "description": "속도 +3 (교전 내내)",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "spd",
+          "add": 3
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "name": "분노",
+      "stage": 2,
+      "description": "체력 40% 이하면 공격 +30%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "mult": 1.3,
+          "when": {
+            "type": "hp_below",
+            "ratio": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "stalwart",
+      "name": "철옹성",
+      "stage": 2,
+      "description": "쓰러지는 타격을 한 번 버틴다",
+      "effects": [
+        {
+          "type": "survive_lethal",
+          "times": 1
+        }
+      ]
+    },
+    {
+      "id": "shatter",
+      "name": "분쇄",
+      "stage": 2,
+      "description": "공격할 때마다 대상의 물리 방어가 줄어든다",
+      "effects": [
+        {
+          "type": "stack_on_attack",
+          "target": "enemy",
+          "stat": "def",
+          "mult": 0.95
+        }
+      ]
+    },
+    {
+      "id": "shield_block",
+      "name": "방패 막기",
+      "stage": 2,
+      "description": "첫 피격 피해 -50%",
+      "effects": [
+        {
+          "type": "first_hit_reduction",
+          "mult": 0.5
+        }
+      ]
+    },
+    {
+      "id": "spear_first",
+      "name": "장창 선제",
+      "stage": 2,
+      "description": "1라운드 속도 +3",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "spd",
+          "add": 3,
+          "when": {
+            "type": "round",
+            "round": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "tank_hunter",
+      "name": "탱커 사냥",
+      "stage": 2,
+      "description": "방어가 높은 적에게 피해 +20%",
+      "effects": [
+        {
+          "type": "damage_mult",
+          "mult": 1.2,
+          "when": "target_def_high"
+        }
+      ]
+    },
+    {
+      "id": "front_pressure",
+      "name": "전열 압박",
+      "stage": 2,
+      "description": "적 전열이 한 명 이상이면 적 전체 속도 -1",
+      "effects": [
+        {
+          "type": "enemy_stat",
+          "who": "all",
+          "stat": "spd",
+          "add": -1,
+          "when": {
+            "type": "enemy_front_present"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shadow_strike",
+      "name": "그림자 일격",
+      "stage": 2,
+      "description": "후열 대상에게 피해 +20%",
+      "effects": [
+        {
+          "type": "damage_mult",
+          "mult": 1.2,
+          "when": "target_back_row"
+        }
+      ]
+    },
+    {
+      "id": "trickery",
+      "name": "속임수",
+      "stage": 2,
+      "description": "피격 시 20% 확률로 공격자에게 피해를 되돌린다",
+      "effects": [
+        {
+          "type": "reflect",
+          "chance": 20,
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "id": "sabotage",
+      "name": "방해 공작",
+      "stage": 2,
+      "description": "적 용병 한 명의 첫 전술 칸을 비활성화한다",
+      "effects": [
+        {
+          "type": "disable_tactic",
+          "slot": 0
+        }
+      ]
+    },
+    {
+      "id": "clear_sight",
+      "name": "철통 시야",
+      "stage": 2,
+      "description": "적 전열이 한 명 이상이면 치명타 +15%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "crit",
+          "add": 15,
+          "when": {
+            "type": "enemy_front_present"
+          }
+        }
+      ]
+    },
+    {
+      "id": "momentum",
+      "name": "흐름 타기",
+      "stage": 2,
+      "description": "적을 공격할 때마다 속도 +1 (이번 교전 내)",
+      "effects": [
+        {
+          "type": "stack_on_attack",
+          "target": "self",
+          "stat": "spd",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "precision_scope",
+      "name": "정밀 조준기",
+      "stage": 2,
+      "description": "치명타 +10%, 공격 대상의 회피 -10%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "crit",
+          "add": 10
+        },
+        {
+          "type": "target_eva",
+          "add": -10
+        }
+      ]
+    },
+    {
+      "id": "mana_barrier",
+      "name": "마력 방벽",
+      "stage": 2,
+      "description": "같은 줄 아군 마법 방어 +10%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "line",
+          "stat": "mdef",
+          "mult": 1.1
+        }
+      ]
+    },
+    {
+      "id": "blood_talent",
+      "name": "피의 재능",
+      "stage": 2,
+      "description": "체력 70% 이하면 공격 +15%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "mult": 1.15,
+          "when": {
+            "type": "hp_below",
+            "ratio": 0.7
+          }
+        }
+      ]
+    },
+    {
+      "id": "healing_boost",
+      "name": "치유 강화",
+      "stage": 2,
+      "description": "치유량 +25%",
+      "effects": [
+        {
+          "type": "heal_mult",
+          "mult": 1.25
+        }
+      ]
+    },
+    {
+      "id": "area_heal",
+      "name": "광역 치유",
+      "stage": 2,
+      "description": "치유가 아군 전체에게 단일 치유의 70%로 퍼진다",
+      "effects": [
+        {
+          "type": "heal_spread",
+          "ratio": 0.7
+        }
+      ]
+    }
+  ]
+}

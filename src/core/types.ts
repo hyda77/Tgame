@@ -49,10 +49,40 @@ export interface ClassDef {
   tacticPool: string[];
 }
 
+/** 스킬 종류: 피해, 치유, 아군 강화, 적 약화, 자세(조건부 반응) */
+export type SkillKind = 'damage' | 'heal' | 'buff' | 'debuff' | 'stance';
+
+/** 스킬이 노리는 대상의 모양 */
+export type Targeting =
+  | 'single' // 전술이 고른 한 명 (피해) 
+  | 'enemy_front' // 적 전열 모두 (없으면 후열)
+  | 'enemy_all' // 적 전체
+  | 'enemy_random' // 무작위 적 여러 명 (targets명)
+  | 'enemy_one' // 적 한 명
+  | 'self'
+  | 'line' // 자신의 줄 아군
+  | 'ally_one'
+  | 'ally_all';
+
+/** 스킬·패시브의 부가 효과. type 문자열은 core/jobs.ts의 EFFECT_TYPES에 있는 것만 쓴다. */
+export interface EffectDef {
+  type: string;
+  [key: string]: unknown;
+}
+
 export interface SkillDef {
   id: string;
   name: string;
-  kind: 'damage' | 'heal';
+  kind: SkillKind;
+  /** 대상의 모양 (없으면 기본: 피해는 single, 치유는 ally_one) */
+  targeting?: Targeting;
+  /** 한 번의 행동에 공격하는 횟수 (기본 1) */
+  hits?: number;
+  /** enemy_random일 때 노리는 적 수 */
+  targets?: number;
+  effects?: EffectDef[];
+  /** 전직 스킬이면 얻는 단계 (2 = 성장 2단계) */
+  stage?: number;
   /** 능력치(atk) 대비 배율 */
   power: number;
   reach: Reach;
@@ -292,9 +322,38 @@ export interface MercRecord {
   jobId: string | null;
 }
 
+/** 전직으로 얻는 패시브 (교전 시작 시 발동하는 전술적 특수 능력) */
+export interface PassiveDef {
+  id: string;
+  name: string;
+  /** 얻는 단계: 1 = 전직, 2 = 성장 2단계 */
+  stage: 1 | 2;
+  description: string;
+  effects: EffectDef[];
+}
+
+/** 전직 직업 (12-jobs.md) */
+export interface JobDef {
+  id: string;
+  classId: string;
+  name: string;
+  description: string;
+  /** 전직(1차) 때 얻는 패시브 */
+  promotionPassive: string;
+  /** 성장 2단계에서 얻는 특수 패시브와 액티브 스킬 */
+  stage2Passive: string;
+  stage2Active: string;
+  /** 기본 공격 방식을 바꾸는 직업 규칙 (예: 파이크맨의 같은 열 동시 공격) */
+  attackRule?: { type: 'column_pierce'; mult: number };
+  /** 공격 능력이 없다 (방패사제) */
+  noAttack?: boolean;
+}
+
 export interface GameData {
   rules: Rules;
   progression: ProgressionRules;
+  passives: PassiveDef[];
+  jobs: JobDef[];
   grades: GradeDef[];
   classes: ClassDef[];
   skills: SkillDef[];

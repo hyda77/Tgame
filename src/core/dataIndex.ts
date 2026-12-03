@@ -1,10 +1,13 @@
 // 데이터 조회 도우미와 데이터 검사 (규칙 코드)
+import { validateJobs } from './jobs';
 import type {
   ClassDef,
   GameData,
   GradeDef,
+  JobDef,
   MercenaryDef,
   OrderDef,
+  PassiveDef,
   SkillDef,
   StageDef,
   TacticDef,
@@ -26,6 +29,8 @@ export interface DataIndex {
   terrain(id: string): TerrainDef;
   order(id: string): OrderDef;
   stage(id: string): StageDef;
+  job(id: string): JobDef;
+  passive(id: string): PassiveDef;
 }
 
 function need<T>(m: Map<string, T>, kind: string, id: string): T {
@@ -43,6 +48,8 @@ export function indexData(data: GameData): DataIndex {
   const terrain = mapById(data.terrain);
   const orders = mapById(data.orders);
   const stages = mapById(data.stages);
+  const jobs = mapById(data.jobs);
+  const passives = mapById(data.passives);
   return {
     data,
     grade: (id) => need(grades, '등급', id),
@@ -53,6 +60,8 @@ export function indexData(data: GameData): DataIndex {
     terrain: (id) => need(terrain, '지형', id),
     order: (id) => need(orders, '명령', id),
     stage: (id) => need(stages, '스테이지', id),
+    job: (id) => need(jobs, '직업', id),
+    passive: (id) => need(passives, '패시브', id),
   };
 }
 
@@ -142,6 +151,7 @@ export function validateGameData(data: GameData): string[] {
     for (const e of st.enemySquads) checkSetup(`스테이지 ${st.id}/${e.id}`, e.members);
   }
   data.presets.defaultFormation.forEach((s, i) => checkSetup(`기본 편성 ${i + 1}`, s.members));
+  errors.push(...validateJobs(data));
   for (const o of data.orders) if (o.uses < 0) errors.push(`명령 ${o.id}: 횟수가 음수`);
   return errors;
 }

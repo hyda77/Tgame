@@ -1,0 +1,106 @@
+// 전직: 직업 선택과 능력 부여 (06-progression.md, 12-jobs.md). 화면을 모른다.
+// 전직(레벨 10): 같은 클래스의 직업 중 하나를 고르고 패시브 1개를 얻는다. 되돌릴 수 없다.
+// 성장 2단계(레벨 25): 고르는 것 없이 그 직업의 특수 패시브 1개와 액티브 스킬 1개를 얻는다.
+import type { DataIndex } from './dataIndex';
+import { pendingPromotion } from './progression';
+import type { GameData, JobDef, MercRecord, PassiveDef, SkillDef } from './types';
+
+/** 패시브·스킬 효과 type으로 쓸 수 있는 이름들. 새 효과 규칙을 만들면 여기에 추가한다. */
+export const EFFECT_TYPES = new Set([
+  // 능력치와 조건
+  'stat', 'enemy_stat', 'target_eva',
+  // 공격 방식
+  'pierce', 'damage_mult', 'extra_attack', 'crit_bonus', 'ignore_eva', 'column_splash', 'recoil', 'slow_target',
+  // 어그로와 생존
+  'redirect', 'taunt', 'survive_lethal', 'first_hit_reduction', 'reflect', 'counter_on_dodge', 'damage_taken_mult',
+  // 누적·방해
+  'stack_on_attack', 'disable_tactic', 'push_back_order', 'ally_stat',
+  // 치유
+  'heal_mult', 'heal_spread',
+]);
+
+/** 한 클래스에서 고를 수 있는 직업들 */
+export function jobsOfClass(data: GameData, classId: string): JobDef[] {
+  return data.jobs.filter((j) => j.classId === classId);
+}
+
+export function jobOf(idx: DataIndex, rec: MercRecord): JobDef | null {
+  return rec.jobId ? idx.job(rec.jobId) : null;
+}
+
+export type PromoteResult = { ok: true; record: MercRecord } | { ok: false; reason: string };
+
+/**
+ * 전직한다 (원본은 바꾸지 않는다).
+ * 1차 전직(promotionStage 0)은 jobId가 필요하고 같은 클래스의 직업이어야 한다.
+ * 성장 2단계(promotionStage 1)는 고르는 것이 없고 이미 정한 직업의 능력을 얻는다.
+ */
+export function promote(idx: DataIndex, rec: MercRecord, jobId?: string): PromoteResult {
+  const rules = idx.data.progression;
+  const stage = pendingPromotion(rules, rec);
+  if (stage === null) return { ok: false, reason: '아직 전직할 수 없습니다' };
+  if (stage === 0) {
+    if (rec.jobId) return { ok: false, reason: '이미 전직했습니다 (되돌릴 수 없습니다)' };
+    if (!jobId) return { ok: false, reason: '전직할 직업을 골라야 합니다' };
+    const job = idx.job(jobId);
+    const def = idx.merc(rec.defId);
+    if (job.classId !== def.classId) return { ok: false, reason: '다른 계열의 직업으로는 전직할 수 없습니다' };
+    return { ok: true, record: { ...rec, promotionStage: 1, jobId } };
+  }
+  if (!rec.jobId) return { ok: false, reason: '먼저 1차 전직을 해야 합니다' };
+  if (jobId && jobId !== rec.jobId) return { ok: false, reason: '성장 2단계는 직업을 바꿀 수 없습니다' };
+  return { ok: true, record: { ...rec, promotionStage: 2 } };
+}
+
+/** 이 용병이 지금 가진 전직 능력: 패시브들과 액티브 스킬들 */
+export function abilitiesOf(idx: DataIndex, rec: MercRecord): { passives: PassiveDef[]; actives: SkillDef[] } {
+  const job = jobOf(idx, rec);
+  if (!job) return { passives: [], actives: [] };
+  const passives: PassiveDef[] = [];
+  const actives: SkillDef[] = [];
+  if (rec.promotionStage >= 1) passives.push(idx.passive(job.promotionPassive));
+  if (rec.promotionStage >= 2) {
+    passives.push(idx.passive(job.stage2Passive));
+    actives.push(idx.skill(job.stage2Active));
+  }
+  return { passives, actives };
+}
+
+/** 직업 데이터가 서로 맞는지 검사한다. 문제 목록(빈 배열이면 통과). */
+export function validateJobs(data: GameData): string[] {
+  const errors: string[] = [];
+  const passives = new Map(data.passives.map((p) => [p.id, p]));
+  const skills = new Map(data.skills.map((s) => [s.id, s]));
+  const classIds = new Set(data.classes.map((c) => c.id));
+  if (new Set(data.jobs.map((j) => j.id)).size !== data.jobs.length) errors.push('직업 id가 겹칩니다');
+  if (passives.size !== data.passives.length) errors.push('패시브 id가 겹칩니다');
+  for (const p of data.passives) {
+    for (const e of p.effects) if (!EFFECT_TYPES.has(e.type)) errors.push(`패시브 ${p.id}: 모르는 효과 ${e.type}`);
+  }
+  for (const s of data.skills) {
+    for (const e of s.effects ?? []) if (!EFFECT_TYPES.has(e.type)) errors.push(`스킬 ${s.id}: 모르는 효과 ${e.type}`);
+  }
+  for (const j of data.jobs) {
+    if (!classIds.has(j.classId)) errors.push(`직업 ${j.id}: 클래스 ${j.classId} 없음`);
+    const p1 = passives.get(j.promotionPassive);
+    const p2 = passives.get(j.stage2Passive);
+    const act = skills.get(j.stage2Active);
+    if (!p1 || p1.stage !== 1) errors.push(`직업 ${j.id}: 전직 패시브 ${j.promotionPassive}가 없거나 1단계가 아님`);
+    if (!p2 || p2.stage !== 2) errors.push(`직업 ${j.id}: 특수 패시브 ${j.stage2Passive}가 없거나 2단계가 아님`);
+    if (!act || act.stage !== 2) errors.push(`직업 ${j.id}: 액티브 ${j.stage2Active}가 없거나 2단계가 아님`);
+    if (!j.name || !j.description) errors.push(`직업 ${j.id}: 이름/설명이 비어 있음`);
+  }
+  for (const c of data.classes) {
+    const n = data.jobs.filter((j) => j.classId === c.id).length;
+    if (n < 2 || n > 3) errors.push(`클래스 ${c.id}: 직업이 ${n}개 (2~3개여야 함)`);
+  }
+  // 직업마다 능력이 겹치지 않아야 한다 (같은 패시브·스킬을 두 직업이 쓰면 안 됨)
+  const used = new Set<string>();
+  for (const j of data.jobs) {
+    for (const id of [j.promotionPassive, j.stage2Passive, j.stage2Active]) {
+      if (used.has(id)) errors.push(`능력 ${id}를 두 직업이 함께 씀`);
+      used.add(id);
+    }
+  }
+  return errors;
+}

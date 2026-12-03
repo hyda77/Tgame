@@ -14,6 +14,8 @@ import stages from './stages.json';
 import presets from './presets.json';
 import assets from './assets.json';
 import progression from './progression.json';
+import passives from './passives.json';
+import jobs from './jobs.json';
 
 export const gameData = {
   rules,
@@ -29,4 +31,6 @@ export const gameData = {
   presets,
   assets: assets.entries,
   progression,
+  passives: passives.items,
+  jobs: jobs.items,
 } as unknown as GameData;
