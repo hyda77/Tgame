@@ -181,8 +181,8 @@ export class EngagementView {
       this.say(e.line);
       c.hp = e.targetHp;
       this.drawHp(c);
-      this.flash(c, 0xffa060);
-      this.popup(c.baseX, c.baseY - UNIT_H / 2 - 8, `-${e.amount}`, '#ffb070', 15);
+      this.flash(c, e.heal ? 0x9af0b0 : 0xffa060);
+      this.popup(c.baseX, c.baseY - UNIT_H / 2 - 8, `${e.heal ? '+' : '-'}${e.amount}`, e.heal ? '#8fd37f' : '#ffb070', 15);
       await this.wait(220);
       return;
     }

@@ -123,6 +123,139 @@
           ]
         }
       ]
+    },
+    {
+      "id": "stage2",
+      "name": "오크 야영지",
+      "width": 8,
+      "height": 9,
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
+      "tiles": [
+        "..f..f..",
+        ".#....#.",
+        "...ff...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "...##...",
+        "........"
+      ],
+      "playerStarts": [
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 1,
+          "y": 7
+        },
+        {
+          "x": 6,
+          "y": 7
+        }
+      ],
+      "enemySquads": [
+        {
+          "id": "e1",
+          "name": "오크 본대",
+          "pos": {
+            "x": 3,
+            "y": 1
+          },
+          "members": [
+            {
+              "merc": "orc_chief",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "orc",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "orc",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "goblin_archer",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "name": "고블린 무리",
+          "pos": {
+            "x": 1,
+            "y": 0
+          },
+          "members": [
+            {
+              "merc": "goblin",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "goblin",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "goblin",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "goblin_archer",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "merc": "goblin_archer",
+              "row": 1,
+              "col": 2
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "name": "어둠 잔당",
+          "pos": {
+            "x": 6,
+            "y": 0
+          },
+          "members": [
+            {
+              "merc": "skeleton",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "skeleton",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "ghoul",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "imp",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        }
+      ]
     }
   ]
 }

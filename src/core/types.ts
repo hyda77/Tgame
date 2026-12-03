@@ -168,6 +168,53 @@ export interface MercenaryDef {
   potential?: Partial<StatGrowth>;
 }
 
+// ───────── 마물 (13-enemies.md) ─────────
+
+/** 체형. small/large의 칸 규칙은 아직 없고(데이터만), flying은 근접 명중 감소가 구현되어 있다. */
+export type BodyType = 'medium' | 'small' | 'large' | 'flying';
+
+/** 마물의 본능(행동 패턴). 발동 조건은 체력 비율(hpBelow: 이 비율 이하일 때, 없으면 항상)만 쓴다. */
+export type Instinct =
+  /** 돌진·강타: 1라운드 피해 배율 */
+  | { type: 'charge'; mult: number }
+  /** 울부짖기·위협: 살아 있는 동안 아군 강화(allies) 또는 적 약화(enemies) */
+  | { type: 'howl'; who: 'allies' | 'enemies'; stat: 'atk' | 'def' | 'mdef' | 'spd'; mult: number; hpBelow?: number }
+  /** 재생: 매 라운드 시작에 최대 체력의 ratio만큼 회복 */
+  | { type: 'regen'; ratio: number; hpBelow?: number }
+  /** 흡혈: 준 피해의 ratio만큼 회복 */
+  | { type: 'lifesteal'; ratio: number };
+
+export interface MonsterDef extends Omit<MercenaryDef, 'classId' | 'tactics'> {
+  /** 종족 id. 같은 종족끼리만 군집 효과가 난다 (예: goblin) */
+  species: string;
+  /** 팩션 id (예: orc_goblin) */
+  faction: string;
+  body: BodyType;
+  /** 기본 공격 */
+  attack: { name: string; reach: Reach; damageType: DamageType; power: number; hits?: number };
+  /** 레벨당 능력치 성장 (없으면 기본 성장) */
+  growth?: StatGrowth;
+  /** 그림 ID (없으면 unit_monster) */
+  art?: string;
+  /** 군집: 같은 종족 아군 1마리당 공격·방어 +perAlly, 최대 max */
+  swarm?: { perAlly: number; max: number };
+  /** 우두머리면 true. 부대의 우두머리가 모두 쓰러지면 나머지 마물이 약해진다 */
+  leader?: boolean;
+  instincts?: Instinct[];
+  /** 한 줄 설명 (적 정보 표시용) */
+  description: string;
+}
+
+/** 전투 중 용병이 가진 마물 정보 */
+export interface MonsterInfo {
+  species: string;
+  faction: string;
+  body: BodyType;
+  swarm?: { perAlly: number; max: number };
+  leader?: boolean;
+  instincts: Instinct[];
+}
+
 export interface TerrainDef {
   id: string;
   name: string;
@@ -372,6 +419,7 @@ export interface GameData {
   tactics: TacticDef[];
   mercenaries: MercenaryDef[];
   enemies: MercenaryDef[];
+  monsters: MonsterDef[];
   terrain: TerrainDef[];
   orders: OrderDef[];
   stages: StageDef[];
@@ -399,6 +447,8 @@ export interface MercState {
   passives: string[];
   /** 전직 액티브 스킬 id들 */
   actives: string[];
+  /** 마물이면 마물 정보 (체형, 군집, 본능). 사람이면 없다 */
+  monster?: MonsterInfo;
   /** 직업의 기본 공격 방식 규칙 (파이크맨) */
   attackRule?: { type: 'column_pierce'; mult: number };
   /** 공격 능력이 없다 (방패사제) */
@@ -511,6 +561,8 @@ export type EngagementEvent =
       target: string;
       targetHp: number;
       amount: number;
+      /** true면 회복 (재생·흡혈). 아니면 피해 */
+      heal?: boolean;
     }
   | { type: 'end'; line: string; reason: 'wiped' | 'rounds'; winnerSquad: string | null };
 
