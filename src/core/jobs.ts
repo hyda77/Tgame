@@ -29,11 +29,13 @@ export const IMPLEMENTED_EFFECTS = new Set([
   'crit_bonus', 'ignore_eva', 'column_splash', 'recoil', 'slow_target', 'push_back_order', 'ally_stat', 'damage_taken_mult',
   // 어그로 묶음
   'redirect', 'taunt',
+  // 생존·반응·누적·방해·치유 묶음
+  'survive_lethal', 'first_hit_reduction', 'reflect', 'counter_on_dodge', 'stack_on_attack', 'disable_tactic', 'heal_mult', 'heal_spread',
 ]);
 
 /** 이 패시브의 효과가 모두 전투에 구현되어 있는가 */
 export function passiveReady(p: PassiveDef): boolean {
-  return p.effects.every((e) => IMPLEMENTED_EFFECTS.has(e.type) && !(e.type === 'enemy_stat' && e.who === 'first_target'));
+  return p.effects.every((e) => IMPLEMENTED_EFFECTS.has(e.type));
 }
 
 /** 이 액티브 스킬의 효과가 모두 전투에 구현되어 있는가 */

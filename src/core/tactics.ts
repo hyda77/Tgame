@@ -136,6 +136,7 @@ function tryUse(
     return { skillId, targetUid: actor.uid, tacticId: null };
   }
   if (ALLY_RULES.includes(rule)) return null;
+  if (actor.noAttack) return null; // 공격 능력이 없는 직업(방패사제)
   const t = pickEnemy(rule, legalEnemyTargets(skill, enemy), targetClass);
   return t ? { skillId, targetUid: t.uid, tacticId: null } : null;
 }
@@ -151,9 +152,12 @@ export function chooseAction(
   own: SquadState,
   enemy: SquadState,
   round: number,
+  /** 방해 공작 등으로 비활성화된 전술 칸 번호들 */
+  disabledSlots?: ReadonlySet<number>,
 ): ActionChoice | null {
   const cls = idx.cls(actor.classId);
-  for (const tid of actor.tactics) {
+  for (const [slot, tid] of actor.tactics.entries()) {
+    if (disabledSlots?.has(slot)) continue;
     const t: TacticDef = idx.tactic(tid);
     if (!conditionMet(t.when, actor, own, enemy, round)) continue;
     // '@active': 이 용병의 전직 액티브 스킬. 없으면 이 전술은 건너뛴다.
@@ -163,6 +167,7 @@ export function chooseAction(
     const choice = tryUse(idx, actor, own, enemy, skillId, t.target, t.targetClass, fromActive);
     if (choice) return { ...choice, tacticId: tid };
   }
+  if (actor.noAttack) return null;
   for (const rule of idx.data.rules.fallbackTargets) {
     const choice = tryUse(idx, actor, own, enemy, cls.basicSkill, rule);
     if (choice) return choice;

@@ -397,6 +397,10 @@ export interface MercState {
   passives: string[];
   /** 전직 액티브 스킬 id들 */
   actives: string[];
+  /** 직업의 기본 공격 방식 규칙 (파이크맨) */
+  attackRule?: { type: 'column_pierce'; mult: number };
+  /** 공격 능력이 없다 (방패사제) */
+  noAttack?: boolean;
   maxHp: number;
   hp: number;
   atk: number;

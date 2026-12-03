@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveEngagement } from '../src/core/combat';
 import { chooseAction } from '../src/core/tactics';
+import { EngagementMods } from '../src/core/passives';
 import { ctx, idx, squad } from './helpers';
 
 const mk = (side: 'player' | 'enemy', id: string, members: { merc: string; row: number; col: number }[], actives: Record<number, string[]> = {}, tactics: Record<number, string[]> = {}) => {
@@ -174,5 +175,148 @@ describe('어그로: 대신 맞기와 도발', () => {
     d.members[0].tactics = d.members[1].tactics = ['t_weakest'];
     const r = resolveEngagement(ctx(4), a, d);
     expect([...targetsByRound(r, enemyUids).get(1)!]).toEqual([a.members[0].uid]);
+  });
+});
+
+describe('생존·반응·누적·방해·치유', () => {
+  const dummyFoe = (n = 1) => {
+    const d = mk('enemy', 'd', Array.from({ length: n }, (_, i) => ({ merc: 'e_thug', row: 0, col: i })));
+    for (const m of d.members) { m.hp = m.maxHp = 99999; m.eva = 0; m.crit = 0; }
+    return d;
+  };
+  const hero = (passives: string[], hp = 9999) => {
+    const a = mk('player', 'a', [{ merc: 'borg', row: 0, col: 1 }]);
+    a.members[0].passives = passives;
+    a.members[0].hp = a.members[0].maxHp = hp;
+    a.members[0].eva = 0;
+    return a;
+  };
+
+  it('철옹성: 쓰러지는 타격을 한 번 버티고 체력 1이 남는다', () => {
+    const a = hero(['stalwart'], 5);
+    const d = dummyFoe();
+    d.members[0].spd = 99;
+    const r = resolveEngagement(ctx(1), a, d);
+    expect(r.log.some((l) => l.includes('버팀!'))).toBe(true);
+    const first = r.events.find((e) => e.type === 'attack' && e.target === a.members[0].uid);
+    expect(first && first.type === 'attack' && first.targetHp).toBe(1);
+    expect(a.members[0].status).toBe('wounded'); // 두 번째 타격에는 쓰러진다
+  });
+
+  it('방패 막기: 첫 피격만 피해가 절반', () => {
+    const run = (p: string[]) => {
+      const a = hero(p);
+      const d = dummyFoe();
+      d.members[0].spd = 99;
+      const r = resolveEngagement(ctx(1), a, d);
+      return r.events.filter((e) => e.type === 'attack' && e.target === a.members[0].uid).map((e) => (e.type === 'attack' ? e.damage : 0));
+    };
+    const base = run([]);
+    const blocked = run(['shield_block']);
+    expect(blocked[0]).toBeLessThan(base[0]);
+    expect(blocked[1]).toBe(base[1]);
+  });
+
+  it('속임수(반사 100%): 맞으면 공격자도 같은 피해를 입는다 (쓰러지지는 않음)', () => {
+    const a = hero(['trickery']);
+    a.members[0].passives = ['trickery'];
+    const d = dummyFoe();
+    // 확률 20%를 100%로 만든 효과를 직접 넣는다
+    idx.passive('trickery').effects[0].chance = 100;
+    try {
+      const r = resolveEngagement(ctx(1), a, d);
+      expect(r.events.some((e) => e.type === 'note' && e.target === d.members[0].uid)).toBe(true);
+    } finally {
+      idx.passive('trickery').effects[0].chance = 20;
+    }
+  });
+
+  it('분쇄: 공격할 때마다 대상 방어가 줄고, 흐름 타기: 공격할 때마다 속도 +1', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    a.members[0].passives = ['shatter', 'momentum'];
+    const d = dummyFoe();
+    const m = new EngagementMods(idx, a, d);
+    const before = m.stat(d.members[0], 'def', 1);
+    m.onAttackHit(a.members[0], d.members[0]);
+    m.onAttackHit(a.members[0], d.members[0]);
+    expect(m.stat(d.members[0], 'def', 1)).toBeCloseTo(before * 0.95 * 0.95, 5);
+    expect(m.stat(a.members[0], 'spd', 1)).toBe(a.members[0].spd + 2);
+  });
+
+  it('견제: 첫 공격 대상의 속도가 2 줄고 한 번만 걸린다', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    a.members[0].passives = ['restraint'];
+    const d = dummyFoe(2);
+    const r = resolveEngagement(ctx(1), a, d);
+    expect(r.events.length).toBeGreaterThan(0);
+    const m = new EngagementMods(idx, a, d);
+    expect(m.firstTargetDebuffs(a.members[0]).length).toBe(1);
+    expect(m.firstTargetDebuffs(a.members[0]).length).toBe(0);
+  });
+
+  it('방해 공작: 공격력이 가장 높은 적의 첫 전술 칸이 막힌다', () => {
+    const a = mk('player', 'a', [{ merc: 'fin', row: 0, col: 1 }]);
+    a.members[0].passives = ['sabotage'];
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_brute', row: 0, col: 1 }]);
+    const m = new EngagementMods(idx, a, d);
+    const strongest = d.members.reduce((b, x) => (x.atk > b.atk ? x : b));
+    expect(m.disabledSlots(strongest)?.has(0)).toBe(true);
+  });
+
+  it('받아치기 자세: 회피하면 즉시 반격한다', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['riposte'] }, { 0: ['t_active'] });
+    a.members[0].eva = 100;
+    a.members[0].spd = 99;
+    // 회피에는 상한이 있어 확률이 걸리므로 여러 시드 중 반격이 나오는 경우가 있어야 한다
+    let counters = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const aa = structuredClone(a);
+      const d = dummyFoe();
+      const r = resolveEngagement(ctx(seed), aa, d);
+      if (r.log.some((l) => l.includes('[반격]'))) counters++;
+    }
+    expect(counters).toBeGreaterThan(0);
+  });
+
+  it('치유 강화는 치유량 +25%, 광역 치유는 다른 아군에게 70%가 퍼진다', () => {
+    const mkHealer = (p: string[]) => {
+      const a = mk('player', 'a', [{ merc: 'sera', row: 1, col: 1 }, { merc: 'borg', row: 0, col: 0 }, { merc: 'tam', row: 0, col: 2 }], {}, { 0: ['t_heal_50'] });
+      a.members[0].passives = p;
+      a.members[1].hp = 10;
+      a.members[2].hp = 10;
+      const d = dummyFoe();
+      d.members[0].tactics = ['t_weakest'];
+      d.members[0].atk = 1;
+      return { a, d };
+    };
+    const heals = (p: string[]) => {
+      const { a, d } = mkHealer(p);
+      return resolveEngagement(ctx(1), a, d).events.filter((e) => e.type === 'heal');
+    };
+    const base = heals([]);
+    const boosted = heals(['healing_boost']);
+    expect(boosted[0].type === 'heal' && base[0].type === 'heal' && boosted[0].amount).toBeGreaterThan(base[0].type === 'heal' ? base[0].amount : 0);
+    const spread = heals(['area_heal']);
+    expect(spread.length).toBeGreaterThan(base.length);
+  });
+});
+
+describe('직업 규칙', () => {
+  it('파이크맨: 기본 공격이 같은 열의 앞·뒤 적을 함께 공격한다', () => {
+    const a = mk('player', 'a', [{ merc: 'hale', row: 0, col: 1 }]);
+    a.members[0].attackRule = { type: 'column_pierce', mult: 0.85 };
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_shaman', row: 1, col: 1 }]);
+    for (const m of d.members) { m.hp = m.maxHp = 99999; m.eva = 0; }
+    const r = resolveEngagement(ctx(1), a, d);
+    const first = r.events.filter((e) => e.type === 'attack' && e.actor === a.members[0].uid).slice(0, 2);
+    expect(first.map((e) => (e.type === 'attack' ? e.target : '')).sort()).toEqual(d.members.map((m) => m.uid).sort());
+  });
+
+  it('방패사제: 공격을 하지 않는다 (치유만)', () => {
+    const a = mk('player', 'a', [{ merc: 'sera', row: 1, col: 1 }]);
+    a.members[0].noAttack = true;
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const r = resolveEngagement(ctx(1), a, d);
+    expect(r.events.some((e) => e.type === 'attack' && e.actor === a.members[0].uid)).toBe(false);
   });
 });

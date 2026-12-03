@@ -3,7 +3,7 @@
 import type { DataIndex } from './dataIndex';
 import type { Rng } from './rng';
 import { EngagementMods, type StatKey } from './passives';
-import { chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
+import { canUseFromPosition, chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
   EngagementEvent,
   EffectDef,
@@ -60,6 +60,10 @@ export function resolveEngagement(
   log.push(`${attacker.name} → ${defender.name} 교전 시작`);
   let reason: 'wiped' | 'rounds' = 'rounds';
 
+  /** 받아치기 자세를 켠 용병 uid → 켠 라운드 */
+  const counters = new Map<string, number>();
+  const counterPower = new Map<string, number>();
+
   /** 효과 목록에서 type이 같은 첫 효과 */
   const effOf = (skill: { effects?: EffectDef[] }, type: string): EffectDef | undefined =>
     skill.effects?.find((e) => e.type === type);
@@ -73,7 +77,7 @@ export function resolveEngagement(
     round: number,
     firstAttackThisRound: boolean,
     extra: boolean,
-    opts: { power: number; tag?: string },
+    opts: { power: number; tag?: string; counter?: boolean },
   ): { dealt: number; down: boolean } => {
     const evaded = effOf(skill, 'ignore_eva')
       ? false
@@ -81,6 +85,7 @@ export function resolveEngagement(
     let crit = false;
     let dealt = 0;
     let down = false;
+    let survived = false;
     if (!evaded) {
       const critBonus = num(effOf(skill, 'crit_bonus')?.add, 0);
       crit = rng.next() * 100 < Math.min(mods.stat(actor, 'crit', round) + critBonus, rules.engagement.critCap);
@@ -97,7 +102,12 @@ export function resolveEngagement(
       const raw =
         mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
         (crit ? rules.engagement.critMultiplier : 1);
-      const damage = Math.max(1, Math.round(raw));
+      let damage = Math.max(1, Math.round(raw * mods.takeFirstHit(target)));
+      // 쓰러지는 타격을 버틴다 (철옹성): 체력 1이 남는다
+      if (damage >= target.hp && mods.trySurvive(target)) {
+        damage = target.hp - 1;
+        survived = true;
+      }
       dealt = Math.min(damage, target.hp);
       target.hp -= dealt;
       down = target.hp <= 0;
@@ -106,7 +116,7 @@ export function resolveEngagement(
       statsOf(ctx, target.uid).taken += dealt;
       if (down) statsOf(ctx, target.uid).downs += 1;
     }
-    const result = evaded ? ' 회피!' : `${crit ? ' 치명타!' : ''} -${dealt}${down ? ' 중상!' : ''}`;
+    const result = evaded ? ' 회피!' : `${crit ? ' 치명타!' : ''} -${dealt}${survived ? ' 버팀!' : ''}${down ? ' 중상!' : ''}`;
     emit({
       type: 'attack',
       line: `${actor.name}: ${skill.name}${opts.tag ?? ''} → ${target.name}${result}`,
@@ -121,6 +131,29 @@ export function resolveEngagement(
       targetHp: target.hp,
       down,
     });
+    if (!evaded) {
+      mods.onAttackHit(actor, target);
+      // 피해 반사 (속임수): 확률로 받은 피해를 공격자에게 되돌린다. 공격자가 쓰러지지는 않는다.
+      const refl = dealt > 0 ? mods.reflectOf(target) : null;
+      if (refl && refl.chance > 0 && alive(actor) && rng.next() * 100 < refl.chance) {
+        const amount = Math.min(Math.max(1, Math.round(dealt * refl.ratio)), actor.hp - 1);
+        if (amount > 0) {
+          actor.hp -= amount;
+          statsOf(ctx, actor.uid).taken += amount;
+          emit({ type: 'note', line: `${target.name}: 반사 → ${actor.name} -${amount}`, round, target: actor.uid, targetHp: actor.hp, amount });
+        }
+      }
+    } else if (!opts.counter && alive(target) && counters.get(target.uid) === round) {
+      // 받아치기 자세: 회피하면 즉시 반격
+      const basic = idx.skill(idx.cls(target.classId).basicSkill);
+      if (basic.kind === 'damage' && canUseFromPosition(basic, target, squadOf(target)) && legalEnemyTargets(basic, squadOf(actor)).includes(actor)) {
+        strike(target, actor, basic, round, false, false, { power: basic.power * counterPower.get(target.uid)!, tag: '[반격]', counter: true });
+      }
+    }
+    // 첫 공격 대상에게 거는 디버프 (견제): 공격자의 첫 공격에서 한 번만
+    if (!opts.counter) {
+      for (const e of mods.firstTargetDebuffs(actor)) mods.addTempStat(target.uid, e.stat as StatKey, num(e.add, 0), round, 99);
+    }
     return { dealt, down };
   };
 
@@ -163,7 +196,10 @@ export function resolveEngagement(
     }
     for (const e of skill.effects ?? []) {
       for (const t of targets) {
-        if (e.type === 'damage_taken_mult') mods.addTakenMult(t.uid, num(e.mult, 1), round, round + num(e.rounds, 1) - 1);
+        if (e.type === 'counter_on_dodge') {
+          counters.set(t.uid, round);
+          counterPower.set(t.uid, num(e.power, 1));
+        } else if (e.type === 'damage_taken_mult') mods.addTakenMult(t.uid, num(e.mult, 1), round, round + num(e.rounds, 1) - 1);
         else if (e.type === 'ally_stat') mods.addTempStat(t.uid, e.stat as StatKey, num(e.add, 0), round, round + num(e.rounds, 1) - 1);
         else if (e.type === 'push_back_order') {
           // 이번 라운드 행동 순서를 맨 뒤로
@@ -213,7 +249,7 @@ export function resolveEngagement(
   const act = (actor: MercState, round: number, firstAttackThisRound: boolean, extra: boolean): 'attack' | 'heal' | null => {
     const mine = squadOf(actor);
     const foe = enemyOf(mine);
-    const choice = chooseAction(idx, actor, mine, foe, round);
+    const choice = chooseAction(idx, actor, mine, foe, round, mods.disabledSlots(actor));
     if (!choice) return null;
     const skill = idx.skill(choice.skillId);
     let target = find(choice.targetUid);
@@ -233,19 +269,26 @@ export function resolveEngagement(
     }
 
     if (skill.kind === 'heal') {
-      const amount = Math.max(0, Math.min(Math.round(mods.stat(actor, 'atk', round) * skill.power), target.maxHp - target.hp));
-      target.hp += amount;
-      statsOf(ctx, actor.uid).healed += amount;
-      emit({
-        type: 'heal',
-        line: `${actor.name}: ${skill.name} → ${target.name} +${amount}`,
-        round,
-        actor: actor.uid,
-        target: target.uid,
-        skill: skill.id,
-        amount,
-        targetHp: target.hp,
-      });
+      const full = mods.stat(actor, 'atk', round) * skill.power * mods.healMult(actor);
+      const heal = (who: MercState, base: number, label: string): void => {
+        const amount = Math.max(0, Math.min(Math.round(base), who.maxHp - who.hp));
+        who.hp += amount;
+        statsOf(ctx, actor.uid).healed += amount;
+        emit({
+          type: 'heal',
+          line: `${actor.name}: ${skill.name}${label} → ${who.name} +${amount}`,
+          round,
+          actor: actor.uid,
+          target: who.uid,
+          skill: skill.id,
+          amount,
+          targetHp: who.hp,
+        });
+      };
+      heal(target, full, '');
+      // 광역 치유: 대상 외 아군 전체에게 일부 비율로 퍼진다 (TODO(기획 미정): 해석 확인 필요)
+      const spread = mods.healSpread(actor);
+      if (spread > 0) for (const m of mine.members) if (alive(m) && m !== target) heal(m, full * spread, '(광역)');
       return 'heal';
     }
 
@@ -257,15 +300,25 @@ export function resolveEngagement(
     const targets = damageTargets(actor, skill, target);
     const hits = skill.hits ?? 1;
     const splash = effOf(skill, 'column_splash');
+    // 직업 규칙: 같은 열의 앞·뒤 적을 동시에 공격하되 위력이 낮다 (파이크맨)
+    const colPierce =
+      actor.attackRule?.type === 'column_pierce' && skill.id === idx.cls(actor.classId).basicSkill && (skill.targeting ?? 'single') === 'single'
+        ? actor.attackRule.mult
+        : null;
+    const power = colPierce ?? 1;
     let totalDealt = 0;
     for (const t of targets) {
       for (let h = 0; h < hits; h++) {
         if (!alive(t) || !alive(actor)) break;
         const r = strike(actor, t, skill, round, firstAttackThisRound && h === 0, extra, {
-          power: skill.power,
+          power: skill.power * power,
           tag: hits > 1 ? `${tag}(${h + 1}/${hits})` : tag,
         });
         totalDealt += r.dealt;
+        if (colPierce !== null) {
+          const other = squadOf(t).members.find((m) => alive(m) && m.col === t.col && m.row !== t.row);
+          if (other && alive(actor)) strike(actor, other, skill, round, false, extra, { power: skill.power * power, tag: `${tag}(관통)` });
+        }
         // 같은 열 뒷줄에 번지는 피해 (볼트 폭발)
         if (splash && t.row === 0) {
           const behind = squadOf(t).members.find((m) => alive(m) && m.row === 1 && m.col === t.col);

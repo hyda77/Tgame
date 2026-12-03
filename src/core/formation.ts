@@ -80,6 +80,7 @@ export function buildSquad(
       for (const e of p.effects)
         if (e.type === 'stat' && e.stat === 'maxHp' && e.who === 'self' && typeof e.mult === 'number') hpMult *= e.mult;
     const maxHp = Math.round(st.maxHp * hpMult);
+    const job = abilityRec?.jobId ? idx.job(abilityRec.jobId) : null;
     return {
       uid: `${id}:${def.id}:${i}`,
       defId: def.id,
@@ -93,6 +94,8 @@ export function buildSquad(
       jobId: abilityRec?.jobId ?? null,
       passives: ab.passives.map((p) => p.id),
       actives: ab.actives.map((a) => a.id),
+      ...(job?.attackRule ? { attackRule: job.attackRule } : {}),
+      ...(job?.noAttack ? { noAttack: true } : {}),
       maxHp,
       hp: maxHp,
       atk: st.atk,
