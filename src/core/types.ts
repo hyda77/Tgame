@@ -236,8 +236,18 @@ export interface Rules {
   maxTurns: number;
 }
 
+/** 패시브의 발동 조건 (능력치 효과의 when) */
+export type PassiveCondition =
+  | { type: 'hp_below'; ratio: number } // 체력 비율이 ratio 이하
+  | { type: 'round'; round: number } // 그 라운드에만
+  | { type: 'enemy_front_present' }; // 상대 부대 전열에 살아 있는 용병이 있을 때
+
 export interface FormationMember {
   merc: string;
+  /** 적 용병에게 전직 직업을 줄 때 (아군은 성장 기록에서 온다) */
+  job?: string;
+  /** 적 용병의 전직 단계: 1 = 전직, 2 = 성장 2단계 (기본 1) */
+  jobStage?: 1 | 2;
   row: number; // 0 = 앞줄, 1 = 뒷줄
   col: number; // 0..2
   tactics?: string[];
@@ -381,6 +391,12 @@ export interface MercState {
   grade: string;
   isHero: boolean;
   level: number;
+  /** 전직한 직업 (없으면 null) */
+  jobId: string | null;
+  /** 가진 패시브 id들 (전직·성장 2단계로 얻음) */
+  passives: string[];
+  /** 전직 액티브 스킬 id들 */
+  actives: string[];
   maxHp: number;
   hp: number;
   atk: number;

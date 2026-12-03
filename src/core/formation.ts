@@ -1,5 +1,6 @@
 // 부대 편성: 코스트 계산, 편성 검사, 전투용 부대 만들기
 import type { DataIndex } from './dataIndex';
+import { abilitiesOf } from './jobs';
 import { statsAtLevel } from './progression';
 import type { MercRecord, MercState, Pos, Side, SquadSetup, SquadState } from './types';
 
@@ -69,6 +70,16 @@ export function buildSquad(
     // 레벨: 저장된 성장 기록 > 부대 지정 레벨(적) > 용병 데이터의 시작 레벨 > 1
     const level = opts.records?.[def.id]?.level ?? opts.level ?? def.level ?? 1;
     const st = statsAtLevel(idx, def, level);
+    // 전직 능력: 아군은 성장 기록에서, 적은 편성에 적힌 직업에서
+    const rec = opts.records?.[def.id];
+    const abilityRec: MercRecord | null = rec ?? (fm.job ? { defId: def.id, level, xp: 0, promotionStage: fm.jobStage ?? 1, jobId: fm.job } : null);
+    const ab = abilityRec ? abilitiesOf(idx, abilityRec) : { passives: [], actives: [] };
+    // 영역 같은 '체력 +N%' 패시브는 전투 내내 고정이라 체력에 바로 반영한다
+    let hpMult = 1;
+    for (const p of ab.passives)
+      for (const e of p.effects)
+        if (e.type === 'stat' && e.stat === 'maxHp' && e.who === 'self' && typeof e.mult === 'number') hpMult *= e.mult;
+    const maxHp = Math.round(st.maxHp * hpMult);
     return {
       uid: `${id}:${def.id}:${i}`,
       defId: def.id,
@@ -79,8 +90,11 @@ export function buildSquad(
       grade: def.grade,
       isHero: def.isHero === true,
       level,
-      maxHp: st.maxHp,
-      hp: st.maxHp,
+      jobId: abilityRec?.jobId ?? null,
+      passives: ab.passives.map((p) => p.id),
+      actives: ab.actives.map((a) => a.id),
+      maxHp,
+      hp: maxHp,
       atk: st.atk,
       def: st.def,
       mdef: st.mdef,

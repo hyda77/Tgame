@@ -2,6 +2,7 @@
 // 행동 순서: (패시브는 이후 단계) → 진영 무관 속도 높은 순, 속도가 같으면 공격 측 먼저.
 import type { DataIndex } from './dataIndex';
 import type { Rng } from './rng';
+import { EngagementMods } from './passives';
 import { chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
   EngagementEvent,
@@ -45,6 +46,8 @@ export function resolveEngagement(
   const all = [...attacker.members, ...defender.members];
   const find = (uid: string): MercState => all.find((m) => m.uid === uid)!;
 
+  // 패시브: 교전 시작 시 효과 목록을 만든다 (양쪽 진영 모두)
+  const mods = new EngagementMods(idx, attacker, defender);
   const startHp: Record<string, number> = {};
   for (const m of all) startHp[m.uid] = m.hp;
 
@@ -62,7 +65,8 @@ export function resolveEngagement(
     const order = all
       .map((m, i) => ({ m, i, atk: m.side === attacker.side ? 0 : 1 }))
       .filter((x) => alive(x.m))
-      .sort((a, b) => b.m.spd - a.m.spd || a.atk - b.atk || a.i - b.i)
+      .map((x) => ({ ...x, spd: mods.stat(x.m, 'spd', round) }))
+      .sort((a, b) => b.spd - a.spd || a.atk - b.atk || a.i - b.i)
       .map((x) => x.m);
 
     for (const actor of order) {
@@ -79,7 +83,7 @@ export function resolveEngagement(
       }
 
       if (skill.kind === 'heal') {
-        const amount = Math.max(0, Math.min(Math.round(actor.atk * skill.power), target.maxHp - target.hp));
+        const amount = Math.max(0, Math.min(Math.round(mods.stat(actor, 'atk', round) * skill.power), target.maxHp - target.hp));
         target.hp += amount;
         statsOf(ctx, actor.uid).healed += amount;
         emit({
@@ -96,21 +100,21 @@ export function resolveEngagement(
       }
 
       // 회피 → 치명타 → 피해. 확률은 치명타·회피에만 있다 (피해 무작위 폭 없음).
-      const evaded = rng.next() * 100 < Math.min(target.eva, rules.engagement.evaCap);
+      const evaded = rng.next() * 100 < Math.min(mods.stat(target, 'eva', round), rules.engagement.evaCap);
       let crit = false;
       let dealt = 0;
       let down = false;
       if (!evaded) {
-        crit = rng.next() * 100 < Math.min(actor.crit, rules.engagement.critCap);
+        crit = rng.next() * 100 < Math.min(mods.stat(actor, 'crit', round), rules.engagement.critCap);
         // TODO(기획 미정): 피해 공식은 시제품용 임시 공식
         // 공격 × 스킬배율 × K/(K+방어) × 지형 × 명령 × 치명타 (방어는 속성에 따라 물리/마법)
         const K = rules.engagement.defConstant;
-        const defense = skill.damageType === 'magic' ? target.mdef : target.def;
+        const defense = mods.stat(target, skill.damageType === 'magic' ? 'mdef' : 'def', round);
         const terrainMult = idx.terrain(ctx.terrainAt(squadOf(target).pos)).damageTakenMult;
         const orderMult = own.orderEffects.damageMult ?? 1;
         const takenMult = squadOf(target).orderEffects.damageTakenMult ?? 1;
         const raw =
-          actor.atk * skill.power * (K / (K + defense)) * terrainMult * orderMult * takenMult *
+          mods.stat(actor, 'atk', round) * skill.power * (K / (K + defense)) * terrainMult * orderMult * takenMult *
           (crit ? rules.engagement.critMultiplier : 1);
         const damage = Math.max(1, Math.round(raw));
         dealt = Math.min(damage, target.hp);

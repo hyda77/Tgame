@@ -126,11 +126,13 @@ export function validateGameData(data: GameData): string[] {
       else if (!cls.tacticPool.includes(t)) errors.push(`용병 ${m.id}: 전술 ${t}은(는) ${cls.id}의 전술 목록에 없음`);
     }
   }
-  const checkSetup = (label: string, members: { merc: string; row: number; col: number }[]) => {
+  const jobIds = new Set(data.jobs.map((j) => j.id));
+  const checkSetup = (label: string, members: { merc: string; row: number; col: number; job?: string }[]) => {
     const seen = new Set<string>();
     if (members.length > data.rules.squad.maxMembers) errors.push(`${label}: 인원 초과`);
     for (const mem of members) {
       if (!ids.merc.has(mem.merc)) errors.push(`${label}: 용병 ${mem.merc} 없음`);
+      if (mem.job && !jobIds.has(mem.job)) errors.push(`${label}: 직업 ${mem.job} 없음`);
       if (mem.row < 0 || mem.row >= data.rules.squad.rows || mem.col < 0 || mem.col >= data.rules.squad.cols)
         errors.push(`${label}: ${mem.merc} 자리 범위 밖`);
       const key = `${mem.row},${mem.col}`;
