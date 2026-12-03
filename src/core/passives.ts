@@ -24,15 +24,22 @@ const alive = (m: MercState): boolean => m.status === 'ok';
 
 export class EngagementMods {
   private mods: StatMod[] = [];
+  /** 교전 시작 때 살아 있던 용병의 패시브 효과 (uid → 효과들) */
+  private effectsOf = new Map<string, EffectDef[]>();
 
   constructor(idx: DataIndex, attacker: SquadState, defender: SquadState) {
     for (const own of [attacker, defender]) {
       const foe = own === attacker ? defender : attacker;
       for (const owner of own.members) {
         if (!alive(owner)) continue; // 교전 시작 때 쓰러져 있으면 발동하지 않는다
+        const list: EffectDef[] = [];
         for (const pid of owner.passives) {
-          for (const e of idx.passive(pid).effects) this.register(e, owner, own, foe);
+          for (const e of idx.passive(pid).effects) {
+            this.register(e, owner, own, foe);
+            list.push(e);
+          }
         }
+        this.effectsOf.set(owner.uid, list);
       }
     }
   }
@@ -96,5 +103,41 @@ export class EngagementMods {
       if (mod.add !== undefined) add += mod.add;
     }
     return m[stat] * mult + add;
+  }
+
+  // ───────── 공격 보정 (방어 무시, 조건부 피해 증가, 회피 감소, 추가 공격) ─────────
+
+  private effects(m: MercState, type: string): EffectDef[] {
+    return (this.effectsOf.get(m.uid) ?? []).filter((e) => e.type === type);
+  }
+
+  /** 공격자의 방어 무시 비율 (여러 개면 더하되 80%까지) */
+  pierce(actor: MercState): number {
+    return Math.min(0.8, this.effects(actor, 'pierce').reduce((n, e) => n + (typeof e.amount === 'number' ? e.amount : 0), 0));
+  }
+
+  /**
+   * 공격자의 조건부 피해 배율.
+   * first_attack_each_round: 매 라운드 첫 공격 / target_def_high: 방어가 높은 적 / target_back_row: 후열 대상
+   */
+  damageMult(actor: MercState, target: MercState, round: number, firstAttackThisRound: boolean): number {
+    let mult = 1;
+    for (const e of this.effects(actor, 'damage_mult')) {
+      const m = typeof e.mult === 'number' ? e.mult : 1;
+      if (e.when === 'first_attack_each_round' && firstAttackThisRound) mult *= m;
+      else if (e.when === 'target_def_high' && this.stat(target, 'def', round) >= (typeof e.threshold === 'number' ? e.threshold : 12)) mult *= m;
+      else if (e.when === 'target_back_row' && target.row === 1) mult *= m;
+    }
+    return mult;
+  }
+
+  /** 공격 대상의 회피에 더해지는 값 (정밀 조준기: -10) */
+  targetEvaAdd(actor: MercState): number {
+    return this.effects(actor, 'target_eva').reduce((n, e) => n + (typeof e.add === 'number' ? e.add : 0), 0);
+  }
+
+  /** 매 라운드 첫 공격 뒤 추가 공격이 나올 확률 (%). 여러 개면 더한다. */
+  extraAttackChance(actor: MercState): number {
+    return this.effects(actor, 'extra_attack').reduce((n, e) => n + (typeof e.chance === 'number' ? e.chance : 0), 0);
   }
 }

@@ -469,6 +469,8 @@ export type EngagementEvent =
       target: string;
       skill: string;
       damage: number;
+      /** 패시브(난무·연속 사격)로 생긴 추가 공격인가 */
+      extra?: boolean;
       /** 치명타였는가 */
       crit: boolean;
       /** 회피당했는가 (피해 0) */

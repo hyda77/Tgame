@@ -191,3 +191,91 @@ describe('성장 기록에서 패시브가 붙는다', () => {
     expect(gameData.jobs.length).toBe(19);
   });
 });
+
+describe('패시브: 공격 보정', () => {
+  const sq = (side: 'player' | 'enemy', id: string, members: { merc: string; row: number; col: number }[], p: Record<number, string[]> = {}) => mk(side, id, members, p);
+
+  it('방어 무시(관통 25%, 쇄진 15%)는 합산되고 80%까지', () => {
+    const a = sq('player', 'a', [{ merc: 'hale', row: 0, col: 1 }], { 0: ['piercing', 'crushing_blows'] });
+    const d = sq('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    expect(mods(a, d).pierce(a.members[0])).toBeCloseTo(0.4, 5);
+    a.members[0].passives = ['piercing'];
+    expect(mods(a, d).pierce(a.members[0])).toBeCloseTo(0.25, 5);
+    a.members[0].passives = [];
+    expect(mods(a, d).pierce(a.members[0])).toBe(0);
+  });
+
+  it('방어 무시가 있으면 방어가 높은 적에게 더 큰 피해를 준다', () => {
+    const run = (p: string[]) => {
+      const a = sq('player', 'a', [{ merc: 'hale', row: 0, col: 1 }], { 0: p });
+      const d = sq('enemy', 'd', [{ merc: 'e_shield', row: 0, col: 1 }]);
+      a.members[0].crit = 0;
+      d.members[0].eva = 0;
+      d.members[0].hp = d.members[0].maxHp = 9999;
+      const r = resolveEngagement(ctx(1), a, d);
+      const e = r.events.find((x) => x.type === 'attack' && x.actor.startsWith('a:'));
+      return e && e.type === 'attack' ? e.damage : 0;
+    };
+    expect(run(['piercing'])).toBeGreaterThan(run([]));
+  });
+
+  it('정조준: 매 라운드 첫 공격 위력 +25% (추가 공격에는 붙지 않는다)', () => {
+    const a = sq('player', 'a', [{ merc: 'pip', row: 1, col: 1 }], { 0: ['steady_aim'] });
+    const d = sq('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const m = mods(a, d);
+    expect(m.damageMult(a.members[0], d.members[0], 1, true)).toBeCloseTo(1.25, 5);
+    expect(m.damageMult(a.members[0], d.members[0], 1, false)).toBe(1);
+  });
+
+  it('탱커 사냥은 방어 12 이상, 그림자 일격은 후열 대상에게만', () => {
+    const a = sq('player', 'a', [{ merc: 'hale', row: 0, col: 1 }, { merc: 'kei', row: 1, col: 1 }], { 0: ['tank_hunter'], 1: ['shadow_strike'] });
+    const d = sq('enemy', 'd', [{ merc: 'e_shield', row: 0, col: 1 }, { merc: 'e_hunter', row: 1, col: 1 }]);
+    const m = mods(a, d);
+    const [shield, hunter] = d.members;
+    expect(shield.def).toBeGreaterThanOrEqual(12);
+    expect(hunter.def).toBeLessThan(12);
+    expect(m.damageMult(a.members[0], shield, 1, true)).toBeCloseTo(1.2, 5);
+    expect(m.damageMult(a.members[0], hunter, 1, true)).toBe(1);
+    expect(m.damageMult(a.members[1], hunter, 1, true)).toBeCloseTo(1.2, 5); // 후열
+    expect(m.damageMult(a.members[1], shield, 1, true)).toBe(1); // 전열
+  });
+
+  it('정밀 조준기: 공격 대상의 회피 -10%', () => {
+    const a = sq('player', 'a', [{ merc: 'pip', row: 1, col: 1 }], { 0: ['precision_scope'] });
+    const d = sq('enemy', 'd', [{ merc: 'e_cutpurse', row: 0, col: 1 }]);
+    expect(mods(a, d).targetEvaAdd(a.members[0])).toBe(-10);
+    expect(mods(a, d).stat(a.members[0], 'crit', 1)).toBe(a.members[0].crit + 10);
+  });
+
+  it('추가 공격(난무·연속 사격): 확률 100%면 매 라운드 한 번씩 더 공격한다', async () => {
+    const { indexData } = await import('../src/core/dataIndex');
+    const { buildSquad } = await import('../src/core/formation');
+    const { Rng } = await import('../src/core/rng');
+    const d2 = structuredClone(gameData);
+    d2.passives.find((p) => p.id === 'flurry')!.effects[0].chance = 100;
+    const idx2 = indexData(d2);
+    const run = (withPassive: boolean) => {
+      const a = buildSquad(idx2, 'player', 'a', 'a', { x: 0, y: 0 }, { members: [{ merc: 'rusk', row: 0, col: 1 }] });
+      const f = buildSquad(idx2, 'enemy', 'b', 'b', { x: 0, y: 1 }, { members: [{ merc: 'e_shield', row: 0, col: 1 }] });
+      if (withPassive) a.members[0].passives = ['flurry'];
+      f.members[0].hp = f.members[0].maxHp = 9999;
+      const r = resolveEngagement({ idx: idx2, terrainAt: () => 'plain', stats: {}, rng: new Rng(4) }, a, f);
+      return r.events.filter((e) => e.type === 'attack' && e.actor.startsWith('a:'));
+    };
+    expect(run(false)).toHaveLength(2); // 2라운드 × 1회
+    const withP = run(true);
+    expect(withP).toHaveLength(4); // 2라운드 × (본 공격 + 추가 공격)
+    expect(withP.filter((e) => e.type === 'attack' && e.extra)).toHaveLength(2);
+  });
+
+  it('추가 공격 확률이 0이거나 패시브가 없으면 난수를 쓰지 않아 결과가 같다', () => {
+    const a1 = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }, { merc: 'pip', row: 1, col: 1 }]);
+    const d1 = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const a2 = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }, { merc: 'pip', row: 1, col: 1 }], { 0: ['warcry'] });
+    const d2 = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const r1 = resolveEngagement(ctx(9), a1, d1);
+    // warcry는 방어만 올리므로 난수 소비(회피·치명타 판정 순서)는 같다 → 같은 사건 순서
+    const r2 = resolveEngagement(ctx(9), a2, d2);
+    expect(r2.events.map((e) => e.type)).toEqual(r1.events.map((e) => e.type));
+  });
+});

@@ -414,12 +414,13 @@
       "id": "tank_hunter",
       "name": "탱커 사냥",
       "stage": 2,
-      "description": "방어가 높은 적에게 피해 +20%",
+      "description": "방어가 높은 적(방어 12 이상)에게 피해 +20%",
       "effects": [
         {
           "type": "damage_mult",
           "mult": 1.2,
-          "when": "target_def_high"
+          "when": "target_def_high",
+          "threshold": 12
         }
       ]
     },
