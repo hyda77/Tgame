@@ -1,10 +1,13 @@
 // 데이터 조회 도우미와 데이터 검사 (규칙 코드)
+import { validateJobs } from './jobs';
 import type {
   ClassDef,
   GameData,
   GradeDef,
+  JobDef,
   MercenaryDef,
   OrderDef,
+  PassiveDef,
   SkillDef,
   StageDef,
   TacticDef,
@@ -26,6 +29,8 @@ export interface DataIndex {
   terrain(id: string): TerrainDef;
   order(id: string): OrderDef;
   stage(id: string): StageDef;
+  job(id: string): JobDef;
+  passive(id: string): PassiveDef;
 }
 
 function need<T>(m: Map<string, T>, kind: string, id: string): T {
@@ -43,6 +48,8 @@ export function indexData(data: GameData): DataIndex {
   const terrain = mapById(data.terrain);
   const orders = mapById(data.orders);
   const stages = mapById(data.stages);
+  const jobs = mapById(data.jobs);
+  const passives = mapById(data.passives);
   return {
     data,
     grade: (id) => need(grades, '등급', id),
@@ -53,6 +60,8 @@ export function indexData(data: GameData): DataIndex {
     terrain: (id) => need(terrain, '지형', id),
     order: (id) => need(orders, '명령', id),
     stage: (id) => need(stages, '스테이지', id),
+    job: (id) => need(jobs, '직업', id),
+    passive: (id) => need(passives, '패시브', id),
   };
 }
 
@@ -86,6 +95,13 @@ export function validateGameData(data: GameData): string[] {
     }
     if (!data.assets[c.art]) errors.push(`클래스 ${c.id}: 그림 ID ${c.art}가 assets에 없음`);
   }
+  const pr = data.progression;
+  if (pr.promotionLevels.some((l, i) => l < 2 || l > pr.maxLevel || (i > 0 && l <= pr.promotionLevels[i - 1])))
+    errors.push('progression: 전직 레벨은 오름차순이어야 하고 2~최고 레벨 사이여야 함');
+  for (const c of data.classes) {
+    const g = c.growth;
+    if (!g || [g.maxHp, g.atk, g.def, g.mdef].some((v) => !(v >= 0))) errors.push(`클래스 ${c.id}: growth가 없거나 이상함`);
+  }
   for (const sk of data.skills) if (!sk.description) errors.push(`스킬 ${sk.id}: 설명이 비어 있음`);
   for (const t of data.terrain) if (!data.assets[t.art]) errors.push(`지형 ${t.id}: 그림 ID ${t.art} 없음`);
   for (const t of data.tactics) {
@@ -110,11 +126,13 @@ export function validateGameData(data: GameData): string[] {
       else if (!cls.tacticPool.includes(t)) errors.push(`용병 ${m.id}: 전술 ${t}은(는) ${cls.id}의 전술 목록에 없음`);
     }
   }
-  const checkSetup = (label: string, members: { merc: string; row: number; col: number }[]) => {
+  const jobIds = new Set(data.jobs.map((j) => j.id));
+  const checkSetup = (label: string, members: { merc: string; row: number; col: number; job?: string }[]) => {
     const seen = new Set<string>();
     if (members.length > data.rules.squad.maxMembers) errors.push(`${label}: 인원 초과`);
     for (const mem of members) {
       if (!ids.merc.has(mem.merc)) errors.push(`${label}: 용병 ${mem.merc} 없음`);
+      if (mem.job && !jobIds.has(mem.job)) errors.push(`${label}: 직업 ${mem.job} 없음`);
       if (mem.row < 0 || mem.row >= data.rules.squad.rows || mem.col < 0 || mem.col >= data.rules.squad.cols)
         errors.push(`${label}: ${mem.merc} 자리 범위 밖`);
       const key = `${mem.row},${mem.col}`;
@@ -135,6 +153,7 @@ export function validateGameData(data: GameData): string[] {
     for (const e of st.enemySquads) checkSetup(`스테이지 ${st.id}/${e.id}`, e.members);
   }
   data.presets.defaultFormation.forEach((s, i) => checkSetup(`기본 편성 ${i + 1}`, s.members));
+  errors.push(...validateJobs(data));
   for (const o of data.orders) if (o.uses < 0) errors.push(`명령 ${o.id}: 횟수가 음수`);
   return errors;
 }

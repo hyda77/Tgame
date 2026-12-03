@@ -1,16 +1,33 @@
-// 시제품 1차의 게임 상태: 저장 기능은 없고, 편성 화면에서 고른 편성을 전투 화면으로 넘기는 용도.
-// TODO(기획 미정): 정식 버전에서는 용병단 전체 상태를 하나의 객체로 두고 버전 번호와 함께 저장한다 (03-architecture.md 3번).
-import type { GameData, SquadSetup } from '../core/types';
+// 진행 중인 게임의 상태: 성장 기록, 편성, 전투 시드. 저장·불러오기는 gameState.ts의 함수를 쓴다.
+import type { GameData, MercRecord, SquadSetup } from '../core/types';
+import { loadGame, saveGame, type SaveStorage } from './gameState';
 
 export interface Session {
   formation: SquadSetup[];
+  /** 용병 id → 성장 기록 (레벨, 경험치, 전직) */
+  records: Record<string, MercRecord>;
   /** 전투 시드: 같은 편성이라도 판마다 다르게 */
   nextSeed: number;
+  /** 불러오기에서 알릴 말이 있으면 (예: 저장이 일부 고쳐짐) */
+  note: string | null;
 }
 
-export function createSession(data: GameData): Session {
+export function createSession(data: GameData, storage: SaveStorage | null = null): Session {
+  const { save, note } = loadGame(storage, data);
   return {
-    formation: structuredClone(data.presets.defaultFormation),
+    formation: save.formation,
+    records: save.mercs,
     nextSeed: Math.floor(Math.random() * 1_000_000),
+    note,
   };
+}
+
+/** 지금 상태를 저장한다. 저장소가 막혀 있어도 게임은 계속된다. */
+export function persistSession(session: Session, storage: SaveStorage | null, version: number): void {
+  if (!storage) return;
+  try {
+    saveGame(storage, { version, mercs: session.records, formation: session.formation });
+  } catch {
+    // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
+  }
 }

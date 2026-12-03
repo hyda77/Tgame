@@ -21,12 +21,22 @@ export type Reach = 'melee' | 'mid' | 'ranged' | 'infiltrate';
 /** 피해 속성: 물리는 방어, 마법은 마법 방어로 막는다. */
 export type DamageType = 'physical' | 'magic';
 
+/** 레벨당 성장량 (잠재력 1.0 기준). 이 4가지만 레벨로 자란다 (06-progression.md). */
+export interface StatGrowth {
+  maxHp: number;
+  atk: number;
+  def: number;
+  mdef: number;
+}
+
 export interface ClassDef {
   id: string;
   name: string;
   reach: Reach;
   /** 그림 ID. 실제 그림/색은 assets.json에서 찾는다. */
   art: string;
+  /** 레벨당 능력치 성장량 */
+  growth: StatGrowth;
   /** 한 줄 역할 설명 (예: 앞줄 방패) */
   role: string;
   /** 능력치 성향 설명 (도감용) */
@@ -39,10 +49,40 @@ export interface ClassDef {
   tacticPool: string[];
 }
 
+/** 스킬 종류: 피해, 치유, 아군 강화, 적 약화, 자세(조건부 반응) */
+export type SkillKind = 'damage' | 'heal' | 'buff' | 'debuff' | 'stance';
+
+/** 스킬이 노리는 대상의 모양 */
+export type Targeting =
+  | 'single' // 전술이 고른 한 명 (피해) 
+  | 'enemy_front' // 적 전열 모두 (없으면 후열)
+  | 'enemy_all' // 적 전체
+  | 'enemy_random' // 무작위 적 여러 명 (targets명)
+  | 'enemy_one' // 적 한 명
+  | 'self'
+  | 'line' // 자신의 줄 아군
+  | 'ally_one'
+  | 'ally_all';
+
+/** 스킬·패시브의 부가 효과. type 문자열은 core/jobs.ts의 EFFECT_TYPES에 있는 것만 쓴다. */
+export interface EffectDef {
+  type: string;
+  [key: string]: unknown;
+}
+
 export interface SkillDef {
   id: string;
   name: string;
-  kind: 'damage' | 'heal';
+  kind: SkillKind;
+  /** 대상의 모양 (없으면 기본: 피해는 single, 치유는 ally_one) */
+  targeting?: Targeting;
+  /** 한 번의 행동에 공격하는 횟수 (기본 1) */
+  hits?: number;
+  /** enemy_random일 때 노리는 적 수 */
+  targets?: number;
+  effects?: EffectDef[];
+  /** 전직 스킬이면 얻는 단계 (2 = 성장 2단계) */
+  stage?: number;
   /** 능력치(atk) 대비 배율 */
   power: number;
   reach: Reach;
@@ -120,6 +160,10 @@ export interface MercenaryDef {
   isHero?: boolean;
   /** 주인공의 지휘력: 부대 코스트 상한을 늘린다. */
   command?: number;
+  /** 시작 레벨 (기본 1). 능력치(stats)는 1레벨 기준이다. */
+  level?: number;
+  /** 성장 잠재력: 클래스 성장량에 곱하는 배율 (기본 1). 용병마다 성장 방향이 조금씩 다르다. */
+  potential?: Partial<StatGrowth>;
 }
 
 export interface TerrainDef {
@@ -192,8 +236,18 @@ export interface Rules {
   maxTurns: number;
 }
 
+/** 패시브의 발동 조건 (능력치 효과의 when) */
+export type PassiveCondition =
+  | { type: 'hp_below'; ratio: number } // 체력 비율이 ratio 이하
+  | { type: 'round'; round: number } // 그 라운드에만
+  | { type: 'enemy_front_present' }; // 상대 부대 전열에 살아 있는 용병이 있을 때
+
 export interface FormationMember {
   merc: string;
+  /** 적 용병에게 전직 직업을 줄 때 (아군은 성장 기록에서 온다) */
+  job?: string;
+  /** 적 용병의 전직 단계: 1 = 전직, 2 = 성장 2단계 (기본 1) */
+  jobStage?: 1 | 2;
   row: number; // 0 = 앞줄, 1 = 뒷줄
   col: number; // 0..2
   tactics?: string[];
@@ -207,6 +261,8 @@ export interface EnemySquadSetup extends SquadSetup {
   id: string;
   name: string;
   pos: Pos;
+  /** 이 적 부대의 레벨 (기본 1). 적의 능력치도 같은 성장 규칙을 따른다. */
+  level?: number;
 }
 
 export interface Pos {
@@ -240,8 +296,74 @@ export interface AssetEntry {
 
 export type AssetManifest = Record<string, AssetEntry>;
 
+export interface ProgressionRules {
+  maxLevel: number;
+  /** 전직 레벨 (1차, 성장 2단계) */
+  promotionLevels: number[];
+  xp: {
+    /** 1→2레벨에 필요한 경험치 */
+    base: number;
+    /** 레벨마다 필요량이 일정하게 늘어나는 양 */
+    step: number;
+    /** 전직 레벨 직전 레벨업에 곱하는 배율 (조금 더 오래 걸림) */
+    beforePromotionMult: number;
+  };
+  award: {
+    /** 전투에 참여만 해도 얻는 기본 경험치 */
+    participation: number;
+    /** 적 레벨이 1 높을 때마다 배율이 늘어나는 양 (낮으면 줄어든다) */
+    enemyLevelStep: number;
+    minFactor: number;
+    maxFactor: number;
+    /** 파티 최고 레벨보다 1 낮을 때마다 늘어나는 보정 */
+    catchUpStep: number;
+    maxCatchUp: number;
+  };
+}
+
+/** 용병 한 명의 성장 기록 (저장 대상) */
+export interface MercRecord {
+  defId: string;
+  level: number;
+  xp: number;
+  /** 지금까지 한 전직 횟수 (0, 1, 2) */
+  promotionStage: number;
+  /** 선택한 직업 id (전직 전에는 null) */
+  jobId: string | null;
+}
+
+/** 전직으로 얻는 패시브 (교전 시작 시 발동하는 전술적 특수 능력) */
+export interface PassiveDef {
+  id: string;
+  name: string;
+  /** 얻는 단계: 1 = 전직, 2 = 성장 2단계 */
+  stage: 1 | 2;
+  description: string;
+  effects: EffectDef[];
+}
+
+/** 전직 직업 (12-jobs.md) */
+export interface JobDef {
+  id: string;
+  classId: string;
+  name: string;
+  description: string;
+  /** 전직(1차) 때 얻는 패시브 */
+  promotionPassive: string;
+  /** 성장 2단계에서 얻는 특수 패시브와 액티브 스킬 */
+  stage2Passive: string;
+  stage2Active: string;
+  /** 기본 공격 방식을 바꾸는 직업 규칙 (예: 파이크맨의 같은 열 동시 공격) */
+  attackRule?: { type: 'column_pierce'; mult: number };
+  /** 공격 능력이 없다 (방패사제) */
+  noAttack?: boolean;
+}
+
 export interface GameData {
   rules: Rules;
+  progression: ProgressionRules;
+  passives: PassiveDef[];
+  jobs: JobDef[];
   grades: GradeDef[];
   classes: ClassDef[];
   skills: SkillDef[];
@@ -268,6 +390,13 @@ export interface MercState {
   side: Side;
   grade: string;
   isHero: boolean;
+  level: number;
+  /** 전직한 직업 (없으면 null) */
+  jobId: string | null;
+  /** 가진 패시브 id들 (전직·성장 2단계로 얻음) */
+  passives: string[];
+  /** 전직 액티브 스킬 id들 */
+  actives: string[];
   maxHp: number;
   hp: number;
   atk: number;
@@ -340,6 +469,8 @@ export type EngagementEvent =
       target: string;
       skill: string;
       damage: number;
+      /** 패시브(난무·연속 사격)로 생긴 추가 공격인가 */
+      extra?: boolean;
       /** 치명타였는가 */
       crit: boolean;
       /** 회피당했는가 (피해 0) */

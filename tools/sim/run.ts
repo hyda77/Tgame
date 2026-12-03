@@ -1,9 +1,14 @@
-// 사용법: npm run sim -- [--runs 500] [--seed 1] [--stage stage1]
+// 사용법: npm run sim -- [--runs 500] [--seed 1] [--stage stage1] [--level 1] [--enemy-level 1]
+// --level: 아군 용병 전원의 레벨 (10 이상이면 1차 전직, 25 이상이면 성장 2단계까지 했다고 가정하고
+//          클래스의 직업을 순서대로 나눠 줌). --enemy-level: 적 부대 레벨.
 // 화면 없이 기본 편성(src/data/presets.json)으로 같은 전투를 여러 번 돌려 결과를 보여준다.
 import { gameData } from '../../src/data';
 import { indexData, validateGameData } from '../../src/core/dataIndex';
 import { validateFormation } from '../../src/core/formation';
+import { jobsOfClass } from '../../src/core/jobs';
+import { newRecord } from '../../src/core/progression';
 import { runSimulation } from '../../src/core/simulate';
+import type { MercRecord } from '../../src/core/types';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -13,6 +18,8 @@ function arg(name: string, fallback: string): string {
 const runs = Math.max(1, parseInt(arg('runs', '500'), 10));
 const seed = parseInt(arg('seed', '1'), 10);
 const stageId = arg('stage', 'stage1');
+const level = Math.max(1, parseInt(arg('level', '1'), 10));
+const enemyLevel = Math.max(1, parseInt(arg('enemy-level', '1'), 10));
 
 const dataErrors = validateGameData(gameData);
 if (dataErrors.length > 0) {
@@ -27,15 +34,32 @@ if (formErrors.length > 0) {
   process.exit(1);
 }
 
+// 레벨·전직 가정: 같은 클래스 용병에게 직업을 번갈아 나눠 준다
+const records: Record<string, MercRecord> = {};
+const taken = new Map<string, number>();
+for (const m of gameData.mercenaries) {
+  const rec = { ...newRecord(m), level };
+  const jobs = jobsOfClass(gameData, m.classId);
+  const n = taken.get(m.classId) ?? 0;
+  taken.set(m.classId, n + 1);
+  if (level >= gameData.progression.promotionLevels[0]) {
+    rec.jobId = jobs[n % jobs.length].id;
+    rec.promotionStage = level >= gameData.progression.promotionLevels[1] ? 2 : 1;
+  }
+  records[m.id] = rec;
+}
+const simData = structuredClone(gameData);
+for (const st of simData.stages) for (const e of st.enemySquads) e.level = enemyLevel;
+
 const t0 = Date.now();
-const r = runSimulation(gameData, stageId, setups, runs, seed);
+const r = runSimulation(simData, stageId, setups, runs, seed, records);
 const ms = Date.now() - t0;
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const pad = (s: string, n: number) => s + ' '.repeat(Math.max(0, n - [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e80 ? 2 : 1), 0)));
 const num = (x: number, w = 7) => x.toFixed(1).padStart(w);
 
-console.log(`\n=== 전투 시뮬레이션: ${stageId}, ${runs}판 (시드 ${seed}~${seed + runs - 1}, ${ms}ms) ===`);
+console.log(`\n=== 전투 시뮬레이션: ${stageId}, ${runs}판 (시드 ${seed}~${seed + runs - 1}, ${ms}ms) · 아군 Lv${level} / 적 Lv${enemyLevel} ===`);
 console.log(`아군 승률     : ${pct(r.winRate)} (${r.wins}승 ${r.losses}패, 시간 초과 ${r.timeouts})`);
 console.log(`평균 턴 수    : ${r.avgTurns.toFixed(1)} (승리 ${r.avgTurnsWin.toFixed(1)} / 패배 ${r.avgTurnsLoss.toFixed(1)})`);
 console.log(`판당 교전 횟수: ${r.avgEngagements.toFixed(1)}`);

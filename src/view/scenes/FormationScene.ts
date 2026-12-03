@@ -11,10 +11,13 @@ import {
   validateFormation,
   type SlotRef,
 } from '../../core/formation';
+import { statsAtLevel, pendingPromotion } from '../../core/progression';
 import { runSimulation } from '../../core/simulate';
+import { newSaveData } from '../../state/gameState';
 import { drawArt } from '../art';
 import { openClassGuide } from '../ClassGuide';
-import { data, idx, session } from '../context';
+import { openMercInfo } from '../MercInfo';
+import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
 
@@ -28,6 +31,8 @@ export class FormationScene extends Phaser.Scene {
   private squadIdx = 0;
   private sel: { row: number; col: number } | null = null;
   private message = '';
+  /** '진행 초기화'를 한 번 눌러 확인을 기다리는 중인지 */
+  private resetArmed = false;
   /** 예상 승률 결과 (편성이 바뀌면 지운다) */
   private pred: { key: string; text: string } | null = null;
 
@@ -37,6 +42,10 @@ export class FormationScene extends Phaser.Scene {
 
   create(): void {
     setupCamera(this);
+    if (session.note) {
+      this.message = session.note;
+      session.note = null;
+    }
     this.refresh();
   }
 
@@ -128,6 +137,7 @@ export class FormationScene extends Phaser.Scene {
     );
     this.add_(start.box);
     this.add_(start.label);
+    save(); // 편성이 바뀔 때마다 저장
   }
 
   /** 이 편성으로 자동 지휘 전투를 여러 판 돌려 대략의 승률을 보여준다 (참고용). */
@@ -136,7 +146,7 @@ export class FormationScene extends Phaser.Scene {
     this.message = '계산 중…';
     this.refresh();
     this.time.delayedCall(40, () => {
-      const r = runSimulation(data, 'stage1', session.formation, 20, session.nextSeed);
+      const r = runSimulation(data, 'stage1', session.formation, 20, session.nextSeed, session.records);
       const kind = r.winRate >= 0.7 ? '비교적 쉬움' : r.winRate >= 0.4 ? '보통' : '어려움';
       this.pred = {
         key,
@@ -169,7 +179,7 @@ export class FormationScene extends Phaser.Scene {
     const cls = idx.cls(def.classId);
     this.add_(drawArt(this, data, cls.art, x + 20, y + 22, 24));
     this.add_(txt(this, x + 38, y + 8, `${def.isHero ? '★' : ''}${def.name}`, 13, def.isHero ? T.accent : T.text));
-    this.add_(txt(this, x + 38, y + 26, `${cls.name}`, 11, T.dim));
+    this.add_(txt(this, x + 38, y + 26, `${cls.name}  Lv${session.records[def.id].level}`, 11, T.dim));
     this.add_(txt(this, x + 6, y + 44, `${idx.grade(def.grade).name} · 코스트 ${idx.grade(def.grade).cost}`, 10, T.dim));
   }
 
@@ -179,7 +189,25 @@ export class FormationScene extends Phaser.Scene {
     const at = this.slotRef();
     const m = at ? memberAt(session.formation, at) : null;
     if (!at) {
-      this.add_(txt(this, 22, y0 + 34, '위에서 자리를 눌러 선택하세요', 12, T.dim));
+      this.add_(txt(this, 22, y0 + 12, '위에서 자리를 눌러 선택하세요', 12, T.dim));
+      const lv = Object.values(session.records);
+      const top = lv.reduce((b, r) => (r.level > b.level ? r : b), lv[0]);
+      this.add_(txt(this, 22, y0 + 34, `가장 높은 레벨: ${idx.merc(top.defId).name} Lv${top.level}\n전투가 끝나면 나온 용병이 경험치를 얻고, 진행은 이 기기에 저장됩니다.`, 10, T.dim, { lineSpacing: 2 }));
+      const rst = makeButton(this, W - 12 - 6 - 96, y0 + 58, 96, 22, this.resetArmed ? '정말 초기화?' : '진행 초기화', () => {
+        if (!this.resetArmed) {
+          this.resetArmed = true;
+        } else {
+          this.resetArmed = false;
+          const fresh = newSaveData(data);
+          session.records = fresh.mercs;
+          session.formation = fresh.formation;
+          save();
+          this.message = '진행을 초기화했습니다 (모든 용병 1레벨).';
+        }
+        this.refresh();
+      }, { size: 10, color: this.resetArmed ? T.bad : T.dim });
+      this.add_(rst.box);
+      this.add_(rst.label);
       return;
     }
     if (!m) {
@@ -188,9 +216,11 @@ export class FormationScene extends Phaser.Scene {
     }
     const def = idx.merc(m.merc);
     const cls = idx.cls(def.classId);
-    const st = def.stats;
+    const rec = session.records[def.id];
+    const st = statsAtLevel(idx, def, rec.level);
+    const promo = pendingPromotion(data.progression, rec);
     this.add_(txt(this, 22, y0 + 6, `${def.name}  ${cls.name} · ${cls.role}`, 13, T.text));
-    this.add_(txt(this, 22, y0 + 24, `체력 ${st.maxHp}  공격 ${st.atk}  방어 ${st.def}  속도 ${st.spd}${def.isHero ? `  지휘력 ${def.command ?? 0}` : ''}`, 11, T.dim));
+    this.add_(txt(this, 22, y0 + 24, `Lv${rec.level}${promo !== null ? ' (전직 가능)' : ''}  체력 ${st.maxHp}  공격 ${st.atk}  방어 ${st.def}  속도 ${st.spd}${def.isHero ? `  지휘력 ${def.command ?? 0}` : ''}`, 11, T.dim));
     const tactics = m.tactics ?? def.tactics;
     for (let slot = 0; slot < data.rules.squad.tacticSlots; slot++) {
       const tid = tactics[slot];
@@ -216,7 +246,7 @@ export class FormationScene extends Phaser.Scene {
       W - 12 - 56 - 6,
       y0 + 42,
       56,
-      42,
+      20,
       '비우기',
       () => {
         session.formation = removeAt(session.formation, at);
@@ -226,6 +256,18 @@ export class FormationScene extends Phaser.Scene {
     );
     this.add_(rm.box);
     this.add_(rm.label);
+    const info = makeButton(
+      this,
+      W - 12 - 56 - 6,
+      y0 + 64,
+      56,
+      20,
+      promo !== null ? '전직!' : '정보',
+      () => openMercInfo(this, def.id, () => this.refresh()),
+      { size: 11, color: promo !== null ? '#1a1208' : T.text, fill: promo !== null ? C.accent : C.panel2 },
+    );
+    this.add_(info.box);
+    this.add_(info.label);
   }
 
   private drawRoster(): void {
@@ -244,7 +286,7 @@ export class FormationScene extends Phaser.Scene {
       box.on('pointerdown', () => this.onPickRoster(def.id));
       this.add_(drawArt(this, data, cls.art, x + 14, y + 13, 14));
       this.add_(txt(this, x + 26, y + 1, `${def.isHero ? '★' : ''}${def.name} ${cls.name}`, 11, where ? T.dim : T.text));
-      this.add_(txt(this, x + 26, y + 14, `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost}`, 9, T.dim));
+      this.add_(txt(this, x + 26, y + 14, `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost} · Lv${session.records[def.id].level}`, 9, T.dim));
       if (where) this.add_(txt(this, x + 166, y + 6, `${where.squad + 1}부대`, 11, T.accent)).setOrigin(1, 0);
     });
   }

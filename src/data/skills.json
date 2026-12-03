@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 기본 공격과 치유의 위력은 임시값. 쿨다운은 폐지(05-combat.md). 전직 스킬·패시브는 성장 단계에서 추가.",
+  "_todo": "TODO(기획 미정): 기본 공격·치유 위력과 전직 액티브 스킬의 수치는 임시값. 쿨다운은 폐지(05-combat.md). stage:2는 성장 2단계(레벨 25)에서 얻는 액티브 스킬.",
   "items": [
     {
       "id": "slash",
@@ -8,7 +8,8 @@
       "power": 1.0,
       "reach": "melee",
       "damageType": "physical",
-      "description": "기본 근접 공격. 내 앞줄에서 적 앞줄을 벤다."
+      "description": "기본 근접 공격. 내 앞줄에서 적 앞줄을 벤다.",
+      "targeting": "single"
     },
     {
       "id": "thrust",
@@ -17,7 +18,8 @@
       "power": 1.0,
       "reach": "mid",
       "damageType": "physical",
-      "description": "긴 창으로 뒷줄에서도 적 앞줄을 찌른다."
+      "description": "긴 창으로 뒷줄에서도 적 앞줄을 찌른다.",
+      "targeting": "single"
     },
     {
       "id": "stab",
@@ -26,7 +28,8 @@
       "power": 1.0,
       "reach": "infiltrate",
       "damageType": "physical",
-      "description": "적 진영을 파고들어 앞줄·뒷줄을 가리지 않고 공격한다."
+      "description": "적 진영을 파고들어 앞줄·뒷줄을 가리지 않고 공격한다.",
+      "targeting": "single"
     },
     {
       "id": "shoot",
@@ -35,7 +38,8 @@
       "power": 1.0,
       "reach": "ranged",
       "damageType": "physical",
-      "description": "기본 원거리 공격. 적 어느 줄이든 쏜다."
+      "description": "기본 원거리 공격. 적 어느 줄이든 쏜다.",
+      "targeting": "single"
     },
     {
       "id": "magic_bolt",
@@ -44,7 +48,8 @@
       "power": 1.0,
       "reach": "ranged",
       "damageType": "magic",
-      "description": "기본 마법 공격. 적의 마법 방어로 막는다."
+      "description": "기본 마법 공격. 적의 마법 방어로 막는다.",
+      "targeting": "single"
     },
     {
       "id": "staff_hit",
@@ -53,7 +58,8 @@
       "power": 0.7,
       "reach": "ranged",
       "damageType": "magic",
-      "description": "약한 마법 공격. 치유할 아군이 없을 때 쓴다."
+      "description": "약한 마법 공격. 치유할 아군이 없을 때 쓴다.",
+      "targeting": "single"
     },
     {
       "id": "heal",
@@ -61,7 +67,297 @@
       "kind": "heal",
       "power": 1.2,
       "reach": "ranged",
-      "description": "체력 비율이 가장 낮은 아군을 회복한다. 마법 방어와 무관하다."
+      "description": "체력 비율이 가장 낮은 아군을 회복한다. 마법 방어와 무관하다.",
+      "targeting": "ally_one"
+    },
+    {
+      "id": "riposte",
+      "name": "받아치기",
+      "kind": "stance",
+      "power": 0,
+      "reach": "melee",
+      "targeting": "self",
+      "description": "회피하면 즉시 반격한다",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "counter_on_dodge",
+          "power": 1.0
+        }
+      ]
+    },
+    {
+      "id": "double_slash",
+      "name": "연속 베기",
+      "kind": "damage",
+      "power": 0.6,
+      "reach": "melee",
+      "targeting": "single",
+      "description": "한 행동에 약하게 두 번 공격한다",
+      "stage": 2,
+      "damageType": "physical",
+      "hits": 2
+    },
+    {
+      "id": "smash",
+      "name": "내려찍기",
+      "kind": "damage",
+      "power": 1.8,
+      "reach": "melee",
+      "targeting": "single",
+      "description": "단일 대상에게 큰 피해를 준다",
+      "stage": 2,
+      "damageType": "physical"
+    },
+    {
+      "id": "defensive_stance",
+      "name": "방어 태세",
+      "kind": "buff",
+      "power": 0,
+      "reach": "melee",
+      "targeting": "self",
+      "description": "이번 라운드 받는 피해를 크게 줄인다",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "damage_taken_mult",
+          "scope": "self",
+          "mult": 0.5,
+          "rounds": 1
+        }
+      ]
+    },
+    {
+      "id": "bash",
+      "name": "일격",
+      "kind": "damage",
+      "power": 1.5,
+      "reach": "melee",
+      "targeting": "single",
+      "description": "단일 대상에게 피해를 주고 적 속도를 낮춘다",
+      "stage": 2,
+      "damageType": "physical",
+      "effects": [
+        {
+          "type": "slow_target",
+          "add": -2
+        }
+      ]
+    },
+    {
+      "id": "guardian",
+      "name": "수호",
+      "kind": "buff",
+      "power": 0,
+      "reach": "melee",
+      "targeting": "ally_one",
+      "description": "아군 한 명이 이번 라운드 받는 피해를 크게 줄인다",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "damage_taken_mult",
+          "scope": "ally_one",
+          "mult": 0.5,
+          "rounds": 1
+        }
+      ]
+    },
+    {
+      "id": "spear_guard",
+      "name": "창 막기",
+      "kind": "buff",
+      "power": 0,
+      "reach": "mid",
+      "targeting": "line",
+      "description": "이번 라운드 자신의 줄이 받는 피해를 줄인다",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "damage_taken_mult",
+          "scope": "line",
+          "mult": 0.7,
+          "rounds": 1
+        }
+      ]
+    },
+    {
+      "id": "piercing_thrust",
+      "name": "관통 일격",
+      "kind": "damage",
+      "power": 1.5,
+      "reach": "mid",
+      "targeting": "single",
+      "description": "방어를 절반 무시하는 단일 공격",
+      "stage": 2,
+      "damageType": "physical",
+      "effects": [
+        {
+          "type": "pierce",
+          "amount": 0.5
+        }
+      ]
+    },
+    {
+      "id": "sweep",
+      "name": "휩쓸기",
+      "kind": "damage",
+      "power": 0.7,
+      "reach": "mid",
+      "targeting": "enemy_front",
+      "description": "적 전열 모두에게 피해 (전열이 없으면 후열)",
+      "stage": 2,
+      "damageType": "physical"
+    },
+    {
+      "id": "vital_stab",
+      "name": "급소 찌르기",
+      "kind": "damage",
+      "power": 1.5,
+      "reach": "infiltrate",
+      "targeting": "single",
+      "description": "치명타 확률을 크게 높인 단일 공격",
+      "stage": 2,
+      "damageType": "physical",
+      "effects": [
+        {
+          "type": "crit_bonus",
+          "add": 30
+        }
+      ]
+    },
+    {
+      "id": "smoke",
+      "name": "연막",
+      "kind": "buff",
+      "power": 0,
+      "reach": "infiltrate",
+      "targeting": "ally_all",
+      "description": "이번 라운드 아군 전체 회피를 높인다",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "ally_stat",
+          "stat": "eva",
+          "add": 25,
+          "rounds": 1
+        }
+      ]
+    },
+    {
+      "id": "shackle",
+      "name": "족쇄",
+      "kind": "debuff",
+      "power": 0,
+      "reach": "infiltrate",
+      "targeting": "enemy_one",
+      "description": "적 한 명의 이번 라운드 행동 순서를 맨 뒤로 보낸다",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "push_back_order"
+        }
+      ]
+    },
+    {
+      "id": "snipe",
+      "name": "저격",
+      "kind": "damage",
+      "power": 1.8,
+      "reach": "ranged",
+      "targeting": "single",
+      "description": "회피를 무시하는 강한 단일 공격",
+      "stage": 2,
+      "damageType": "physical",
+      "effects": [
+        {
+          "type": "ignore_eva"
+        }
+      ]
+    },
+    {
+      "id": "arrow_rain",
+      "name": "화살비",
+      "kind": "damage",
+      "power": 0.7,
+      "reach": "ranged",
+      "targeting": "enemy_random",
+      "description": "무작위 적 3명에게 각각 피해",
+      "stage": 2,
+      "damageType": "physical",
+      "targets": 3
+    },
+    {
+      "id": "bolt_burst",
+      "name": "볼트 폭발",
+      "kind": "damage",
+      "power": 1.2,
+      "reach": "ranged",
+      "targeting": "single",
+      "description": "단일 대상 피해 + 같은 열 뒷줄에 절반 피해",
+      "stage": 2,
+      "damageType": "physical",
+      "effects": [
+        {
+          "type": "column_splash",
+          "mult": 0.5
+        }
+      ]
+    },
+    {
+      "id": "arcane_storm",
+      "name": "비전 폭풍",
+      "kind": "damage",
+      "power": 0.6,
+      "reach": "ranged",
+      "targeting": "enemy_all",
+      "description": "적 전체에게 낮은 위력으로 마법 피해",
+      "stage": 2,
+      "damageType": "magic"
+    },
+    {
+      "id": "explosion",
+      "name": "폭발",
+      "kind": "damage",
+      "power": 2.0,
+      "reach": "ranged",
+      "targeting": "single",
+      "description": "큰 마법 피해. 자신도 반동 피해를 입는다",
+      "stage": 2,
+      "damageType": "magic",
+      "effects": [
+        {
+          "type": "recoil",
+          "ratio": 0.2
+        }
+      ]
+    },
+    {
+      "id": "great_heal",
+      "name": "대치유",
+      "kind": "heal",
+      "power": 1.8,
+      "reach": "ranged",
+      "targeting": "ally_one",
+      "description": "아군 한 명을 크게 회복한다",
+      "stage": 2
+    },
+    {
+      "id": "barrier",
+      "name": "보호막 전개",
+      "kind": "buff",
+      "power": 0,
+      "reach": "ranged",
+      "targeting": "ally_all",
+      "description": "이번 라운드 아군 전체가 받는 피해를 줄인다",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "damage_taken_mult",
+          "scope": "allies",
+          "mult": 0.75,
+          "rounds": 1
+        }
+      ]
     }
   ]
 }

@@ -7,7 +7,9 @@ import type { EngagementResult, Pos, SquadState } from '../../core/types';
 import { artColor } from '../art';
 import { openClassGuide } from '../ClassGuide';
 import { EngagementView } from '../EngagementView';
-import { data, idx, session } from '../context';
+import { battleXpAwards } from '../../core/rewards';
+import { applyAwards } from '../../state/gameState';
+import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { drawHpBar, makeButton, type Btn } from '../ui';
 import type { ResultData } from './ResultScene';
@@ -88,7 +90,7 @@ export class BattleScene extends Phaser.Scene {
     this.inspected = null;
     this.pending = null;
     this.busy = false;
-    this.battle = new Battle(data, STAGE_ID, session.formation, session.nextSeed);
+    this.battle = new Battle(data, STAGE_ID, session.formation, session.nextSeed, session.records);
     this.drawMap();
     this.hl = this.add.graphics().setDepth(2);
     this.battle.state.squads.forEach((s) => {
@@ -432,6 +434,12 @@ export class BattleScene extends Phaser.Scene {
 
   private finishBattle(): void {
     const st = this.battle.state;
+    // 경험치: 나온 아군 모두에게 (승패 무관). 레벨업과 전직 대기를 기록하고 저장한다.
+    const awards = battleXpAwards(data, st);
+    const applied = applyAwards(data, session.records, awards);
+    session.records = applied.records;
+    save();
+    const xpOf = new Map(awards.map((a) => [a.defId, a.xp]));
     const players = this.battle.squadsOf('player').flatMap((q) => q.members);
     const enemies = this.battle.squadsOf('enemy').flatMap((q) => q.members);
     const res: ResultData = {
@@ -446,7 +454,10 @@ export class BattleScene extends Phaser.Scene {
         taken: st.stats[m.uid].taken,
         healed: st.stats[m.uid].healed,
         wounded: m.status === 'wounded',
+        level: applied.records[m.defId].level,
+        xp: xpOf.get(m.defId) ?? 0,
       })),
+      levelUps: applied.levelUps.map((l) => ({ name: l.name, from: l.from, to: l.to, promotion: l.promotion })),
     };
     void this.wait(500).then(() => this.scene.start('Result', res));
   }

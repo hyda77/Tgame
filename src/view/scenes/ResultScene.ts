@@ -10,6 +10,18 @@ export interface ResultRow {
   taken: number;
   healed: number;
   wounded: boolean;
+  /** 전투 뒤 레벨 */
+  level: number;
+  /** 이번 전투에서 얻은 경험치 */
+  xp: number;
+}
+
+export interface LevelUpRow {
+  name: string;
+  from: number;
+  to: number;
+  /** 전직 선택을 기다리게 된 단계 (0=1차, 1=성장 2단계) */
+  promotion: number | null;
 }
 
 export interface ResultData {
@@ -18,6 +30,7 @@ export interface ResultData {
   enemyDown: number;
   enemyTotal: number;
   rows: ResultRow[];
+  levelUps: LevelUpRow[];
 }
 
 export class ResultScene extends Phaser.Scene {
@@ -29,24 +42,34 @@ export class ResultScene extends Phaser.Scene {
     setupCamera(this);
     txt(this, W / 2, 26, res.victory ? '승리!' : '패배...', 30, res.victory ? T.good : T.bad, { fontStyle: 'bold' }).setOrigin(0.5, 0);
     txt(this, W / 2, 72, res.victory ? '적 부대를 모두 물리쳤습니다.' : '주인공이 쓰러졌습니다.', 13, T.dim).setOrigin(0.5, 0);
-    txt(this, W / 2, 96, `${res.turns}턴 · 적 용병 중상 ${res.enemyDown}/${res.enemyTotal}`, 12, T.text).setOrigin(0.5, 0);
+    txt(this, W / 2, 94, `${res.turns}턴 · 적 용병 중상 ${res.enemyDown}/${res.enemyTotal}`, 12, T.text).setOrigin(0.5, 0);
 
-    const y0 = 132;
+    const y0 = 126;
     txt(this, 12, y0, '이름', 11, T.dim);
-    txt(this, 160, y0, '준 피해', 11, T.dim).setOrigin(1, 0);
-    txt(this, 226, y0, '받은 피해', 11, T.dim).setOrigin(1, 0);
-    txt(this, 284, y0, '치유', 11, T.dim).setOrigin(1, 0);
-    txt(this, 348, y0, '상태', 11, T.dim).setOrigin(1, 0);
+    txt(this, 150, y0, '레벨', 11, T.dim).setOrigin(1, 0);
+    txt(this, 208, y0, '준 피해', 11, T.dim).setOrigin(1, 0);
+    txt(this, 262, y0, '받은', 11, T.dim).setOrigin(1, 0);
+    txt(this, 300, y0, '치유', 11, T.dim).setOrigin(1, 0);
+    txt(this, 348, y0, '경험치', 11, T.dim).setOrigin(1, 0);
     this.add.rectangle(12, y0 + 18, W - 24, 1, C.line).setOrigin(0, 0);
+    const leveled = new Map(res.levelUps.map((l) => [l.name, l]));
     res.rows.forEach((r, i) => {
-      const y = y0 + 26 + i * 24;
-      txt(this, 12, y, `${r.isHero ? '★' : ''}${r.name}`, 13, r.wounded ? T.dim : T.text);
-      txt(this, 160, y, String(r.damage), 13).setOrigin(1, 0);
-      txt(this, 226, y, String(r.taken), 13).setOrigin(1, 0);
-      txt(this, 284, y, String(r.healed), 13, r.healed > 0 ? T.good : T.dim).setOrigin(1, 0);
-      txt(this, 348, y, r.wounded ? '중상' : '무사', 12, r.wounded ? T.bad : T.good).setOrigin(1, 0);
+      const y = y0 + 24 + i * 22;
+      txt(this, 12, y, `${r.isHero ? '★' : ''}${r.name}${r.wounded ? ' (중상)' : ''}`, 12, r.wounded ? T.dim : T.text);
+      txt(this, 150, y, `Lv${r.level}`, 12, leveled.has(r.name) ? T.accent : T.text).setOrigin(1, 0);
+      txt(this, 208, y, String(r.damage), 12).setOrigin(1, 0);
+      txt(this, 262, y, String(r.taken), 12).setOrigin(1, 0);
+      txt(this, 300, y, String(r.healed), 12, r.healed > 0 ? T.good : T.dim).setOrigin(1, 0);
+      txt(this, 348, y, `+${r.xp}`, 12, T.good).setOrigin(1, 0);
     });
-    txt(this, 12, H - 112, '※ 중상 입은 용병은 시제품 1차에서는 표시만 합니다. (사망·휴식은 2차 이후)', 10, T.dim, { wordWrap: { width: W - 24 } });
+    const ly = y0 + 24 + res.rows.length * 22 + 10;
+    if (res.levelUps.length > 0) {
+      const lines = res.levelUps.map((l) => `${l.name} 레벨업! Lv${l.from} → Lv${l.to}${l.promotion !== null ? (l.promotion === 0 ? '  · 전직 가능' : '  · 성장 2단계 가능') : ''}`);
+      txt(this, 12, ly, lines.join('\n'), 12, T.accent, { lineSpacing: 3, wordWrap: { width: W - 24 } });
+    } else {
+      txt(this, 12, ly, '이번 전투에서는 레벨업이 없었습니다.', 11, T.dim);
+    }
+    txt(this, 12, H - 112, '※ 중상 입은 용병은 시제품에서는 표시만 합니다. (사망·휴식은 2차 이후) 경험치는 승패와 관계없이 전투에 나온 용병이 받습니다.', 10, T.dim, { wordWrap: { width: W - 24 } });
 
     const again = makeButton(this, 12, H - 84, W - 24, 34, '같은 편성으로 다시 하기', () => {
       this.scene.start('Battle');
