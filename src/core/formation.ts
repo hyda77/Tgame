@@ -92,6 +92,7 @@ export function buildSquad(
     return {
       uid: `${id}:${def.id}:${i}`,
       defId: def.id,
+      faction: mdef?.faction ?? def.faction,
       name: def.name,
       classId: def.classId,
       art: cls.art,

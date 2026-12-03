@@ -18,7 +18,8 @@
       },
       "tactics": [
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_brute",
@@ -37,7 +38,8 @@
       },
       "tactics": [
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_shield",
@@ -56,7 +58,8 @@
       },
       "tactics": [
         "t_front"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_lancer",
@@ -76,7 +79,8 @@
       "tactics": [
         "t_front",
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_cutpurse",
@@ -96,7 +100,8 @@
       "tactics": [
         "t_mage_first",
         "t_back"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_hunter",
@@ -116,7 +121,8 @@
       "tactics": [
         "t_back_if_mage",
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_sniper",
@@ -136,7 +142,8 @@
       "tactics": [
         "t_back_if_mage",
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_shaman",
@@ -155,7 +162,8 @@
       },
       "tactics": [
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_herbalist",
@@ -175,7 +183,8 @@
       "tactics": [
         "t_heal_50",
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     },
     {
       "id": "e_boss",
@@ -194,7 +203,8 @@
       },
       "tactics": [
         "t_weakest"
-      ]
+      ],
+      "faction": "bandit"
     }
   ]
 }

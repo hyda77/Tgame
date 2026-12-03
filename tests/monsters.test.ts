@@ -207,3 +207,24 @@ describe('어둠 동맹: 되살아남·리치·죽음의 기사', () => {
     expect(r.events.filter((e) => e.type === 'spawn').length).toBe(2);
   });
 });
+
+describe('팩션 패시브: 도적단 후퇴 (사람 적)', () => {
+  const foeOf = (ids: string[]) => squad('enemy', 'e', { members: ids.map((merc, i) => ({ merc, row: 0, col: i })) });
+  const human = () => squad('player', 'h', { members: [{ merc: 'leon', row: 0, col: 0 }] });
+  it('도적단원이 2명 이상이고 체력이 40% 이하면 회피가 오른다', () => {
+    const f = foeOf(['e_boss', 'e_shield']);
+    const mods = new EngagementMods(idx, human(), f);
+    const m = f.members[0];
+    const full = mods.stat(m, 'eva', 1);
+    m.hp = Math.floor(m.maxHp * 0.3);
+    expect(mods.stat(m, 'eva', 1)).toBe(full + 3);
+  });
+  it('혼자면 켜지지 않는다', () => {
+    const f = foeOf(['e_boss']);
+    const mods = new EngagementMods(idx, human(), f);
+    const m = f.members[0];
+    const full = mods.stat(m, 'eva', 1);
+    m.hp = 1;
+    expect(mods.stat(m, 'eva', 1)).toBe(full);
+  });
+});

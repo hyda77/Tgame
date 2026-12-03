@@ -166,6 +166,8 @@ export interface MercenaryDef {
   level?: number;
   /** 성장 잠재력: 클래스 성장량에 곱하는 배율 (기본 1). 용병마다 성장 방향이 조금씩 다르다. */
   potential?: Partial<StatGrowth>;
+  /** 소속 팩션 (사람 적용. 마물은 MonsterDef.faction). 팩션 패시브가 붙는다 */
+  faction?: string;
 }
 
 // ───────── 마물 (13-enemies.md) ─────────
@@ -224,6 +226,8 @@ export interface FactionDef {
     statMult?: { atk?: number; def?: number; mdef?: number };
     /** 되살아남: 쓰러질 때 교전당 max번, 최대 체력의 hpRatio로 일어난다 (소환체 제외) */
     revive?: { hpRatio: number; max: number };
+    /** 후퇴: 체력이 hpBelow 비율 이하면 회피 +add */
+    lowHpEva?: { hpBelow: number; add: number };
     description: string;
   };
 }
@@ -474,6 +478,8 @@ export interface MercState {
   passives: string[];
   /** 전직 액티브 스킬 id들 */
   actives: string[];
+  /** 소속 팩션 (마물·사람 공통, 없으면 undefined) */
+  faction?: string;
   /** 마물이면 마물 정보 (체형, 군집, 본능). 사람이면 없다 */
   monster?: MonsterInfo;
   /** 직업의 기본 공격 방식 규칙 (파이크맨) */
