@@ -16,6 +16,9 @@ export const BODY_NAME: Record<BodyType, string> = { small: '소형', medium: '�
 const STAT_NAME: Record<string, string> = { atk: '공격', def: '방어', mdef: '마법 방어', spd: '속도' };
 const pct = (m: number): string => `${Math.round(Math.abs(m - 1) * 100)}%`;
 
+let monsterNames: Record<string, string> = {};
+const monsterName = (id: string): string => monsterNames[id] ?? id;
+
 export function instinctText(i: Instinct): string {
   const when = 'hpBelow' in i && i.hpBelow !== undefined ? `체력 ${Math.round(i.hpBelow * 100)}% 이하일 때 ` : '';
   switch (i.type) {
@@ -29,6 +32,10 @@ export function instinctText(i: Instinct): string {
       return `재생: ${when}매 라운드 시작에 최대 체력의 ${Math.round(i.ratio * 100)}% 회복`;
     case 'lifesteal':
       return `흡혈: 준 피해의 ${Math.round(i.ratio * 100)}% 회복`;
+    case 'summon':
+      return `소환: 교전 시작에 ${monsterName(i.monster)} ${i.max}마리를 불러냄 (소환체는 능력치 ${Math.round(i.ratio * 100)}%, 자리가 있을 때만)`;
+    case 'split':
+      return `분열: 맞고도 살아남으면 체력을 나눠 둘로 갈라짐 (교전당 ${i.max}번, 자리가 있을 때만)`;
   }
 }
 
@@ -55,6 +62,7 @@ export interface StageBrief {
 
 export function stageBrief(idx: DataIndex, stageId: string): StageBrief {
   const st = idx.stage(stageId);
+  monsterNames = Object.fromEntries(idx.data.monsters.map((m) => [m.id, m.name]));
   return {
     id: st.id,
     name: st.name,

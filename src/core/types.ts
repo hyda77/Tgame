@@ -182,7 +182,11 @@ export type Instinct =
   /** 재생: 매 라운드 시작에 최대 체력의 ratio만큼 회복 */
   | { type: 'regen'; ratio: number; hpBelow?: number }
   /** 흡혈: 준 피해의 ratio만큼 회복 */
-  | { type: 'lifesteal'; ratio: number };
+  | { type: 'lifesteal'; ratio: number }
+  /** 소환: 교전 1라운드 시작에 다른 마물을 불러낸다 (소환체는 ratio만큼 약하다). 교전당 max번 */
+  | { type: 'summon'; monster: string; ratio: number; max: number }
+  /** 분열: 맞고도 살아남으면 체력을 반으로 나눈 분신이 나타난다. 교전당 max번 */
+  | { type: 'split'; max: number };
 
 export interface MonsterDef extends Omit<MercenaryDef, 'classId' | 'tactics'> {
   /** 종족 id. 같은 종족끼리만 군집 효과가 난다 (예: goblin) */
@@ -467,6 +471,8 @@ export interface MercState {
   row: number;
   col: number;
   tactics: string[];
+  /** 교전 중 소환·분열로 생긴 개체 (승패에 세지 않고 교전이 끝나면 사라진다) */
+  summoned?: boolean;
   /** 'ok' 또는 'wounded'(중상: 전투에서 빠진다) */
   status: 'ok' | 'wounded';
 }
@@ -565,6 +571,18 @@ export type EngagementEvent =
       amount: number;
       /** true면 회복 (재생·흡혈). 아니면 피해 */
       heal?: boolean;
+    }
+  | {
+      /** 소환·분열로 새 개체가 나타남 */
+      type: 'spawn';
+      line: string;
+      round: number;
+      /** 만들어 낸 쪽 */
+      source: string;
+      /** 만든 쪽의 그 뒤 체력 (분열이면 줄어듦) */
+      sourceHp: number;
+      /** 나타난 개체의 모습 (그 시점의 복사본) */
+      unit: MercState;
     }
   | { type: 'end'; line: string; reason: 'wiped' | 'rounds'; winnerSquad: string | null };
 

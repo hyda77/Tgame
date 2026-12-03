@@ -159,7 +159,8 @@ export class Battle {
     for (const e of result.events) {
       if (e.type === 'attack' && e.down) {
         const owner = attacker.members.some((m) => m.uid === e.target) ? attacker : defender;
-        const m = owner.members.find((x) => x.uid === e.target)!;
+        const m = owner.members.find((x) => x.uid === e.target);
+        if (!m) continue; // 소환체·분신은 교전 뒤에 사라진다
         this.bus.emit('mercDown', { squadId: owner.id, mercUid: m.uid, mercName: m.name });
       }
     }

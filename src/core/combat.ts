@@ -2,6 +2,7 @@
 // 행동 순서: (패시브는 이후 단계) → 진영 무관 속도 높은 순, 속도가 같으면 공격 측 먼저.
 import type { DataIndex } from './dataIndex';
 import type { Rng } from './rng';
+import { spawnUnit } from './summon';
 import { FLYING_MELEE_EVA } from './monsters';
 import { EngagementMods, type StatKey } from './passives';
 import { canUseFromPosition, chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
@@ -25,7 +26,8 @@ export interface CombatContext {
 }
 
 const alive = (m: MercState): boolean => m.status === 'ok';
-const squadAlive = (s: SquadState): boolean => s.members.some(alive);
+/** 소환체·분신은 승패에 세지 않는다 */
+const squadAlive = (s: SquadState): boolean => s.members.some((m) => alive(m) && !m.summoned);
 
 export function emptyStats(): MercStats {
   return { damage: 0, taken: 0, healed: 0, downs: 0 };
@@ -148,6 +150,8 @@ export function resolveEngagement(
           emit({ type: 'note', line: `${actor.name}: 흡혈 +${got}`, round, target: actor.uid, targetHp: actor.hp, amount: got, heal: true });
         }
       }
+      // 분열 (슬라임): 맞고도 살아남으면 체력을 나눠 분신이 생긴다
+      if (alive(target) && target.hp >= 2) trySplit(target, round);
       // 피해 반사 (속임수): 확률로 받은 피해를 공격자에게 되돌린다. 공격자가 쓰러지지는 않는다.
       const refl = dealt > 0 ? mods.reflectOf(target) : null;
       if (refl && refl.chance > 0 && alive(actor) && rng.next() * 100 < refl.chance) {
@@ -170,6 +174,42 @@ export function resolveEngagement(
       for (const e of mods.firstTargetDebuffs(actor)) mods.addTempStat(target.uid, e.stat as StatKey, num(e.add, 0), round, 99);
     }
     return { dealt, down };
+  };
+
+  /** 소환·분열을 쓴 횟수 (개체 uid + 본능 종류 → 횟수). 교전마다 새로 센다 */
+  const spawnCount = new Map<string, number>();
+  let serial = 0;
+  const announceSpawn = (source: MercState, unit: MercState, round: number, text: string): void => {
+    all.push(unit);
+    statsOf(ctx, unit.uid);
+    emit({ type: 'spawn', line: `${source.name}: ${text} → ${unit.name} 등장`, round, source: source.uid, sourceHp: source.hp, unit: { ...unit } });
+  };
+  const trySplit = (target: MercState, round: number): void => {
+    const ins = target.monster?.instincts.find((i) => i.type === 'split');
+    if (!ins || ins.type !== 'split') return;
+    const key = `${target.uid}:split`;
+    if ((spawnCount.get(key) ?? 0) >= ins.max) return;
+    const childHp = Math.floor(target.hp / 2);
+    const u = spawnUnit(idx, squadOf(target), target, target.defId, 0.5, ++serial, childHp);
+    if (!u) return;
+    spawnCount.set(key, (spawnCount.get(key) ?? 0) + 1);
+    u.monster = { ...u.monster!, instincts: [] }; // 분신은 다시 갈라지지 않는다
+    u.maxHp = Math.max(u.maxHp, childHp);
+    u.hp = childHp;
+    target.hp -= childHp;
+    announceSpawn(target, u, round, '분열');
+  };
+  const trySummon = (m: MercState, round: number): void => {
+    const ins = m.monster?.instincts.find((i) => i.type === 'summon');
+    if (!ins || ins.type !== 'summon') return;
+    const key = `${m.uid}:summon`;
+    while ((spawnCount.get(key) ?? 0) < ins.max) {
+      const u = spawnUnit(idx, squadOf(m), m, ins.monster, ins.ratio, ++serial);
+      if (!u) return; // 자리가 없으면 실패
+      spawnCount.set(key, (spawnCount.get(key) ?? 0) + 1);
+      u.monster = { ...u.monster!, instincts: [] };
+      announceSpawn(m, u, round, '소환');
+    }
   };
 
   /** 이번 라운드에 아직 행동하지 않은 용병 (속박·순서 조작용). 라운드마다 새로 채운다. */
@@ -374,6 +414,8 @@ export function resolveEngagement(
         }
       }
     }
+    // 소환: 교전 시작(1라운드)에 부른다
+    if (round === 1) for (const m of [...all]) if (alive(m) && m.monster) trySummon(m, round);
     // TODO(기획 미정): 행동 순서 규칙의 패시브 단계(교전 시작 시 발동)는 EngagementMods가 담당한다.
     // 속도 높은 순. 속도가 같으면 공격 측 먼저, 그다음은 편성 순서.
     queue = all
@@ -403,6 +445,8 @@ export function resolveEngagement(
     }
   }
 
+  // 소환체·분신은 교전이 끝나면 사라진다
+  for (const sq of [attacker, defender]) sq.members = sq.members.filter((m) => !m.summoned);
   const winner = !squadAlive(defender) ? attacker.id : !squadAlive(attacker) ? defender.id : null;
   emit({
     type: 'end',
