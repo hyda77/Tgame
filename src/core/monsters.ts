@@ -21,6 +21,8 @@ export class MonsterRules {
   /** 팩션 패시브가 켜진 부대 id → 팩션 id들 */
   private factionOn = new Map<string, Set<string>>();
   private factions: FactionDef[];
+  /** 팩션 패시브가 켜진 개체 uid → 팩션 id (마물·사람 공통) */
+  private factionMember = new Map<string, string>();
   /** 되살아남을 이미 쓴 개체 uid → 횟수 */
   private revived = new Map<string, number>();
 
@@ -38,8 +40,10 @@ export class MonsterRules {
     // 팩션 패시브: 교전 시작 때 같은 팩션 마물 수로 켜진다
     for (const f of factions) {
       for (const own of [attacker, defender]) {
-        const n = own.members.filter((x) => alive(x) && x.monster?.faction === f.id).length;
-        if (n >= f.passive.minMembers) this.factionOn.set(own.id, (this.factionOn.get(own.id) ?? new Set()).add(f.id));
+        const n = own.members.filter((x) => alive(x) && x.faction === f.id).length;
+        if (n >= f.passive.minMembers) for (const x of own.members) if (alive(x) && x.faction === f.id) this.factionMember.set(x.uid, f.id);
+        const nm = own.members.filter((x) => alive(x) && x.monster?.faction === f.id).length;
+        if (nm >= f.passive.minMembers) this.factionOn.set(own.id, (this.factionOn.get(own.id) ?? new Set()).add(f.id));
       }
     }
   }
@@ -91,6 +95,14 @@ export class MonsterRules {
 
   private instincts<T extends Instinct['type']>(m: MercState, type: T): Extract<Instinct, { type: T }>[] {
     return (m.monster?.instincts ?? []).filter((i): i is Extract<Instinct, { type: T }> => i.type === type);
+  }
+
+  /** 팩션 패시브가 더하는 능력치 (후퇴: 체력이 낮으면 회피). 마물이 없는 교전에서도 쓴다 */
+  factionAdd(m: MercState, stat: StatKey): number {
+    const fid = this.factionMember.get(m.uid);
+    if (!fid || stat !== 'eva') return 0;
+    const lo = this.factions.find((f) => f.id === fid)?.passive.lowHpEva;
+    return lo && m.hp / m.maxHp <= lo.hpBelow ? lo.add : 0;
   }
 
   /** 쓰러진 마물이 되살아난다면 되살아난 체력 (아니면 0). 쓸 때마다 횟수를 센다. */
