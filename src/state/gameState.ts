@@ -1,0 +1,151 @@
+// 게임 상태와 저장 (03-architecture.md 3번): 용병단의 성장 기록과 편성을 하나의 객체로 관리한다.
+// 저장 데이터에는 버전 번호가 있어서, 나중에 형식을 바꿔도 옛 저장이 깨지지 않게 이어받는다.
+// 이 폴더는 Phaser를 모른다. 저장소(localStorage 등)는 Storage 모양의 객체로 바깥에서 받는다.
+import { awardXp, newRecord, pendingPromotion } from '../core/progression';
+import type { XpAward } from '../core/rewards';
+import type { GameData, MercRecord, SquadSetup } from '../core/types';
+
+/** 저장 형식의 버전. 형식이 바뀌면 올리고 migrate에 이어받는 방법을 추가한다. */
+export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'tgame-save';
+
+export interface SaveData {
+  version: number;
+  /** 용병 id → 성장 기록 */
+  mercs: Record<string, MercRecord>;
+  formation: SquadSetup[];
+}
+
+/** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */
+export interface SaveStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export function newSaveData(data: GameData): SaveData {
+  return {
+    version: SAVE_VERSION,
+    mercs: Object.fromEntries(data.mercenaries.map((m) => [m.id, newRecord(m)])),
+    formation: structuredClone(data.presets.defaultFormation),
+  };
+}
+
+export function serialize(save: SaveData): string {
+  return JSON.stringify(save);
+}
+
+export type ParseResult = { ok: true; save: SaveData; repaired: string[] } | { ok: false; reason: string };
+
+/** 옛 버전의 저장을 현재 형식으로 이어받는다. (지금은 버전 1뿐이라 비어 있다) */
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  // 예: if (raw.version === 1) { ...2로 변환...; raw.version = 2; }
+  return raw;
+}
+
+/**
+ * 저장 문자열을 읽어 검사한다. 모르는 용병은 버리고, 빠진 용병은 새로 채우고,
+ * 이상한 레벨은 범위 안으로 고친다. 고친 내용은 repaired에 적는다.
+ */
+export function parseSave(text: string, data: GameData): ParseResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: '저장 데이터를 읽을 수 없습니다' };
+  }
+  if (typeof raw !== 'object' || raw === null) return { ok: false, reason: '저장 데이터 형식이 이상합니다' };
+  const obj = migrate(raw as Record<string, unknown>);
+  if (typeof obj.version !== 'number') return { ok: false, reason: '저장 버전이 없습니다' };
+  if (obj.version > SAVE_VERSION) return { ok: false, reason: '더 새로운 버전의 저장입니다 (게임을 업데이트하세요)' };
+
+  const repaired: string[] = [];
+  const fresh = newSaveData(data);
+  const known = new Set(data.mercenaries.map((m) => m.id));
+  const rules = data.progression;
+  const mercsIn = (obj.mercs ?? {}) as Record<string, Partial<MercRecord>>;
+  const mercs: Record<string, MercRecord> = {};
+  for (const def of data.mercenaries) {
+    const r = mercsIn[def.id];
+    if (!r) {
+      mercs[def.id] = fresh.mercs[def.id];
+      repaired.push(`${def.name}: 기록이 없어 새로 만듦`);
+      continue;
+    }
+    const level = Math.min(rules.maxLevel, Math.max(1, Math.floor(Number(r.level) || 1)));
+    if (level !== r.level) repaired.push(`${def.name}: 레벨을 ${level}로 고침`);
+    mercs[def.id] = {
+      defId: def.id,
+      level,
+      xp: Math.max(0, Math.floor(Number(r.xp) || 0)),
+      promotionStage: Math.min(rules.promotionLevels.length, Math.max(0, Math.floor(Number(r.promotionStage) || 0))),
+      jobId: typeof r.jobId === 'string' ? r.jobId : null,
+    };
+  }
+  for (const id of Object.keys(mercsIn)) if (!known.has(id)) repaired.push(`모르는 용병 ${id} 기록을 버림`);
+
+  // 편성: 모르는 용병이 있거나 형식이 이상하면 기본 편성으로
+  let formation = fresh.formation;
+  if (Array.isArray(obj.formation)) {
+    const f = obj.formation as SquadSetup[];
+    const ok = f.length === data.rules.squad.maxSquads && f.every((s) => Array.isArray(s?.members) && s.members.every((m) => known.has(m.merc)));
+    if (ok) formation = f;
+    else repaired.push('편성이 맞지 않아 기본 편성으로 되돌림');
+  }
+  return { ok: true, save: { version: SAVE_VERSION, mercs, formation }, repaired };
+}
+
+export function saveGame(storage: SaveStorage, save: SaveData): void {
+  storage.setItem(SAVE_KEY, serialize(save));
+}
+
+/** 저장된 게임을 불러온다. 없거나 못 읽으면 새 게임으로 시작한다. */
+export function loadGame(storage: SaveStorage | null, data: GameData): { save: SaveData; note: string | null } {
+  let text: string | null = null;
+  try {
+    text = storage?.getItem(SAVE_KEY) ?? null;
+  } catch {
+    text = null; // 저장소를 못 쓰는 환경(시크릿 창 등)에서도 게임은 돌아가야 한다
+  }
+  if (text === null) return { save: newSaveData(data), note: null };
+  const r = parseSave(text, data);
+  if (!r.ok) return { save: newSaveData(data), note: `${r.reason}. 새 게임으로 시작합니다.` };
+  return { save: r.save, note: r.repaired.length ? `저장 일부를 고쳤습니다 (${r.repaired.length}건)` : null };
+}
+
+export interface LevelUp {
+  defId: string;
+  name: string;
+  from: number;
+  to: number;
+  /** 새로 전직 선택을 기다리게 된 단계 (0=1차, 1=성장 2단계). 없으면 null. */
+  promotion: number | null;
+}
+
+/** 전투 경험치를 성장 기록에 반영한다 (원본은 바꾸지 않는다). */
+export function applyAwards(
+  data: GameData,
+  records: Record<string, MercRecord>,
+  awards: XpAward[],
+): { records: Record<string, MercRecord>; levelUps: LevelUp[] } {
+  const next = { ...records };
+  const levelUps: LevelUp[] = [];
+  for (const a of awards) {
+    const before = next[a.defId];
+    if (!before) continue;
+    const { record, levelsGained } = awardXp(data.progression, before, a.xp);
+    next[a.defId] = record;
+    if (levelsGained.length > 0) {
+      const wasPending = pendingPromotion(data.progression, before);
+      const nowPending = pendingPromotion(data.progression, record);
+      levelUps.push({
+        defId: a.defId,
+        name: a.name,
+        from: before.level,
+        to: record.level,
+        promotion: wasPending === null ? nowPending : null,
+      });
+    }
+  }
+  return { records: next, levelUps };
+}
