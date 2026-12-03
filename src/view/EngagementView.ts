@@ -104,18 +104,25 @@ export class EngagementView {
     this.layer.add([speed.box, speed.label, skip.box, skip.label]);
   }
 
-  private pos(m: MercState, side: Side): { x: number; y: number } {
+  private pos(m: MercState, side: Side, sq?: SquadState): { x: number; y: number } {
     const front = m.row === 0;
     const dx = front ? X_FRONT : X_BACK;
-    const x = side === 'left' ? dx : W - dx;
-    const y = LANE_Y[m.col] + (front ? 0 : BACK_SHIFT);
+    let x = side === 'left' ? dx : W - dx;
+    let y = LANE_Y[m.col] + (front ? 0 : BACK_SHIFT);
+    // 소형 두 마리가 한 칸에 서면 위아래로 살짝 어긋나게 그린다
+    const mates = sq?.members.filter((o) => o.row === m.row && o.col === m.col) ?? [];
+    if (mates.length > 1) {
+      const k = mates.indexOf(m);
+      y += (k === 0 ? -1 : 1) * 14;
+      x += (side === 'left' ? -1 : 1) * (k === 0 ? 0 : 10);
+    }
     return { x, y };
   }
 
   private addSquad(sq: SquadState, side: Side): void {
     const s = this.scene;
     for (const m of sq.members) {
-      const { x, y } = this.pos(m, side);
+      const { x, y } = this.pos(m, side, sq);
       const color = artColor(data, m.art);
       const shadow = s.add.ellipse(0, UNIT_H / 2 - 2, UNIT_W + 8, 10, 0x000000, 0.35);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);

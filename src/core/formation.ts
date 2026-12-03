@@ -1,5 +1,6 @@
 // 부대 편성: 코스트 계산, 편성 검사, 전투용 부대 만들기
 import type { DataIndex } from './dataIndex';
+import { cellErrors } from './cells';
 import { abilitiesOf, jobsOfClass } from './jobs';
 import { statsAtLevel } from './progression';
 import type { MercRecord, MercState, Pos, Side, SquadSetup, SquadState } from './types';
@@ -39,16 +40,12 @@ export function validateFormation(idx: DataIndex, setups: SquadSetup[]): string[
     if (s.members.length > r.maxMembers) errors.push(`${label}: 최대 ${r.maxMembers}명`);
     const cost = squadCost(idx, s);
     if (cost > cap) errors.push(`${label}: 코스트 ${cost}/${cap} 초과`);
-    const seen = new Set<string>();
     for (const m of s.members) {
       if (used.has(m.merc)) errors.push(`${label}: ${idx.merc(m.merc).name} 중복 편성`);
       used.add(m.merc);
       if (idx.merc(m.merc).isHero) heroCount++;
-      const k = `${m.row},${m.col}`;
-      if (m.row < 0 || m.row >= r.rows || m.col < 0 || m.col >= r.cols) errors.push(`${label}: 자리 범위 밖`);
-      if (seen.has(k)) errors.push(`${label}: 한 자리에 둘`);
-      seen.add(k);
     }
+    errors.push(...cellErrors(label, s.members, (id) => idx.monster(id)?.body ?? 'medium', r.rows, r.cols));
   });
   if (heroCount !== 1) errors.push('주인공은 정확히 1명 편성해야 합니다');
   return errors;
