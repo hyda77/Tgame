@@ -3,7 +3,11 @@ import { resolveEngagement } from '../src/core/combat';
 import { EngagementMods } from '../src/core/passives';
 import { gameData } from '../src/data';
 import { validateGameData } from '../src/core/dataIndex';
+import { indexData } from '../src/core/dataIndex';
 import { ctx, idx, squad } from './helpers';
+
+/** 팩션 패시브를 뺀 데이터: 군집·우두머리 규칙만 따로 확인한다 */
+const plain = indexData({ ...gameData, factions: [] });
 
 const mk = (side: 'player' | 'enemy', id: string, members: { merc: string; row: number; col: number }[]) => squad(side, id, { members });
 const human = () => mk('player', 'p', [{ merc: 'borg', row: 0, col: 1 }]);
@@ -26,9 +30,9 @@ describe('군집', () => {
     const solo = goblins(1);
     const pack = goblins(3);
     const big = goblins(6);
-    const ms = new EngagementMods(idx, human(), solo);
-    const mp = new EngagementMods(idx, human(), pack);
-    const mb = new EngagementMods(idx, human(), big);
+    const ms = new EngagementMods(plain, human(), solo);
+    const mp = new EngagementMods(plain, human(), pack);
+    const mb = new EngagementMods(plain, human(), big);
     const base = solo.members[0].atk;
     expect(ms.stat(solo.members[0], 'atk', 1)).toBeCloseTo(base, 5);
     expect(mp.stat(pack.members[0], 'atk', 1)).toBeCloseTo(base * 1.12, 5); // 동료 2마리 × 6%
@@ -38,14 +42,14 @@ describe('군집', () => {
 
   it('쓰러진 동료는 세지 않는다 (줄어들면 약해진다)', () => {
     const pack = goblins(3);
-    const m = new EngagementMods(idx, human(), pack);
+    const m = new EngagementMods(plain, human(), pack);
     pack.members[1].status = 'wounded';
     expect(m.stat(pack.members[0], 'atk', 1)).toBeCloseTo(pack.members[0].atk * 1.06, 5);
   });
 
   it('다른 종족끼리는 군집이 되지 않는다', () => {
     const mixed = mk('enemy', 'm', [{ merc: 'goblin', row: 0, col: 0 }, { merc: 'orc', row: 0, col: 1 }, { merc: 'skeleton', row: 0, col: 2 }]);
-    const m = new EngagementMods(idx, human(), mixed);
+    const m = new EngagementMods(plain, human(), mixed);
     expect(m.stat(mixed.members[0], 'atk', 1)).toBeCloseTo(mixed.members[0].atk, 5);
   });
 });
@@ -57,14 +61,14 @@ describe('우두머리', () => {
 
   it('우두머리가 살아 있으면 울부짖기로 아군 공격이 오른다 (군집과 함께)', () => {
     const h = horde();
-    const m = new EngagementMods(idx, human(), h);
+    const m = new EngagementMods(plain, human(), h);
     // 오크: 군집(같은 종족 오크 2마리 동료 × 5%) × 울부짖기 1.12
     expect(m.stat(h.members[1], 'atk', 1)).toBeCloseTo(h.members[1].atk * 1.1 * 1.12, 5);
   });
 
   it('우두머리가 쓰러지면 무리가 약해진다: 군집·울부짖기가 사라지고 공격·방어 ×0.9', () => {
     const h = horde();
-    const m = new EngagementMods(idx, human(), h);
+    const m = new EngagementMods(plain, human(), h);
     h.members[0].status = 'wounded';
     expect(m.stat(h.members[1], 'atk', 1)).toBeCloseTo(h.members[1].atk * 0.9, 5);
     expect(m.stat(h.members[1], 'def', 1)).toBeCloseTo(h.members[1].def * 0.9, 5);
@@ -72,7 +76,7 @@ describe('우두머리', () => {
 
   it('우두머리가 없던 부대는 약해지지 않는다', () => {
     const p = mk('enemy', 'p', [{ merc: 'orc', row: 0, col: 1 }]);
-    const m = new EngagementMods(idx, human(), p);
+    const m = new EngagementMods(plain, human(), p);
     expect(m.stat(p.members[0], 'atk', 1)).toBeCloseTo(p.members[0].atk, 5);
   });
 });
@@ -140,5 +144,33 @@ describe('마물 전투 전체', () => {
     const r = resolveEngagement(ctx(7), a, d);
     expect(r.events.at(-1)?.type).toBe('end');
     expect(r.events.some((e) => e.type === 'attack' && e.actor === d.members[0].uid)).toBe(true);
+  });
+});
+
+describe('팩션 패시브 (오크·고블린 연합)', () => {
+  const human = () => squad('player', 'h', { members: [{ merc: 'leon', row: 0, col: 0 }] });
+  const mk = (ids: string[]) => squad('enemy', 'e', { members: ids.map((merc, i) => ({ merc, row: i < 2 ? 0 : 1, col: i % 3 })) });
+  it('연합 마물이 2마리 이상일 때만 켜진다: 방어가 낮아지고 1라운드 피해가 늘어난다', () => {
+    const solo = mk(['orc']);
+    const pair = mk(['orc', 'goblin_archer']);
+    const off = new EngagementMods(plain, human(), pair);
+    const one = new EngagementMods(idx, human(), solo);
+    const on = new EngagementMods(idx, human(), pair);
+    const orcPair = pair.members[0];
+    expect(on.stat(orcPair, 'def', 1)).toBeLessThan(off.stat(orcPair, 'def', 1));
+    expect(one.stat(solo.members[0], 'def', 1)).toBe(plain && new EngagementMods(plain, human(), solo).stat(solo.members[0], 'def', 1));
+    expect(on.monsters.damageMult(orcPair, 1)).toBeGreaterThan(off.monsters.damageMult(orcPair, 1));
+    expect(on.monsters.damageMult(orcPair, 2)).toBe(1);
+  });
+  it('다른 팩션 마물은 영향을 받지 않는다', () => {
+    const undead = mk(['skeleton', 'ghoul']);
+    const a = new EngagementMods(idx, human(), undead);
+    const b = new EngagementMods(plain, human(), undead);
+    expect(a.stat(undead.members[0], 'def', 1)).toBe(b.stat(undead.members[0], 'def', 1));
+  });
+  it('오크 대족장이 데이터에 있고 우두머리다', () => {
+    const w = idx.monster('orc_warlord')!;
+    expect(w.leader).toBe(true);
+    expect(w.faction).toBe('orc_goblin');
   });
 });

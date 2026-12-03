@@ -209,6 +209,23 @@ export interface MonsterDef extends Omit<MercenaryDef, 'classId' | 'tactics'> {
   description: string;
 }
 
+/** 팩션 패시브: 같은 팩션 마물이 부대에 minMembers마리 이상이면 그 부대의 해당 팩션 마물에게 적용 */
+export interface FactionDef {
+  id: string;
+  name: string;
+  passive: {
+    name: string;
+    minMembers: number;
+    /** 1라운드 피해 배율 */
+    firstRoundDamage?: number;
+    /** 부대에 우두머리가 살아 있는 동안의 능력치 배율 */
+    leaderAliveMult?: { atk?: number; def?: number };
+    /** 항상 적용되는 능력치 배율 (약점 등) */
+    statMult?: { atk?: number; def?: number; mdef?: number };
+    description: string;
+  };
+}
+
 /** 전투 중 용병이 가진 마물 정보 */
 export interface MonsterInfo {
   species: string;
@@ -426,6 +443,8 @@ export interface GameData {
   mercenaries: MercenaryDef[];
   enemies: MercenaryDef[];
   monsters: MonsterDef[];
+  /** 팩션 패시브 (13-enemies.md) */
+  factions: FactionDef[];
   terrain: TerrainDef[];
   orders: OrderDef[];
   stages: StageDef[];
