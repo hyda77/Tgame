@@ -222,6 +222,8 @@ export interface FactionDef {
     leaderAliveMult?: { atk?: number; def?: number };
     /** 항상 적용되는 능력치 배율 (약점 등) */
     statMult?: { atk?: number; def?: number; mdef?: number };
+    /** 되살아남: 쓰러질 때 교전당 max번, 최대 체력의 hpRatio로 일어난다 (소환체 제외) */
+    revive?: { hpRatio: number; max: number };
     description: string;
   };
 }
@@ -590,6 +592,8 @@ export type EngagementEvent =
       amount: number;
       /** true면 회복 (재생·흡혈). 아니면 피해 */
       heal?: boolean;
+      /** true면 쓰러졌다가 되살아남 (화면에서 다시 세운다) */
+      revive?: boolean;
     }
   | {
       /** 소환·분열로 새 개체가 나타남 */

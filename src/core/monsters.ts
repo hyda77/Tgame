@@ -21,6 +21,8 @@ export class MonsterRules {
   /** 팩션 패시브가 켜진 부대 id → 팩션 id들 */
   private factionOn = new Map<string, Set<string>>();
   private factions: FactionDef[];
+  /** 되살아남을 이미 쓴 개체 uid → 횟수 */
+  private revived = new Map<string, number>();
 
   constructor(attacker: SquadState, defender: SquadState, factions: FactionDef[] = []) {
     this.factions = factions;
@@ -89,6 +91,16 @@ export class MonsterRules {
 
   private instincts<T extends Instinct['type']>(m: MercState, type: T): Extract<Instinct, { type: T }>[] {
     return (m.monster?.instincts ?? []).filter((i): i is Extract<Instinct, { type: T }> => i.type === type);
+  }
+
+  /** 쓰러진 마물이 되살아난다면 되살아난 체력 (아니면 0). 쓸 때마다 횟수를 센다. */
+  tryRevive(m: MercState): number {
+    const mine = this.members.find((x) => x.m === m);
+    if (!mine || !m.monster || !this.factionOn.get(mine.own.id)?.has(m.monster.faction)) return 0;
+    const rv = this.factions.find((f) => f.id === m.monster!.faction)?.passive.revive;
+    if (!rv || (this.revived.get(m.uid) ?? 0) >= rv.max) return 0;
+    this.revived.set(m.uid, (this.revived.get(m.uid) ?? 0) + 1);
+    return Math.max(1, Math.round(m.maxHp * rv.hpRatio));
   }
 
   /** 돌진·강타: 1라운드 공격 피해 배율 */

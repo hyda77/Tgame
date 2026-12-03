@@ -138,6 +138,17 @@ export function resolveEngagement(
       targetHp: target.hp,
       down,
     });
+    if (down) {
+      // 어둠 동맹: 쓰러져도 한 번 되살아난다
+      const back = mods.monsters.tryRevive(target);
+      if (back > 0) {
+        target.status = 'ok';
+        target.hp = back;
+        down = false;
+        statsOf(ctx, target.uid).downs -= 1;
+        emit({ type: 'note', line: `${target.name}: 되살아남! (체력 ${back})`, round, target: target.uid, targetHp: back, amount: back, heal: true, revive: true });
+      }
+    }
     if (!evaded) {
       mods.onAttackHit(actor, target);
       // 흡혈: 준 피해의 일부를 회복한다 (구울·흡혈귀)
