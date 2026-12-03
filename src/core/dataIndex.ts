@@ -90,7 +90,7 @@ export function validateGameData(data: GameData): string[] {
         errors.push(`클래스 ${c.id}: 전술 ${t} 없음`);
         continue;
       }
-      if (td.skill !== '@basic' && td.skill !== '@active' && !c.skills.includes(td.skill))
+      if (td.skill !== '@basic' && !c.skills.includes(td.skill))
         errors.push(`클래스 ${c.id}: 전술 ${t}의 스킬 ${td.skill}을(를) 이 클래스가 못 씀`);
     }
     if (!data.assets[c.art]) errors.push(`클래스 ${c.id}: 그림 ID ${c.art}가 assets에 없음`);
@@ -105,7 +105,7 @@ export function validateGameData(data: GameData): string[] {
   for (const sk of data.skills) if (!sk.description) errors.push(`스킬 ${sk.id}: 설명이 비어 있음`);
   for (const t of data.terrain) if (!data.assets[t.art]) errors.push(`지형 ${t.id}: 그림 ID ${t.art} 없음`);
   for (const t of data.tactics) {
-    if (t.skill !== '@basic' && t.skill !== '@active' && !ids.skill.has(t.skill)) errors.push(`전술 ${t.id}: 스킬 ${t.skill} 없음`);
+    if (t.skill !== '@basic' && !ids.skill.has(t.skill)) errors.push(`전술 ${t.id}: 스킬 ${t.skill} 없음`);
     if (t.target === 'class_enemy' && (!t.targetClass || !ids.cls.has(t.targetClass)))
       errors.push(`전술 ${t.id}: class_enemy 대상에 올바른 targetClass가 필요함`);
     if (t.when.type === 'enemy_has_class' && !ids.cls.has(t.when.classId))

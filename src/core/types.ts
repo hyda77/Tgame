@@ -81,6 +81,8 @@ export interface SkillDef {
   /** enemy_random일 때 노리는 적 수 */
   targets?: number;
   effects?: EffectDef[];
+  /** 전술 스킬(전직 액티브)을 자동으로 쓰는 조건. 전술 칸과 별개로 항상 켜져 있다. */
+  useWhen?: ConditionDef;
   /** 전직 스킬이면 얻는 단계 (2 = 성장 2단계) */
   stage?: number;
   /** 능력치(atk) 대비 배율 */
@@ -124,7 +126,7 @@ export interface TacticDef {
   id: string;
   name: string;
   when: ConditionDef;
-  /** 스킬 id. '@basic'은 그 용병 클래스의 기본 공격, '@active'는 전직 액티브 스킬을 뜻한다. */
+  /** 스킬 id. '@basic'은 그 용병 클래스의 기본 공격을 뜻한다. */
   skill: string;
   target: TargetRule;
   /** target이 class_enemy일 때 노릴 클래스 */

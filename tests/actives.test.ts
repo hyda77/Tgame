@@ -13,24 +13,25 @@ const mk = (side: 'player' | 'enemy', id: string, members: { merc: string; row: 
 const attacks = (r: ReturnType<typeof resolveEngagement>, skill: string) =>
   r.events.filter((e) => e.type === 'attack' && e.skill === skill);
 
-describe('액티브 스킬: 전술 연결', () => {
-  it('@active 전술은 액티브가 있으면 그 스킬을, 없으면 건너뛰고 기본 공격을 쓴다', () => {
-    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['smash'] }, { 0: ['t_active'] });
+describe('전술 스킬: 자동 사용', () => {
+  it('조건 없는 전술 스킬은 기본 공격보다 먼저 쓰고, 스킬이 없으면 기본 공격', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['smash'] });
     const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
     expect(chooseAction(idx, a.members[0], a, d, 1)?.skillId).toBe('smash');
     a.members[0].actives = [];
     expect(chooseAction(idx, a.members[0], a, d, 1)?.skillId).toBe(idx.cls(a.members[0].classId).basicSkill);
   });
 
-  it('조건부 액티브: 2라운드부터', () => {
-    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['smash'] }, { 0: ['t_active_r2', 't_weakest'] });
+  it('쓰는 조건(useWhen)이 안 맞으면 기본 공격: 방어 태세는 내 체력 60% 이하일 때만', () => {
+    const a = mk('player', 'a', [{ merc: 'borg', row: 0, col: 1 }], { 0: ['defensive_stance'] });
     const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
-    expect(chooseAction(idx, a.members[0], a, d, 1)?.skillId).not.toBe('smash');
-    expect(chooseAction(idx, a.members[0], a, d, 2)?.skillId).toBe('smash');
+    expect(chooseAction(idx, a.members[0], a, d, 1)?.skillId).not.toBe('defensive_stance');
+    a.members[0].hp = Math.floor(a.members[0].maxHp * 0.5);
+    expect(chooseAction(idx, a.members[0], a, d, 1)?.skillId).toBe('defensive_stance');
   });
 });
 
-describe('액티브 스킬: 대상 모양과 여러 번 공격', () => {
+describe('전술 스킬: 대상 모양과 여러 번 공격', () => {
   const foes = () =>
     mk('enemy', 'd', [
       { merc: 'e_shield', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_shield', row: 0, col: 2 },
@@ -38,7 +39,7 @@ describe('액티브 스킬: 대상 모양과 여러 번 공격', () => {
     ]);
 
   it('쓸어베기(enemy_front): 적 전열 모두를 한 번씩, 후열은 치지 않는다', () => {
-    const a = mk('player', 'a', [{ merc: 'borg', row: 0, col: 1 }], { 0: ['sweep'] }, { 0: ['t_active'] });
+    const a = mk('player', 'a', [{ merc: 'borg', row: 0, col: 1 }], { 0: ['sweep'] });
     const d = foes();
     const r = resolveEngagement(ctx(3), a, d);
     const first = r.events.filter((e) => e.type === 'attack' && e.actor === a.members[0].uid).slice(0, 3);
@@ -46,10 +47,10 @@ describe('액티브 스킬: 대상 모양과 여러 번 공격', () => {
   });
 
   it('마법 폭풍(enemy_all)은 적 전체, 화살비(enemy_random)는 서로 다른 3명', () => {
-    const a = mk('player', 'a', [{ merc: 'kei', row: 1, col: 1 }], { 0: ['arcane_storm'] }, { 0: ['t_active'] });
+    const a = mk('player', 'a', [{ merc: 'kei', row: 1, col: 1 }], { 0: ['arcane_storm'] });
     const r = resolveEngagement(ctx(3), a, foes());
     expect(attacks(r, 'arcane_storm').length).toBeGreaterThanOrEqual(4);
-    const b = mk('player', 'b', [{ merc: 'pip', row: 1, col: 1 }], { 0: ['arrow_rain'] }, { 0: ['t_active'] });
+    const b = mk('player', 'b', [{ merc: 'pip', row: 1, col: 1 }], { 0: ['arrow_rain'] });
     const d = foes();
     const r2 = resolveEngagement(ctx(5), b, d);
     const firstThree = attacks(r2, 'arrow_rain').slice(0, 3).map((e) => (e.type === 'attack' ? e.target : ''));
@@ -57,7 +58,7 @@ describe('액티브 스킬: 대상 모양과 여러 번 공격', () => {
   });
 
   it('연속 베기(hits 2): 한 행동에 같은 적을 두 번 공격한다', () => {
-    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['double_slash'] }, { 0: ['t_active'] });
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['double_slash'] });
     const d = mk('enemy', 'd', [{ merc: 'e_shield', row: 0, col: 1 }]);
     d.members[0].hp = d.members[0].maxHp = 9999;
     const r = resolveEngagement(ctx(2), a, d);
@@ -65,7 +66,7 @@ describe('액티브 스킬: 대상 모양과 여러 번 공격', () => {
   });
 });
 
-describe('액티브 스킬: 부가 효과', () => {
+describe('전술 스킬: 부가 효과', () => {
   const dummy = () => {
     const d = mk('enemy', 'd', [{ merc: 'e_shield', row: 0, col: 1 }]);
     d.members[0].hp = d.members[0].maxHp = 9999;
@@ -74,7 +75,7 @@ describe('액티브 스킬: 부가 효과', () => {
   };
 
   it('저격: 회피 100%인 적도 맞힌다', () => {
-    const a = mk('player', 'a', [{ merc: 'pip', row: 1, col: 1 }], { 0: ['snipe'] }, { 0: ['t_active'] });
+    const a = mk('player', 'a', [{ merc: 'pip', row: 1, col: 1 }], { 0: ['snipe'] });
     const d = dummy();
     d.members[0].eva = 100;
     const r = resolveEngagement(ctx(4), a, d);
@@ -82,7 +83,7 @@ describe('액티브 스킬: 부가 효과', () => {
   });
 
   it('폭발: 반동으로 자신이 피해를 입지만 쓰러지지는 않는다', () => {
-    const a = mk('player', 'a', [{ merc: 'kei', row: 1, col: 1 }], { 0: ['explosion'] }, { 0: ['t_active'] });
+    const a = mk('player', 'a', [{ merc: 'kei', row: 1, col: 1 }], { 0: ['explosion'] });
     a.members[0].hp = 3;
     const r = resolveEngagement(ctx(4), a, dummy());
     const note = r.events.find((e) => e.type === 'note');
@@ -91,11 +92,12 @@ describe('액티브 스킬: 부가 효과', () => {
 
   it('방어 태세: 쓴 라운드에 받는 피해가 반으로 준다', () => {
     const mkDef = (stance: boolean) => {
-      const a = mk('player', 'a', [{ merc: 'borg', row: 0, col: 1 }], stance ? { 0: ['defensive_stance'] } : {}, stance ? { 0: ['t_active'] } : {});
+      const a = mk('player', 'a', [{ merc: 'borg', row: 0, col: 1 }], stance ? { 0: ['defensive_stance'] } : {});
       const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
       d.members[0].spd = 1;
       a.members[0].spd = 99; // 내가 먼저 태세
-      a.members[0].hp = a.members[0].maxHp = 9999;
+      a.members[0].maxHp = 9999;
+      a.members[0].hp = 5000; // 체력 60% 이하여야 방어 태세를 쓴다
       a.members[0].eva = 0;
       d.members[0].crit = 0;
       return { a, d };
@@ -105,19 +107,21 @@ describe('액티브 스킬: 부가 효과', () => {
     resolveEngagement(ctx(9), s.a, s.d);
     const n = mkDef(false);
     resolveEngagement(ctx(9), n.a, n.d);
-    expect(s.a.members[0].maxHp - s.a.members[0].hp).toBeLessThan(n.a.members[0].maxHp - n.a.members[0].hp);
+    expect(5000 - s.a.members[0].hp).toBeLessThan(5000 - n.a.members[0].hp);
   });
 
   it('속박: 행동 순서가 맨 뒤로 밀린다', () => {
-    const a = mk('player', 'a', [{ merc: 'fin', row: 1, col: 1 }], { 0: ['shackle'] }, { 0: ['t_active'] });
-    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_shield', row: 0, col: 2 }]);
+    const a = mk('player', 'a', [{ merc: 'fin', row: 1, col: 1 }], { 0: ['shackle'] });
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_shield', row: 0, col: 1 }, { merc: 'e_thug', row: 0, col: 2 }]);
     a.members[0].spd = 50;
     d.members[0].spd = 40;
     d.members[1].spd = 10;
+    d.members[2].spd = 60; // 나보다 빠른 적이 있어야 속박을 쓴다 (조건: 나보다 빠른 적이 있을 때)
+    for (const m of d.members) m.hp = m.maxHp = 99999;
     const r = resolveEngagement(ctx(1), a, d);
     const round1 = r.events.slice(1, r.events.findIndex((e, i) => i > 0 && e.type === 'round'));
     const actors = round1.map((e) => ('actor' in e ? e.actor : '')).filter(Boolean);
-    expect(actors[0]).toBe(a.members[0].uid);
+    expect(actors[0]).toBe(d.members[2].uid);
     expect(actors.indexOf(d.members[0].uid)).toBeGreaterThan(actors.indexOf(d.members[1].uid));
   });
 });
@@ -264,9 +268,11 @@ describe('생존·반응·누적·방해·치유', () => {
   });
 
   it('받아치기 자세: 회피하면 즉시 반격한다', () => {
-    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['riposte'] }, { 0: ['t_active'] });
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }], { 0: ['riposte'] });
     a.members[0].eva = 100;
     a.members[0].spd = 99;
+    a.members[0].maxHp = 9999;
+    a.members[0].hp = 3000; // 체력 70% 이하여야 받아치기 자세를 쓴다
     // 회피에는 상한이 있어 확률이 걸리므로 여러 시드 중 반격이 나오는 경우가 있어야 한다
     let counters = 0;
     for (let seed = 1; seed <= 20; seed++) {
