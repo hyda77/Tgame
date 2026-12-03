@@ -109,7 +109,7 @@ export function resolveEngagement(
       const raw =
         mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
         (crit ? rules.engagement.critMultiplier : 1);
-      let damage = Math.max(1, Math.round(raw * mods.takeFirstHit(target)));
+      let damage = Math.max(1, Math.round(raw * mods.takeFirstHit(target) * mods.monsters.firstHitMult(target)));
       // 쓰러지는 타격을 버틴다 (철옹성): 체력 1이 남는다
       if (damage >= target.hp && mods.trySurvive(target)) {
         damage = target.hp - 1;
@@ -214,7 +214,7 @@ export function resolveEngagement(
     const ins = m.monster?.instincts.find((i) => i.type === 'summon');
     if (!ins || ins.type !== 'summon') return;
     const key = `${m.uid}:summon`;
-    while ((spawnCount.get(key) ?? 0) < ins.max) {
+    while ((spawnCount.get(key) ?? 0) < ins.max + mods.monsters.summonExtra(m)) {
       const u = spawnUnit(idx, squadOf(m), m, ins.monster, ins.ratio, ++serial);
       if (!u) return; // 자리가 없으면 실패
       spawnCount.set(key, (spawnCount.get(key) ?? 0) + 1);

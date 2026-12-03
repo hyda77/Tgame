@@ -391,6 +391,90 @@
       ],
       "faction": "kingdom",
       "commander": true
+    },
+    {
+      "id": "c_zealot",
+      "name": "광신도 전사",
+      "classId": "warrior",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 86,
+        "atk": 12,
+        "def": 7,
+        "mdef": 4,
+        "spd": 6,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "faction": "cult"
+    },
+    {
+      "id": "c_fanatic",
+      "name": "광신도 창병",
+      "classId": "spearman",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 80,
+        "atk": 11,
+        "def": 9,
+        "mdef": 4,
+        "spd": 6,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_front",
+        "t_weakest"
+      ],
+      "faction": "cult"
+    },
+    {
+      "id": "c_priest",
+      "name": "교단 사제",
+      "classId": "healer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 56,
+        "atk": 7,
+        "def": 3,
+        "mdef": 11,
+        "spd": 6,
+        "move": 2,
+        "crit": 0,
+        "eva": 2
+      },
+      "tactics": [
+        "t_heal_50",
+        "t_weakest"
+      ],
+      "faction": "cult"
+    },
+    {
+      "id": "c_fallen_paladin",
+      "name": "타락한 성기사",
+      "classId": "tank",
+      "grade": "elite",
+      "stats": {
+        "maxHp": 145,
+        "atk": 14,
+        "def": 15,
+        "mdef": 8,
+        "spd": 4,
+        "move": 2,
+        "crit": 4,
+        "eva": 0
+      },
+      "tactics": [
+        "t_front",
+        "t_weakest"
+      ],
+      "faction": "cult",
+      "commander": true
     }
   ]
 }

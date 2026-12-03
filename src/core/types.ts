@@ -230,6 +230,12 @@ export interface FactionDef {
     frontTakenMult?: number;
     /** 되살아남: 쓰러질 때 교전당 max번, 최대 체력의 hpRatio로 일어난다 (소환체 제외) */
     revive?: { hpRatio: number; max: number };
+    /** 제물: 같은 부대에서 쓰러진 아군 1명당 공격 ×(1+perFallen), 최대 max */
+    sacrifice?: { perFallen: number; max: number };
+    /** 악마 소환 연결: 팩션 패시브가 켜져 있으면 소환 본능의 횟수가 +extra */
+    summonExtra?: number;
+    /** 고대 수호: 개체가 처음 맞는 피해 배율 */
+    firstHitTakenMult?: number;
     /** 후퇴: 체력이 hpBelow 비율 이하면 회피 +add */
     lowHpEva?: { hpBelow: number; add: number };
     description: string;
