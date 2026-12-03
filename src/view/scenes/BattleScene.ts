@@ -6,6 +6,7 @@ import type { EngagementPrediction } from '../../core/predict';
 import type { EngagementResult, Pos, SquadState } from '../../core/types';
 import { artColor } from '../art';
 import { openClassGuide } from '../ClassGuide';
+import { metEnemyIds } from '../../core/briefing';
 import { EngagementView } from '../EngagementView';
 import { battleXpAwards } from '../../core/rewards';
 import { applyAwards } from '../../state/gameState';
@@ -403,6 +404,8 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.say(`${result.log[0]} (아군 중상 ${downs.player}, 적 중상 ${downs.enemy})`);
+    for (const id of metEnemyIds(this.battle.state.squads, result)) session.seen.add(id);
+    save();
     const view = new EngagementView(this, result, this.battle.squad(result.attackerSquad), this.battle.squad(result.defenderSquad));
     await view.play();
   }

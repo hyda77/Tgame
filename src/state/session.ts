@@ -10,6 +10,8 @@ export interface Session {
   nextSeed: number;
   /** 불러오기에서 알릴 말이 있으면 (예: 저장이 일부 고쳐짐) */
   note: string | null;
+  /** 만나 본 적의 종류 id */
+  seen: Set<string>;
   /** 지금 고른 스테이지 (저장하지 않음, 기본 첫 스테이지) */
   stageId: string;
 }
@@ -21,6 +23,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     records: save.mercs,
     nextSeed: Math.floor(Math.random() * 1_000_000),
     note,
+    seen: new Set(save.seen),
     stageId: data.stages[0].id,
   };
 }
@@ -29,7 +32,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
 export function persistSession(session: Session, storage: SaveStorage | null, version: number): void {
   if (!storage) return;
   try {
-    saveGame(storage, { version, mercs: session.records, formation: session.formation });
+    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen] });
   } catch {
     // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
   }

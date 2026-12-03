@@ -14,6 +14,8 @@ export interface SaveData {
   /** 용병 id → 성장 기록 */
   mercs: Record<string, MercRecord>;
   formation: SquadSetup[];
+  /** 만나 본 적의 종류 id (적 정보 ???를 공개하는 데 쓴다) */
+  seen: string[];
 }
 
 /** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */
@@ -28,6 +30,7 @@ export function newSaveData(data: GameData): SaveData {
     version: SAVE_VERSION,
     mercs: Object.fromEntries(data.mercenaries.map((m) => [m.id, newRecord(m)])),
     formation: structuredClone(data.presets.defaultFormation),
+    seen: [],
   };
 }
 
@@ -92,7 +95,8 @@ export function parseSave(text: string, data: GameData): ParseResult {
     if (ok) formation = f;
     else repaired.push('편성이 맞지 않아 기본 편성으로 되돌림');
   }
-  return { ok: true, save: { version: SAVE_VERSION, mercs, formation }, repaired };
+  const seen = Array.isArray(obj.seen) ? (obj.seen as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen }, repaired };
 }
 
 export function saveGame(storage: SaveStorage, save: SaveData): void {
