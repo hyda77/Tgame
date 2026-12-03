@@ -124,7 +124,7 @@ export interface TacticDef {
   id: string;
   name: string;
   when: ConditionDef;
-  /** 스킬 id. '@basic'은 그 용병 클래스의 기본 공격을 뜻한다. */
+  /** 스킬 id. '@basic'은 그 용병 클래스의 기본 공격, '@active'는 전직 액티브 스킬을 뜻한다. */
   skill: string;
   target: TargetRule;
   /** target이 class_enemy일 때 노릴 클래스 */
@@ -487,6 +487,24 @@ export type EngagementEvent =
       skill: string;
       amount: number;
       targetHp: number;
+    }
+  | {
+      /** 버프·디버프·자세 등 피해가 없는 스킬 */
+      type: 'buff';
+      line: string;
+      round: number;
+      actor: string;
+      skill: string;
+      targets: string[];
+    }
+  | {
+      /** 반동 같은 부가 피해. 대상 체력만 갱신한다 */
+      type: 'note';
+      line: string;
+      round: number;
+      target: string;
+      targetHp: number;
+      amount: number;
     }
   | { type: 'end'; line: string; reason: 'wiped' | 'rounds'; winnerSquad: string | null };
 

@@ -163,6 +163,45 @@
       },
       "skill": "heal",
       "target": "lowest_hp_ally"
+    },
+    {
+      "id": "t_active",
+      "name": "액티브 스킬 사용 (항상)",
+      "when": {
+        "type": "always"
+      },
+      "skill": "@active",
+      "target": "lowest_hp_enemy"
+    },
+    {
+      "id": "t_active_hp50",
+      "name": "액티브 스킬 (내 체력 50% 이하)",
+      "when": {
+        "type": "self_hp_below",
+        "value": 0.5
+      },
+      "skill": "@active",
+      "target": "lowest_hp_enemy"
+    },
+    {
+      "id": "t_active_r2",
+      "name": "액티브 스킬 (2라운드부터)",
+      "when": {
+        "type": "round_at_least",
+        "value": 2
+      },
+      "skill": "@active",
+      "target": "lowest_hp_enemy"
+    },
+    {
+      "id": "t_active_hurt",
+      "name": "액티브 스킬 (아군 체력 60% 이하)",
+      "when": {
+        "type": "any_ally_hp_below",
+        "value": 0.6
+      },
+      "skill": "@active",
+      "target": "lowest_hp_enemy"
     }
   ]
 }

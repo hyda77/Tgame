@@ -23,16 +23,20 @@ export const EFFECT_TYPES = new Set([
  * 전투에서 실제로 동작하는 효과 type. 여기에 없는 효과를 가진 능력은 화면에 '효과 준비 중'으로 표시한다.
  * 새 규칙 묶음을 구현할 때마다 여기에 추가한다.
  */
-export const IMPLEMENTED_EFFECTS = new Set(['stat', 'enemy_stat', 'pierce', 'damage_mult', 'target_eva', 'extra_attack']);
+export const IMPLEMENTED_EFFECTS = new Set([
+  'stat', 'enemy_stat', 'pierce', 'damage_mult', 'target_eva', 'extra_attack',
+  // 액티브 스킬 묶음
+  'crit_bonus', 'ignore_eva', 'column_splash', 'recoil', 'slow_target', 'push_back_order', 'ally_stat', 'damage_taken_mult',
+]);
 
 /** 이 패시브의 효과가 모두 전투에 구현되어 있는가 */
 export function passiveReady(p: PassiveDef): boolean {
   return p.effects.every((e) => IMPLEMENTED_EFFECTS.has(e.type) && !(e.type === 'enemy_stat' && e.who === 'first_target'));
 }
 
-/** 전직 액티브 스킬은 아직 전투에서 쓰이지 않는다 (규칙 묶음 구현 전). */
-export function skillReady(): boolean {
-  return false;
+/** 이 액티브 스킬의 효과가 모두 전투에 구현되어 있는가 */
+export function skillReady(s: SkillDef): boolean {
+  return (s.effects ?? []).every((e) => IMPLEMENTED_EFFECTS.has(e.type));
 }
 
 /** 한 클래스에서 고를 수 있는 직업들 */

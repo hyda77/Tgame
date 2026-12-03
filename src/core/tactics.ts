@@ -25,7 +25,7 @@ export function hasFrontAlive(squad: SquadState): boolean {
  * 그 밖의 사거리와 치유는 어느 줄에서든 쓸 수 있다.
  */
 export function canUseFromPosition(skill: SkillDef, actor: MercState, own: SquadState): boolean {
-  if (skill.kind === 'heal' || skill.reach !== 'melee') return true;
+  if (skill.kind !== 'damage' || skill.reach !== 'melee') return true;
   return actor.row === 0 || !hasFrontAlive(own);
 }
 
@@ -119,13 +119,21 @@ function tryUse(
   skillId: string,
   rule: TargetRule,
   targetClass?: string,
+  fromActive = false,
 ): ActionChoice | null {
   const skill = idx.skill(skillId);
   if (!canUseFromPosition(skill, actor, own)) return null;
   if (skill.kind === 'heal') {
-    if (!ALLY_RULES.includes(rule)) return null;
+    // 전직 액티브 치유는 전술 대상 규칙과 상관없이 가장 다친 아군을 고른다
+    if (!fromActive && !ALLY_RULES.includes(rule)) return null;
     const t = pickAlly(own.members.filter(alive));
     return t ? { skillId, targetUid: t.uid, tacticId: null } : null;
+  }
+  if (skill.kind !== 'damage') {
+    // 버프·디버프·자세: 대상은 combat.ts가 스킬의 targeting으로 정한다. 쓸 수 있는 대상이 있는지만 본다.
+    if (!fromActive) return null;
+    if (skill.targeting === 'enemy_one' && enemy.members.filter(alive).length === 0) return null;
+    return { skillId, targetUid: actor.uid, tacticId: null };
   }
   if (ALLY_RULES.includes(rule)) return null;
   const t = pickEnemy(rule, legalEnemyTargets(skill, enemy), targetClass);
@@ -148,8 +156,11 @@ export function chooseAction(
   for (const tid of actor.tactics) {
     const t: TacticDef = idx.tactic(tid);
     if (!conditionMet(t.when, actor, own, enemy, round)) continue;
-    const skillId = t.skill === '@basic' ? cls.basicSkill : t.skill;
-    const choice = tryUse(idx, actor, own, enemy, skillId, t.target, t.targetClass);
+    // '@active': 이 용병의 전직 액티브 스킬. 없으면 이 전술은 건너뛴다.
+    const fromActive = t.skill === '@active';
+    const skillId = t.skill === '@basic' ? cls.basicSkill : fromActive ? actor.actives[0] : t.skill;
+    if (!skillId) continue;
+    const choice = tryUse(idx, actor, own, enemy, skillId, t.target, t.targetClass, fromActive);
     if (choice) return { ...choice, tacticId: tid };
   }
   for (const rule of idx.data.rules.fallbackTargets) {

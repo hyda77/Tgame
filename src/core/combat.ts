@@ -2,14 +2,16 @@
 // 행동 순서: (패시브는 이후 단계) → 진영 무관 속도 높은 순, 속도가 같으면 공격 측 먼저.
 import type { DataIndex } from './dataIndex';
 import type { Rng } from './rng';
-import { EngagementMods } from './passives';
+import { EngagementMods, type StatKey } from './passives';
 import { chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
   EngagementEvent,
+  EffectDef,
   EngagementResult,
   MercState,
   MercStats,
   Pos,
+  SkillDef,
   SquadState,
 } from './types';
 
@@ -58,16 +60,165 @@ export function resolveEngagement(
   log.push(`${attacker.name} → ${defender.name} 교전 시작`);
   let reason: 'wiped' | 'rounds' = 'rounds';
 
+  /** 효과 목록에서 type이 같은 첫 효과 */
+  const effOf = (skill: { effects?: EffectDef[] }, type: string): EffectDef | undefined =>
+    skill.effects?.find((e) => e.type === type);
+  const num = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
+
+  /** 한 번의 공격: 회피 → 치명타 → 피해. 확률은 치명타·회피에만 있다 (피해 무작위 폭 없음). */
+  const strike = (
+    actor: MercState,
+    target: MercState,
+    skill: SkillDef,
+    round: number,
+    firstAttackThisRound: boolean,
+    extra: boolean,
+    opts: { power: number; tag?: string },
+  ): { dealt: number; down: boolean } => {
+    const evaded = effOf(skill, 'ignore_eva')
+      ? false
+      : rng.next() * 100 < Math.min(Math.max(0, mods.stat(target, 'eva', round) + mods.targetEvaAdd(actor)), rules.engagement.evaCap);
+    let crit = false;
+    let dealt = 0;
+    let down = false;
+    if (!evaded) {
+      const critBonus = num(effOf(skill, 'crit_bonus')?.add, 0);
+      crit = rng.next() * 100 < Math.min(mods.stat(actor, 'crit', round) + critBonus, rules.engagement.critCap);
+      // TODO(기획 미정): 피해 공식은 시제품용 임시 공식
+      // 공격 × 스킬배율 × K/(K+방어) × 지형 × 명령 × 패시브·스킬 보정 × 치명타 (방어는 속성에 따라 물리/마법, 방어 무시 적용)
+      const K = rules.engagement.defConstant;
+      const skillPierce = num(effOf(skill, 'pierce')?.amount, 0);
+      const defense =
+        mods.stat(target, skill.damageType === 'magic' ? 'mdef' : 'def', round) * (1 - Math.min(0.8, mods.pierce(actor) + skillPierce));
+      const terrainMult = idx.terrain(ctx.terrainAt(squadOf(target).pos)).damageTakenMult;
+      const orderMult = squadOf(actor).orderEffects.damageMult ?? 1;
+      const takenMult = (squadOf(target).orderEffects.damageTakenMult ?? 1) * mods.takenMult(target, round);
+      const passiveMult = mods.damageMult(actor, target, round, firstAttackThisRound);
+      const raw =
+        mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
+        (crit ? rules.engagement.critMultiplier : 1);
+      const damage = Math.max(1, Math.round(raw));
+      dealt = Math.min(damage, target.hp);
+      target.hp -= dealt;
+      down = target.hp <= 0;
+      if (down) target.status = 'wounded';
+      statsOf(ctx, actor.uid).damage += dealt;
+      statsOf(ctx, target.uid).taken += dealt;
+      if (down) statsOf(ctx, target.uid).downs += 1;
+    }
+    const result = evaded ? ' 회피!' : `${crit ? ' 치명타!' : ''} -${dealt}${down ? ' 중상!' : ''}`;
+    emit({
+      type: 'attack',
+      line: `${actor.name}: ${skill.name}${opts.tag ?? ''} → ${target.name}${result}`,
+      round,
+      actor: actor.uid,
+      target: target.uid,
+      skill: skill.id,
+      damage: dealt,
+      ...(extra ? { extra: true } : {}),
+      crit,
+      evaded,
+      targetHp: target.hp,
+      down,
+    });
+    return { dealt, down };
+  };
+
+  /** 이번 라운드에 아직 행동하지 않은 용병 (속박·순서 조작용). 라운드마다 새로 채운다. */
+  let queue: MercState[] = [];
+
+  /** 피해 없는 스킬 (버프·디버프·자세) */
+  const useSupport = (actor: MercState, skill: SkillDef, round: number): void => {
+    const mine = squadOf(actor);
+    const foe = enemyOf(mine);
+    const mates = mine.members.filter(alive);
+    let targets: MercState[] = [];
+    switch (skill.targeting) {
+      case 'self':
+        targets = [actor];
+        break;
+      case 'line':
+        targets = mates.filter((m) => m.row === actor.row);
+        break;
+      case 'ally_all':
+        targets = mates;
+        break;
+      case 'ally_one': {
+        // 자신을 뺀 가장 다친 아군. 혼자면 자신.
+        const others = mates.filter((m) => m !== actor);
+        const pool = others.length > 0 ? others : mates;
+        targets = [pool.reduce((b, m) => (m.hp / m.maxHp < b.hp / b.maxHp ? m : b))];
+        break;
+      }
+      case 'enemy_one': {
+        // 아직 행동하지 않은 적 중 가장 빠른 적 (없으면 가장 빠른 적)
+        const foes = foe.members.filter(alive);
+        const waiting = foes.filter((m) => queue.includes(m));
+        const pool = waiting.length > 0 ? waiting : foes;
+        targets = pool.length > 0 ? [pool.reduce((b, m) => (mods.stat(m, 'spd', round) > mods.stat(b, 'spd', round) ? m : b))] : [];
+        break;
+      }
+      default:
+        targets = [];
+    }
+    for (const e of skill.effects ?? []) {
+      for (const t of targets) {
+        if (e.type === 'damage_taken_mult') mods.addTakenMult(t.uid, num(e.mult, 1), round, round + num(e.rounds, 1) - 1);
+        else if (e.type === 'ally_stat') mods.addTempStat(t.uid, e.stat as StatKey, num(e.add, 0), round, round + num(e.rounds, 1) - 1);
+        else if (e.type === 'push_back_order') {
+          // 이번 라운드 행동 순서를 맨 뒤로
+          const i = queue.indexOf(t);
+          if (i >= 0) {
+            queue.splice(i, 1);
+            queue.push(t);
+          }
+        }
+      }
+    }
+    emit({
+      type: 'buff',
+      line: `${actor.name}: ${skill.name} → ${targets.map((t) => t.name).join(', ') || '(대상 없음)'}`,
+      round,
+      actor: actor.uid,
+      skill: skill.id,
+      targets: targets.map((t) => t.uid),
+    });
+  };
+
+  /** 피해 스킬의 대상 목록 (스킬의 대상 모양에 따라) */
+  const damageTargets = (actor: MercState, skill: SkillDef, picked: MercState): MercState[] => {
+    const foe = enemyOf(squadOf(actor));
+    const living = foe.members.filter(alive);
+    switch (skill.targeting) {
+      case 'enemy_front': {
+        const front = living.filter((m) => m.row === 0);
+        return front.length > 0 ? front : living;
+      }
+      case 'enemy_all':
+        return living;
+      case 'enemy_random': {
+        const pool = [...living];
+        const out: MercState[] = [];
+        for (let i = 0; i < (skill.targets ?? 1) && pool.length > 0; i++) {
+          out.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
+        }
+        return out;
+      }
+      default:
+        return [picked];
+    }
+  };
+
   /** 행동 한 번: 전술로 스킬과 대상을 골라 실행한다. 공격이나 치유를 했으면 그 종류를, 아무것도 못 했으면 null. */
   const act = (actor: MercState, round: number, firstAttackThisRound: boolean, extra: boolean): 'attack' | 'heal' | null => {
-    const own = squadOf(actor);
-    const foe = enemyOf(own);
-    const choice = chooseAction(idx, actor, own, foe, round);
+    const mine = squadOf(actor);
+    const foe = enemyOf(mine);
+    const choice = chooseAction(idx, actor, mine, foe, round);
     if (!choice) return null;
     const skill = idx.skill(choice.skillId);
     let target = find(choice.targetUid);
     // 집중 공격 명령: 피해를 주는 스킬은 모두 체력이 가장 낮은 적 한 명을 노린다
-    if (skill.kind === 'damage' && own.orderEffects.focusFire) {
+    if (skill.kind === 'damage' && mine.orderEffects.focusFire && (skill.targeting ?? 'single') === 'single') {
       target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
     }
     const tag = extra ? '(추가)' : '';
@@ -89,49 +240,44 @@ export function resolveEngagement(
       return 'heal';
     }
 
-    // 회피 → 치명타 → 피해. 확률은 치명타·회피에만 있다 (피해 무작위 폭 없음).
-    const targetEva = mods.stat(target, 'eva', round) + mods.targetEvaAdd(actor);
-    const evaded = rng.next() * 100 < Math.min(Math.max(0, targetEva), rules.engagement.evaCap);
-    let crit = false;
-    let dealt = 0;
-    let down = false;
-    if (!evaded) {
-      crit = rng.next() * 100 < Math.min(mods.stat(actor, 'crit', round), rules.engagement.critCap);
-      // TODO(기획 미정): 피해 공식은 시제품용 임시 공식
-      // 공격 × 스킬배율 × K/(K+방어) × 지형 × 명령 × 패시브 보정 × 치명타 (방어는 속성에 따라 물리/마법, 방어 무시 적용)
-      const K = rules.engagement.defConstant;
-      const defense = mods.stat(target, skill.damageType === 'magic' ? 'mdef' : 'def', round) * (1 - mods.pierce(actor));
-      const terrainMult = idx.terrain(ctx.terrainAt(squadOf(target).pos)).damageTakenMult;
-      const orderMult = own.orderEffects.damageMult ?? 1;
-      const takenMult = squadOf(target).orderEffects.damageTakenMult ?? 1;
-      const passiveMult = mods.damageMult(actor, target, round, firstAttackThisRound);
-      const raw =
-        mods.stat(actor, 'atk', round) * skill.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
-        (crit ? rules.engagement.critMultiplier : 1);
-      const damage = Math.max(1, Math.round(raw));
-      dealt = Math.min(damage, target.hp);
-      target.hp -= dealt;
-      down = target.hp <= 0;
-      if (down) target.status = 'wounded';
-      statsOf(ctx, actor.uid).damage += dealt;
-      statsOf(ctx, target.uid).taken += dealt;
-      if (down) statsOf(ctx, target.uid).downs += 1;
+    if (skill.kind !== 'damage') {
+      useSupport(actor, skill, round);
+      return null; // 공격도 치유도 아니므로 추가 공격 판정은 없다
     }
-    const result = evaded ? ' 회피!' : `${crit ? ' 치명타!' : ''} -${dealt}${down ? ' 중상!' : ''}`;
-    emit({
-      type: 'attack',
-      line: `${actor.name}: ${skill.name}${tag} → ${target.name}${result}`,
-      round,
-      actor: actor.uid,
-      target: target.uid,
-      skill: skill.id,
-      damage: dealt,
-      ...(extra ? { extra: true } : {}),
-      crit,
-      evaded,
-      targetHp: target.hp,
-      down,
-    });
+
+    const targets = damageTargets(actor, skill, target);
+    const hits = skill.hits ?? 1;
+    const splash = effOf(skill, 'column_splash');
+    let totalDealt = 0;
+    for (const t of targets) {
+      for (let h = 0; h < hits; h++) {
+        if (!alive(t) || !alive(actor)) break;
+        const r = strike(actor, t, skill, round, firstAttackThisRound && h === 0, extra, {
+          power: skill.power,
+          tag: hits > 1 ? `${tag}(${h + 1}/${hits})` : tag,
+        });
+        totalDealt += r.dealt;
+        // 같은 열 뒷줄에 번지는 피해 (볼트 폭발)
+        if (splash && t.row === 0) {
+          const behind = squadOf(t).members.find((m) => alive(m) && m.row === 1 && m.col === t.col);
+          if (behind) strike(actor, behind, skill, round, false, extra, { power: skill.power * num(splash.mult, 0.5), tag: `${tag}(번짐)` });
+        }
+        if (r.down) break;
+      }
+    }
+    // 반동: 준 피해의 일부를 스스로 입는다 (쓰러지지는 않는다)
+    const recoil = effOf(skill, 'recoil');
+    if (recoil && totalDealt > 0 && alive(actor)) {
+      const amount = Math.min(Math.max(1, Math.round(totalDealt * num(recoil.ratio, 0.2))), actor.hp - 1);
+      if (amount > 0) {
+        actor.hp -= amount;
+        statsOf(ctx, actor.uid).taken += amount;
+        emit({ type: 'note', line: `${actor.name}: 반동 -${amount}`, round, target: actor.uid, targetHp: actor.hp, amount });
+      }
+    }
+    // 적 속도 감소 (일격): 남은 교전 동안
+    const slow = effOf(skill, 'slow_target');
+    if (slow && alive(target)) mods.addTempStat(target.uid, 'spd', num(slow.add, -2), round + 1, 99);
     return 'attack';
   };
 
@@ -141,14 +287,15 @@ export function resolveEngagement(
     emit({ type: 'round', round, line: `── ${round}라운드 ──` });
     // TODO(기획 미정): 행동 순서 규칙의 패시브 단계(교전 시작 시 발동)는 EngagementMods가 담당한다.
     // 속도 높은 순. 속도가 같으면 공격 측 먼저, 그다음은 편성 순서.
-    const order = all
+    queue = all
       .map((m, i) => ({ m, i, atk: m.side === attacker.side ? 0 : 1 }))
       .filter((x) => alive(x.m))
       .map((x) => ({ ...x, spd: mods.stat(x.m, 'spd', round) }))
       .sort((a, b) => b.spd - a.spd || a.atk - b.atk || a.i - b.i)
       .map((x) => x.m);
 
-    for (const actor of order) {
+    while (queue.length > 0) {
+      const actor = queue.shift()!;
       if (!alive(actor)) continue; // 먼저 움직인 쪽이 쓰러뜨리면 행동 불가
       const did = act(actor, round, true, false);
       if (ended()) {

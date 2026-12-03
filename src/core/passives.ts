@@ -22,10 +22,16 @@ interface StatMod {
 
 const alive = (m: MercState): boolean => m.status === 'ok';
 
+/** 스킬로 생기는 임시 효과: from~to 라운드 동안 유지 */
+interface TempStat { uid: string; stat: StatKey; add: number; from: number; to: number }
+interface TempTaken { uid: string; mult: number; from: number; to: number }
+
 export class EngagementMods {
   private mods: StatMod[] = [];
   /** 교전 시작 때 살아 있던 용병의 패시브 효과 (uid → 효과들) */
   private effectsOf = new Map<string, EffectDef[]>();
+  private temps: TempStat[] = [];
+  private takens: TempTaken[] = [];
 
   constructor(idx: DataIndex, attacker: SquadState, defender: SquadState) {
     for (const own of [attacker, defender]) {
@@ -102,7 +108,27 @@ export class EngagementMods {
       if (mod.perEnemyAlive !== undefined) mult *= 1 + mod.perEnemyAlive * mod.foe.members.filter(alive).length;
       if (mod.add !== undefined) add += mod.add;
     }
+    for (const t of this.temps) if (t.uid === m.uid && t.stat === stat && round >= t.from && round <= t.to) add += t.add;
     return m[stat] * mult + add;
+  }
+
+  // ───────── 스킬 효과 (액티브 스킬이 만드는 임시 효과) ─────────
+
+  /** from~to 라운드 동안 능력치를 더한다 (연막: 회피 +25 / 일격: 적 속도 -2) */
+  addTempStat(uid: string, stat: StatKey, add: number, from: number, to: number): void {
+    this.temps.push({ uid, stat, add, from, to });
+  }
+
+  /** from~to 라운드 동안 받는 피해에 곱한다 (방어 태세·수호·방벽) */
+  addTakenMult(uid: string, mult: number, from: number, to: number): void {
+    this.takens.push({ uid, mult, from, to });
+  }
+
+  /** 스킬 효과로 받는 피해 배율 */
+  takenMult(m: MercState, round: number): number {
+    let mult = 1;
+    for (const t of this.takens) if (t.uid === m.uid && round >= t.from && round <= t.to) mult *= t.mult;
+    return mult;
   }
 
   // ───────── 공격 보정 (방어 무시, 조건부 피해 증가, 회피 감소, 추가 공격) ─────────
