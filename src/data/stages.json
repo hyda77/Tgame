@@ -530,6 +530,148 @@
         }
       ],
       "recommendedLevel": 16
+    },
+    {
+      "id": "stage5",
+      "name": "왕국군 국경 초소",
+      "width": 8,
+      "height": 9,
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
+      "tiles": [
+        "..f..f..",
+        ".#....#.",
+        "...ff...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "...##...",
+        "........"
+      ],
+      "playerStarts": [
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 1,
+          "y": 7
+        },
+        {
+          "x": 6,
+          "y": 7
+        }
+      ],
+      "enemySquads": [
+        {
+          "id": "e1",
+          "name": "기사단 본대",
+          "pos": {
+            "x": 3,
+            "y": 1
+          },
+          "level": 10,
+          "members": [
+            {
+              "merc": "k_commander",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "k_guard",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_knight",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_priest",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "name": "장군 직속대",
+          "pos": {
+            "x": 1,
+            "y": 0
+          },
+          "level": 9,
+          "members": [
+            {
+              "merc": "k_general",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "k_pikeman",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_pikeman",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_archer",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "merc": "k_mage",
+              "row": 1,
+              "col": 2
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "name": "궁정 마법 부대",
+          "pos": {
+            "x": 6,
+            "y": 0
+          },
+          "level": 9,
+          "members": [
+            {
+              "merc": "k_court_mage",
+              "row": 1,
+              "col": 1
+            },
+            {
+              "merc": "k_guard",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_pikeman",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_archer",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "merc": "k_priest",
+              "row": 1,
+              "col": 2
+            }
+          ]
+        }
+      ],
+      "recommendedLevel": 13
     }
   ]
 }
