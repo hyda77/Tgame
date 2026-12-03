@@ -11,6 +11,9 @@ export const FACTION_NAME: Record<string, string> = {
   dragonkin: '용족',
   empire_remnant: '제국 잔재',
   cult: '교단',
+  swamp: '늪지 종족',
+  kingdom: '왕국군',
+  bandit: '도적단',
 };
 export const BODY_NAME: Record<BodyType, string> = { small: '소형', medium: '중형', large: '대형', flying: '비행' };
 const STAT_NAME: Record<string, string> = { atk: '공격', def: '방어', mdef: '마법 방어', spd: '속도' };

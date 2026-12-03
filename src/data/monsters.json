@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 마물 능력치·군집·본능 수치는 시제품용 임시값. 체형 small/large의 칸 규칙, 소환·분열은 임프·슬라임으로 구현(소환체 능력치 ratio 0.5, 교전당 1번은 임시값). 13-enemies.md 참고. 능력치(체력·공격)는 난이도 기준에 맞춰 ×0.84 조정함.",
+  "_todo": "TODO(기획 미정): 마물 능력치·군집·본능 수치는 시제품용 임시값. 체형 small/large의 칸 규칙, 소환·분열은 임프·슬라임으로 구현(소환체 능력치 ratio 0.5, 교전당 1번은 임시값). 13-enemies.md 참고. 능력치(체력·공격)는 난이도 기준에 맞춰 ×0.84 조정함. 늪지 종족·교단·제국 잔재·야생 대장 유닛은 시제품 임시 수치이고 스테이지에는 없다.",
   "items": [
     {
       "id": "goblin",
@@ -511,6 +511,273 @@
           "mult": 1.1
         }
       ]
+    },
+    {
+      "id": "lizardfolk",
+      "name": "도마뱀족 전사",
+      "species": "lizardfolk",
+      "faction": "swamp",
+      "body": "medium",
+      "grade": "skilled",
+      "description": "단단한 비늘의 늪지 전사. 같은 종족이 모이면 방어가 오른다.",
+      "stats": {
+        "maxHp": 105,
+        "atk": 12,
+        "def": 11,
+        "mdef": 4,
+        "spd": 5,
+        "move": 3,
+        "crit": 4,
+        "eva": 2
+      },
+      "attack": {
+        "name": "돌창",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.0
+      }
+    },
+    {
+      "id": "kobold",
+      "name": "코볼트",
+      "species": "kobold",
+      "faction": "swamp",
+      "body": "small",
+      "grade": "nameless",
+      "description": "작은 함정꾼. 뒷줄에서 투창을 던진다. 한 칸에 두 마리까지 선다.",
+      "stats": {
+        "maxHp": 44,
+        "atk": 9,
+        "def": 4,
+        "mdef": 3,
+        "spd": 8,
+        "move": 3,
+        "crit": 8,
+        "eva": 10
+      },
+      "attack": {
+        "name": "투창",
+        "reach": "ranged",
+        "damageType": "physical",
+        "power": 1.0
+      }
+    },
+    {
+      "id": "lizard_chief",
+      "name": "도마뱀족 족장",
+      "species": "lizardfolk",
+      "faction": "swamp",
+      "body": "large",
+      "grade": "elite",
+      "description": "도마뱀족을 이끄는 단단한 대형 전사. 살아 있는 동안 아군의 방어를 높인다. 쓰러지면 무리가 약해진다.",
+      "stats": {
+        "maxHp": 155,
+        "atk": 15,
+        "def": 14,
+        "mdef": 5,
+        "spd": 4,
+        "move": 3,
+        "crit": 5,
+        "eva": 1
+      },
+      "attack": {
+        "name": "족장의 창",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.2
+      },
+      "leader": true,
+      "instincts": [
+        {
+          "type": "howl",
+          "who": "allies",
+          "stat": "def",
+          "mult": 1.1
+        }
+      ]
+    },
+    {
+      "id": "ancient_golem",
+      "name": "고대 수호자 골렘",
+      "species": "golem",
+      "faction": "empire_remnant",
+      "body": "large",
+      "grade": "elite",
+      "description": "유적을 지키는 거대한 골렘. 물리 방어가 매우 높고 느리다. 처음 맞는 피해를 줄이는 고대 수호를 받는다.",
+      "stats": {
+        "maxHp": 190,
+        "atk": 14,
+        "def": 22,
+        "mdef": 8,
+        "spd": 2,
+        "move": 2,
+        "crit": 0,
+        "eva": 0
+      },
+      "attack": {
+        "name": "거석 주먹",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.2
+      },
+      "leader": true
+    },
+    {
+      "id": "high_priest",
+      "name": "대사제장",
+      "species": "high_priest",
+      "faction": "cult",
+      "body": "medium",
+      "grade": "elite",
+      "description": "교단의 대사제장. 교전 시작에 임프를 불러내고 살아 있는 동안 교단의 공격을 높인다. 쓰러지면 무리가 약해진다.",
+      "stats": {
+        "maxHp": 100,
+        "atk": 16,
+        "def": 5,
+        "mdef": 13,
+        "spd": 6,
+        "move": 2,
+        "crit": 6,
+        "eva": 4
+      },
+      "attack": {
+        "name": "암흑 의식",
+        "reach": "ranged",
+        "damageType": "magic",
+        "power": 1.1
+      },
+      "leader": true,
+      "instincts": [
+        {
+          "type": "summon",
+          "monster": "imp",
+          "ratio": 0.5,
+          "max": 1
+        },
+        {
+          "type": "howl",
+          "who": "allies",
+          "stat": "atk",
+          "mult": 1.1
+        }
+      ]
+    },
+    {
+      "id": "hydra_alpha",
+      "name": "히드라 우두머리",
+      "species": "hydra",
+      "faction": "wild",
+      "body": "large",
+      "grade": "elite",
+      "description": "수많은 머리로 세 번 공격하는 야생 마물의 대장.",
+      "stats": {
+        "maxHp": 185,
+        "atk": 12,
+        "def": 10,
+        "mdef": 5,
+        "spd": 5,
+        "move": 3,
+        "crit": 5,
+        "eva": 2
+      },
+      "attack": {
+        "name": "머리 물기",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 0.65,
+        "hits": 3
+      },
+      "leader": true
+    },
+    {
+      "id": "troll_king",
+      "name": "트롤 왕",
+      "species": "troll",
+      "faction": "wild",
+      "body": "large",
+      "grade": "elite",
+      "description": "매 라운드 크게 회복하는 대형 괴물의 왕.",
+      "stats": {
+        "maxHp": 190,
+        "atk": 15,
+        "def": 11,
+        "mdef": 4,
+        "spd": 4,
+        "move": 3,
+        "crit": 4,
+        "eva": 1
+      },
+      "attack": {
+        "name": "거대 몽둥이",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.1
+      },
+      "leader": true,
+      "instincts": [
+        {
+          "type": "regen",
+          "ratio": 0.12
+        }
+      ]
+    },
+    {
+      "id": "giant_slime",
+      "name": "거대 슬라임",
+      "species": "slime",
+      "faction": "wild",
+      "body": "medium",
+      "grade": "elite",
+      "description": "맞을수록 갈라져 수가 늘어나는 거대한 점액.",
+      "stats": {
+        "maxHp": 150,
+        "atk": 10,
+        "def": 6,
+        "mdef": 3,
+        "spd": 5,
+        "move": 2,
+        "crit": 0,
+        "eva": 0
+      },
+      "attack": {
+        "name": "몸통 박치기",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.0
+      },
+      "leader": true,
+      "instincts": [
+        {
+          "type": "split",
+          "max": 2
+        }
+      ]
+    },
+    {
+      "id": "wyvern_alpha",
+      "name": "와이번 우두머리",
+      "species": "wyvern",
+      "faction": "wild",
+      "body": "flying",
+      "grade": "elite",
+      "description": "하늘을 지배하는 와이번의 우두머리. 근접 공격은 잘 맞지 않는다.",
+      "stats": {
+        "maxHp": 150,
+        "atk": 15,
+        "def": 9,
+        "mdef": 6,
+        "spd": 10,
+        "move": 4,
+        "crit": 8,
+        "eva": 7
+      },
+      "attack": {
+        "name": "독침 꼬리",
+        "reach": "ranged",
+        "damageType": "physical",
+        "power": 1.15
+      },
+      "leader": true
     }
   ]
 }

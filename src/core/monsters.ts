@@ -25,6 +25,8 @@ export class MonsterRules {
   private factionMember = new Map<string, string>();
   /** 개체 uid → 그 개체가 속한 부대 (팩션 패시브용) */
   private squadOfUid = new Map<string, SquadState>();
+  /** 이미 한 번 맞은 개체 uid (고대 수호) */
+  private hitOnce = new Set<string>();
   /** 되살아남을 이미 쓴 개체 uid → 횟수 */
   private revived = new Map<string, number>();
 
@@ -78,6 +80,7 @@ export class MonsterRules {
       const fp = this.factions.find((f) => f.id === m.monster!.faction)!.passive;
       const k = stat as 'atk' | 'def' | 'mdef';
       if (fp.statMult?.[k]) mult *= fp.statMult[k]!;
+      if (stat === 'atk') mult *= this.sacrificeMult(m);
       if (fp.leaderAliveMult && (stat === 'atk' || stat === 'def') && mine.own.members.some((x) => alive(x) && x.monster?.leader)) {
         mult *= fp.leaderAliveMult[stat] ?? 1;
       }
@@ -99,6 +102,31 @@ export class MonsterRules {
     return (m.monster?.instincts ?? []).filter((i): i is Extract<Instinct, { type: T }> => i.type === type);
   }
 
+  /** 고대 수호: 개체가 처음 맞는 피해 배율 (처음 한 번만 1보다 작다) */
+  firstHitMult(m: MercState): number {
+    const fid = this.factionMember.get(m.uid);
+    const mult = fid ? this.factions.find((f) => f.id === fid)?.passive.firstHitTakenMult : undefined;
+    if (!mult || this.hitOnce.has(m.uid)) return 1;
+    this.hitOnce.add(m.uid);
+    return mult;
+  }
+
+  /** 소환 본능의 추가 횟수 (악마 소환 연결) */
+  summonExtra(m: MercState): number {
+    const fid = this.factionMember.get(m.uid);
+    return fid ? (this.factions.find((f) => f.id === fid)?.passive.summonExtra ?? 0) : 0;
+  }
+
+  /** 제물: 같은 부대에서 쓰러진 아군이 많을수록 공격이 오른다 */
+  private sacrificeMult(m: MercState): number {
+    const fid = this.factionMember.get(m.uid);
+    const sc = fid ? this.factions.find((f) => f.id === fid)?.passive.sacrifice : undefined;
+    const own = this.squadOfUid.get(m.uid);
+    if (!sc || !own) return 1;
+    const fallen = own.members.filter((x) => !x.summoned && x.status === 'wounded').length;
+    return 1 + Math.min(sc.max, sc.perFallen * fallen);
+  }
+
   /** 사람 적의 팩션 패시브가 곱하는 능력치 배율 (속도 약점, 지휘 체계). 마물은 statMult가 따로 처리한다. */
   humanFactionMult(m: MercState, stat: StatKey | 'spd'): number {
     if (m.monster) return 1;
@@ -106,6 +134,7 @@ export class MonsterRules {
     if (!fid) return 1;
     const fp = this.factions.find((f) => f.id === fid)!.passive;
     let mult = (fp.statMult as Record<string, number | undefined> | undefined)?.[stat] ?? 1;
+    if (stat === 'atk') mult *= this.sacrificeMult(m);
     const own = this.squadOfUid.get(m.uid);
     if (fp.leaderAliveMult && (stat === 'atk' || stat === 'def') && own?.members.some((x) => alive(x) && x.commander)) mult *= fp.leaderAliveMult[stat] ?? 1;
     return mult;

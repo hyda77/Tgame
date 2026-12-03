@@ -249,3 +249,36 @@ describe('팩션 패시브: 왕국군 (사람 적)', () => {
     expect(mods.monsters.factionTakenMult(f.members[1])).toBe(1);
   });
 });
+
+describe('팩션 패시브: 늪지·제국 잔재·교단, 야생 대장', () => {
+  const human = () => squad('player', 'h', { members: [{ merc: 'leon', row: 0, col: 0 }, { merc: 'borg', row: 0, col: 1 }] });
+  const mk = (ids: [string, number, number][]) => squad('enemy', 'e', { members: ids.map(([merc, row, col]) => ({ merc, row, col })) });
+  it('늪지: 2마리 이상이면 방어 +10%', () => {
+    const f = mk([['lizardfolk', 0, 0], ['kobold', 1, 0]]);
+    const solo = mk([['lizardfolk', 0, 0]]);
+    const a = new EngagementMods(idx, human(), f);
+    const b = new EngagementMods(idx, human(), solo);
+    expect(a.stat(f.members[0], 'def', 1)).toBeCloseTo(b.stat(solo.members[0], 'def', 1) * 1.1);
+  });
+  it('제국 잔재: 개체가 처음 맞는 피해만 줄어든다', () => {
+    const f = mk([['golem', 0, 0]]);
+    const mods = new EngagementMods(idx, human(), f);
+    expect(mods.monsters.firstHitMult(f.members[0])).toBe(0.8);
+    expect(mods.monsters.firstHitMult(f.members[0])).toBe(1);
+  });
+  it('교단: 쓰러진 아군이 늘수록 공격이 오르고, 소환 횟수가 늘어난다', () => {
+    const f = mk([['c_zealot', 0, 0], ['c_fanatic', 0, 1], ['c_priest', 1, 0]]);
+    const mods = new EngagementMods(idx, human(), f);
+    const base = mods.stat(f.members[0], 'atk', 1);
+    f.members[2].status = 'wounded';
+    expect(mods.stat(f.members[0], 'atk', 1)).toBeCloseTo(base * 1.05);
+    const p = mk([['high_priest', 1, 0], ['c_zealot', 0, 0]]);
+    expect(new EngagementMods(idx, human(), p).monsters.summonExtra(p.members[0])).toBe(1);
+  });
+  it('야생 대장 4종, 도마뱀족 족장, 고대 수호자 골렘, 대사제장이 데이터에 있다', () => {
+    for (const id of ['hydra_alpha', 'troll_king', 'giant_slime', 'wyvern_alpha', 'lizard_chief', 'ancient_golem', 'high_priest']) {
+      expect(idx.monster(id)?.leader).toBe(true);
+    }
+    expect(idx.monster('hydra_alpha')!.attack.hits).toBe(3);
+  });
+});
