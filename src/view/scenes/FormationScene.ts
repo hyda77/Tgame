@@ -16,6 +16,7 @@ import { runSimulation } from '../../core/simulate';
 import { newSaveData } from '../../state/gameState';
 import { drawArt } from '../art';
 import { openClassGuide } from '../ClassGuide';
+import { openMercInfo } from '../MercInfo';
 import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
@@ -245,7 +246,7 @@ export class FormationScene extends Phaser.Scene {
       W - 12 - 56 - 6,
       y0 + 42,
       56,
-      42,
+      20,
       '비우기',
       () => {
         session.formation = removeAt(session.formation, at);
@@ -255,6 +256,18 @@ export class FormationScene extends Phaser.Scene {
     );
     this.add_(rm.box);
     this.add_(rm.label);
+    const info = makeButton(
+      this,
+      W - 12 - 56 - 6,
+      y0 + 64,
+      56,
+      20,
+      promo !== null ? '전직!' : '정보',
+      () => openMercInfo(this, def.id, () => this.refresh()),
+      { size: 11, color: promo !== null ? '#1a1208' : T.text, fill: promo !== null ? C.accent : C.panel2 },
+    );
+    this.add_(info.box);
+    this.add_(info.label);
   }
 
   private drawRoster(): void {

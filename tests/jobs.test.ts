@@ -106,3 +106,16 @@ describe('전직 규칙', () => {
     expect(abilitiesOf(idx, at('hale', 5))).toEqual({ passives: [], actives: [] });
   });
 });
+
+describe('효과 구현 표시', () => {
+  it('구현된 효과만 가진 패시브는 준비됨, 아직 규칙이 없는 효과는 준비 중', async () => {
+    const { passiveReady, skillReady } = await import('../src/core/jobs');
+    expect(passiveReady(idx.passive('sharp_blade'))).toBe(true);
+    expect(passiveReady(idx.passive('corrode'))).toBe(true);
+    expect(passiveReady(idx.passive('flurry'))).toBe(true);
+    expect(passiveReady(idx.passive('iron_wall'))).toBe(false); // 대신 맞기 미구현
+    expect(passiveReady(idx.passive('restraint'))).toBe(false); // 첫 공격 대상 디버프 미구현
+    expect(passiveReady(idx.passive('stalwart'))).toBe(false); // 쓰러지는 타격 버팀 미구현
+    expect(skillReady()).toBe(false);
+  });
+});
