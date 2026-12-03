@@ -221,7 +221,16 @@ export function resolveEngagement(
     if (skill.kind === 'damage' && mine.orderEffects.focusFire && (skill.targeting ?? 'single') === 'single') {
       target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
     }
-    const tag = extra ? '(추가)' : '';
+    let tag = extra ? '(추가)' : '';
+    // 대신 맞기·도발: 단일 대상 공격의 대상이 바뀐다
+    if (skill.kind === 'damage' && (skill.targeting ?? 'single') === 'single') {
+      const legal = legalEnemyTargets(skill, foe);
+      const taker = mods.redirectTarget(target, round, (m) => legal.includes(m));
+      if (taker) {
+        target = taker;
+        tag += '[대신 맞기]';
+      }
+    }
 
     if (skill.kind === 'heal') {
       const amount = Math.max(0, Math.min(Math.round(mods.stat(actor, 'atk', round) * skill.power), target.maxHp - target.hp));

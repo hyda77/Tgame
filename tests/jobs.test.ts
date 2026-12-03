@@ -113,7 +113,7 @@ describe('효과 구현 표시', () => {
     expect(passiveReady(idx.passive('sharp_blade'))).toBe(true);
     expect(passiveReady(idx.passive('corrode'))).toBe(true);
     expect(passiveReady(idx.passive('flurry'))).toBe(true);
-    expect(passiveReady(idx.passive('iron_wall'))).toBe(false); // 대신 맞기 미구현
+    expect(passiveReady(idx.passive('iron_wall'))).toBe(true);
     expect(passiveReady(idx.passive('restraint'))).toBe(false); // 첫 공격 대상 디버프 미구현
     expect(passiveReady(idx.passive('stalwart'))).toBe(false); // 쓰러지는 타격 버팀 미구현
     expect(skillReady(idx.skill('smash'))).toBe(true);

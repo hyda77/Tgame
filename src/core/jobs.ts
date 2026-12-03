@@ -27,6 +27,8 @@ export const IMPLEMENTED_EFFECTS = new Set([
   'stat', 'enemy_stat', 'pierce', 'damage_mult', 'target_eva', 'extra_attack',
   // 액티브 스킬 묶음
   'crit_bonus', 'ignore_eva', 'column_splash', 'recoil', 'slow_target', 'push_back_order', 'ally_stat', 'damage_taken_mult',
+  // 어그로 묶음
+  'redirect', 'taunt',
 ]);
 
 /** 이 패시브의 효과가 모두 전투에 구현되어 있는가 */

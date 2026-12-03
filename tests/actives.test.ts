@@ -120,3 +120,59 @@ describe('액티브 스킬: 부가 효과', () => {
     expect(actors.indexOf(d.members[0].uid)).toBeGreaterThan(actors.indexOf(d.members[1].uid));
   });
 });
+
+describe('어그로: 대신 맞기와 도발', () => {
+  const targetsByRound = (r: ReturnType<typeof resolveEngagement>, enemyUids: Set<string>) => {
+    const byRound = new Map<number, Set<string>>();
+    for (const e of r.events) {
+      if (e.type === 'attack' && enemyUids.has(e.actor)) {
+        (byRound.get(e.round) ?? byRound.set(e.round, new Set()).get(e.round)!).add(e.target);
+      }
+    }
+    return byRound;
+  };
+  const setup = (passives: Record<number, string[]>) => {
+    const a = mk('player', 'a', [
+      { merc: 'borg', row: 0, col: 0 }, { merc: 'tam', row: 0, col: 2 }, { merc: 'sera', row: 1, col: 1 }, { merc: 'pip', row: 1, col: 0 },
+    ]);
+    for (const [i, p] of Object.entries(passives)) a.members[Number(i)].passives = p;
+    for (const m of a.members) { m.hp = m.maxHp = 9999; m.eva = 0; }
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }]);
+    return { a, d, enemyUids: new Set(d.members.map((m) => m.uid)) };
+  };
+
+  it('철벽: 1라운드 모든 공격을 불워크가 대신 맞고, 2라운드부터는 풀린다', () => {
+    const { a, d, enemyUids } = setup({ 0: ['iron_wall'] });
+    a.members[1].hp = 5000; // 2라운드부터는 체력이 낮은 tam이 노려진다
+    d.members[0].tactics = d.members[1].tactics = ['t_weakest'];
+    const r = resolveEngagement(ctx(1), a, d);
+    const by = targetsByRound(r, enemyUids);
+    expect([...by.get(1)!]).toEqual([a.members[0].uid]);
+    expect([...by.get(2)!].some((u) => u !== a.members[0].uid)).toBe(true);
+  });
+
+  it('영역: 전열 아군을 향한 공격만 대신 맞고 후열 공격은 그대로', () => {
+    const { a, d, enemyUids } = setup({ 2: ['domain'] }); // sera(후열)가 영역
+    d.members[0].tactics = d.members[1].tactics = ['t_weakest'];
+    const r = resolveEngagement(ctx(2), a, d);
+    for (const e of r.events) {
+      if (e.type === 'attack' && enemyUids.has(e.actor)) expect(e.target).not.toBe(a.members[1].uid); // tam(전열)은 맞지 않는다
+    }
+  });
+
+  it('우선순위: 철벽 > 영역 > 쇄진(도발)', () => {
+    const { a, d, enemyUids } = setup({ 0: ['crushing_blows'], 1: ['iron_wall'], 2: ['domain'] });
+    const r = resolveEngagement(ctx(3), a, d);
+    expect([...targetsByRound(r, enemyUids).get(1)!]).toEqual([a.members[1].uid]); // 철벽 tam
+    const s2 = setup({ 0: ['crushing_blows'], 2: ['domain'] });
+    const r2 = resolveEngagement(ctx(3), s2.a, s2.d);
+    expect([...targetsByRound(r2, s2.enemyUids).get(1)!].every((u) => u === s2.a.members[2].uid || u === s2.a.members[3].uid || u === s2.a.members[0].uid)).toBe(true);
+  });
+
+  it('도발: 쇄진을 가진 용병만 1라운드에 공격을 끈다', () => {
+    const { a, d, enemyUids } = setup({ 0: ['crushing_blows'] });
+    d.members[0].tactics = d.members[1].tactics = ['t_weakest'];
+    const r = resolveEngagement(ctx(4), a, d);
+    expect([...targetsByRound(r, enemyUids).get(1)!]).toEqual([a.members[0].uid]);
+  });
+});

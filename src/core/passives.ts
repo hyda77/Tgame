@@ -30,6 +30,8 @@ export class EngagementMods {
   private mods: StatMod[] = [];
   /** 교전 시작 때 살아 있던 용병의 패시브 효과 (uid → 효과들) */
   private effectsOf = new Map<string, EffectDef[]>();
+  /** 대신 맞기·도발 효과 (교전 시작 때 살아 있던 용병의 것) */
+  private aggro: { owner: MercState; own: SquadState; kind: 'redirect_all' | 'redirect_front' | 'taunt'; rounds: number }[] = [];
   private temps: TempStat[] = [];
   private takens: TempTaken[] = [];
 
@@ -51,6 +53,11 @@ export class EngagementMods {
   }
 
   private register(e: EffectDef, owner: MercState, own: SquadState, foe: SquadState): void {
+    if (e.type === 'redirect' || e.type === 'taunt') {
+      const kind = e.type === 'taunt' ? 'taunt' : e.scope === 'front_allies' ? 'redirect_front' : 'redirect_all';
+      this.aggro.push({ owner, own, kind, rounds: typeof e.rounds === 'number' ? e.rounds : 1 });
+      return;
+    }
     if (e.type === 'stat' && e.stat !== 'maxHp') {
       const who = e.who as string;
       const ownAlive = own.members.filter(alive);
@@ -110,6 +117,28 @@ export class EngagementMods {
     }
     for (const t of this.temps) if (t.uid === m.uid && t.stat === stat && round >= t.from && round <= t.to) add += t.add;
     return m[stat] * mult + add;
+  }
+
+  // ───────── 어그로: 대신 맞기·도발 ─────────
+
+  /**
+   * 적이 original을 노릴 때 대신 맞을 용병 (없으면 null).
+   * 우선순위: 대신 맞기(모든 공격, 불워크) > 대신 맞기(아군 전열, 방패사제) > 도발(뱅가드). 같으면 편성 순서.
+   * 도발은 공격자가 그 용병을 칠 수 있을 때만 통한다 (canReach).
+   */
+  redirectTarget(original: MercState, round: number, canReach: (m: MercState) => boolean): MercState | null {
+    const rank = { redirect_all: 0, redirect_front: 1, taunt: 2 };
+    let best: { owner: MercState; r: number } | null = null;
+    for (const a of this.aggro) {
+      if (!alive(a.owner) || round > a.rounds) continue;
+      if (!a.own.members.includes(original)) continue; // 같은 편을 지킬 때만
+      if (a.kind === 'redirect_front' && original.row !== 0) continue;
+      if (a.kind === 'taunt' && !canReach(a.owner)) continue;
+      const r = rank[a.kind];
+      if (!best || r < best.r) best = { owner: a.owner, r };
+    }
+    // 이미 가장 우선하는 대신 맞기 용병이 노려진 것이면 그대로 둔다
+    return best && best.owner !== original ? best.owner : null;
   }
 
   // ───────── 스킬 효과 (액티브 스킬이 만드는 임시 효과) ─────────
