@@ -228,3 +228,24 @@ describe('팩션 패시브: 도적단 후퇴 (사람 적)', () => {
     expect(mods.stat(m, 'eva', 1)).toBe(full);
   });
 });
+
+describe('팩션 패시브: 왕국군 (사람 적)', () => {
+  const human = () => squad('player', 'h', { members: [{ merc: 'leon', row: 0, col: 0 }] });
+  const mk = (ids: [string, number, number][]) => squad('enemy', 'e', { members: ids.map(([merc, row, col]) => ({ merc, row, col })) });
+  it('왕국군 2명 이상이면 속도가 느려지고, 지휘관이 있으면 공격·방어가 오른다', () => {
+    const withCmd = mk([['k_guard', 0, 0], ['k_commander', 0, 1]]);
+    const noCmd = mk([['k_guard', 0, 0], ['k_knight', 0, 1]]);
+    const solo = mk([['k_guard', 0, 0]]);
+    const a = new EngagementMods(idx, human(), withCmd);
+    const b = new EngagementMods(idx, human(), noCmd);
+    const c = new EngagementMods(idx, human(), solo);
+    expect(a.stat(withCmd.members[0], 'spd', 1)).toBeCloseTo(c.stat(solo.members[0], 'spd', 1) * 0.93);
+    expect(a.stat(withCmd.members[0], 'def', 1)).toBeGreaterThan(b.stat(noCmd.members[0], 'def', 1));
+  });
+  it('방진: 앞줄만 받는 피해가 줄어든다', () => {
+    const f = mk([['k_guard', 0, 0], ['k_archer', 1, 0]]);
+    const mods = new EngagementMods(idx, human(), f);
+    expect(mods.monsters.factionTakenMult(f.members[0])).toBe(0.95);
+    expect(mods.monsters.factionTakenMult(f.members[1])).toBe(1);
+  });
+});

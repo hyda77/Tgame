@@ -104,7 +104,7 @@ export function resolveEngagement(
         mods.stat(target, skill.damageType === 'magic' ? 'mdef' : 'def', round) * (1 - Math.min(0.8, mods.pierce(actor) + skillPierce));
       const terrainMult = idx.terrain(ctx.terrainAt(squadOf(target).pos)).damageTakenMult;
       const orderMult = squadOf(actor).orderEffects.damageMult ?? 1;
-      const takenMult = (squadOf(target).orderEffects.damageTakenMult ?? 1) * mods.takenMult(target, round);
+      const takenMult = (squadOf(target).orderEffects.damageTakenMult ?? 1) * mods.takenMult(target, round) * mods.monsters.factionTakenMult(target);
       const passiveMult = mods.damageMult(actor, target, round, firstAttackThisRound) * mods.monsters.damageMult(actor, round);
       const raw =
         mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *

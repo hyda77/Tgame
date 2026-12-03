@@ -23,6 +23,8 @@ export class MonsterRules {
   private factions: FactionDef[];
   /** 팩션 패시브가 켜진 개체 uid → 팩션 id (마물·사람 공통) */
   private factionMember = new Map<string, string>();
+  /** 개체 uid → 그 개체가 속한 부대 (팩션 패시브용) */
+  private squadOfUid = new Map<string, SquadState>();
   /** 되살아남을 이미 쓴 개체 uid → 횟수 */
   private revived = new Map<string, number>();
 
@@ -41,7 +43,7 @@ export class MonsterRules {
     for (const f of factions) {
       for (const own of [attacker, defender]) {
         const n = own.members.filter((x) => alive(x) && x.faction === f.id).length;
-        if (n >= f.passive.minMembers) for (const x of own.members) if (alive(x) && x.faction === f.id) this.factionMember.set(x.uid, f.id);
+        if (n >= f.passive.minMembers) for (const x of own.members) if (alive(x) && x.faction === f.id) { this.factionMember.set(x.uid, f.id); this.squadOfUid.set(x.uid, own); }
         const nm = own.members.filter((x) => alive(x) && x.monster?.faction === f.id).length;
         if (nm >= f.passive.minMembers) this.factionOn.set(own.id, (this.factionOn.get(own.id) ?? new Set()).add(f.id));
       }
@@ -95,6 +97,25 @@ export class MonsterRules {
 
   private instincts<T extends Instinct['type']>(m: MercState, type: T): Extract<Instinct, { type: T }>[] {
     return (m.monster?.instincts ?? []).filter((i): i is Extract<Instinct, { type: T }> => i.type === type);
+  }
+
+  /** 사람 적의 팩션 패시브가 곱하는 능력치 배율 (속도 약점, 지휘 체계). 마물은 statMult가 따로 처리한다. */
+  humanFactionMult(m: MercState, stat: StatKey | 'spd'): number {
+    if (m.monster) return 1;
+    const fid = this.factionMember.get(m.uid);
+    if (!fid) return 1;
+    const fp = this.factions.find((f) => f.id === fid)!.passive;
+    let mult = (fp.statMult as Record<string, number | undefined> | undefined)?.[stat] ?? 1;
+    const own = this.squadOfUid.get(m.uid);
+    if (fp.leaderAliveMult && (stat === 'atk' || stat === 'def') && own?.members.some((x) => alive(x) && x.commander)) mult *= fp.leaderAliveMult[stat] ?? 1;
+    return mult;
+  }
+
+  /** 방진: 앞줄이 받는 피해 배율 (팩션 패시브가 켜진 개체만) */
+  factionTakenMult(m: MercState): number {
+    const fid = this.factionMember.get(m.uid);
+    if (!fid || m.row !== 0) return 1;
+    return this.factions.find((f) => f.id === fid)?.passive.frontTakenMult ?? 1;
   }
 
   /** 팩션 패시브가 더하는 능력치 (후퇴: 체력이 낮으면 회피). 마물이 없는 교전에서도 쓴다 */
