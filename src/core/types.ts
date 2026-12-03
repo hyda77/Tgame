@@ -168,6 +168,8 @@ export interface MercenaryDef {
   potential?: Partial<StatGrowth>;
   /** 소속 팩션 (사람 적용. 마물은 MonsterDef.faction). 팩션 패시브가 붙는다 */
   faction?: string;
+  /** 사람 적의 지휘관(보스급). 팩션 패시브 '지휘 체계'가 이 개체가 살아 있는지를 본다 */
+  commander?: boolean;
 }
 
 // ───────── 마물 (13-enemies.md) ─────────
@@ -223,7 +225,9 @@ export interface FactionDef {
     /** 부대에 우두머리가 살아 있는 동안의 능력치 배율 */
     leaderAliveMult?: { atk?: number; def?: number };
     /** 항상 적용되는 능력치 배율 (약점 등) */
-    statMult?: { atk?: number; def?: number; mdef?: number };
+    statMult?: { atk?: number; def?: number; mdef?: number; spd?: number };
+    /** 방진: 앞줄(row 0)이 받는 피해 배율 */
+    frontTakenMult?: number;
     /** 되살아남: 쓰러질 때 교전당 max번, 최대 체력의 hpRatio로 일어난다 (소환체 제외) */
     revive?: { hpRatio: number; max: number };
     /** 후퇴: 체력이 hpBelow 비율 이하면 회피 +add */
@@ -480,6 +484,8 @@ export interface MercState {
   actives: string[];
   /** 소속 팩션 (마물·사람 공통, 없으면 undefined) */
   faction?: string;
+  /** 사람 적의 지휘관 여부 */
+  commander?: boolean;
   /** 마물이면 마물 정보 (체형, 군집, 본능). 사람이면 없다 */
   monster?: MonsterInfo;
   /** 직업의 기본 공격 방식 규칙 (파이크맨) */

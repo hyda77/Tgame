@@ -155,7 +155,7 @@ export class EngagementMods {
       if (k.add !== undefined) add += k.add * k.count;
     }
     for (const t of this.temps) if (t.uid === m.uid && t.stat === stat && round >= t.from && round <= t.to) add += t.add;
-    return m[stat] * mult * this.monsters.statMult(m, stat) + add + this.monsters.factionAdd(m, stat);
+    return m[stat] * mult * this.monsters.statMult(m, stat) * this.monsters.humanFactionMult(m, stat) + add + this.monsters.factionAdd(m, stat);
   }
 
   // ───────── 생존·반응·누적·방해·치유 ─────────

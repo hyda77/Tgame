@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 시제품용 적 용병(산적단). 능력치는 임시값. 최대 체력은 난이도 기준(14-difficulty.md: 보통 전투 승률 50~70%)에 맞춰 ×0.96으로 조정함.",
+  "_todo": "TODO(기획 미정): 시제품용 적 용병(산적단). 능력치는 임시값. 최대 체력은 난이도 기준(14-difficulty.md: 보통 전투 승률 50~70%)에 맞춰 ×0.96으로 조정함. 왕국군 유닛(k_*)은 시제품용 임시 능력치이고 스테이지에는 아직 없다.",
   "items": [
     {
       "id": "e_thug",
@@ -205,6 +205,192 @@
         "t_weakest"
       ],
       "faction": "bandit"
+    },
+    {
+      "id": "k_guard",
+      "name": "왕국 방패병",
+      "classId": "tank",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 117,
+        "atk": 7,
+        "def": 13,
+        "mdef": 4,
+        "spd": 3,
+        "move": 2,
+        "crit": 2,
+        "eva": 0
+      },
+      "tactics": [
+        "t_front"
+      ],
+      "faction": "kingdom"
+    },
+    {
+      "id": "k_knight",
+      "name": "왕국 기사",
+      "classId": "warrior",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 96,
+        "atk": 14,
+        "def": 9,
+        "mdef": 4,
+        "spd": 5,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "faction": "kingdom"
+    },
+    {
+      "id": "k_pikeman",
+      "name": "왕국 창병",
+      "classId": "spearman",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 83,
+        "atk": 11,
+        "def": 10,
+        "mdef": 4,
+        "spd": 6,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "tactics": [
+        "t_front",
+        "t_weakest"
+      ],
+      "faction": "kingdom"
+    },
+    {
+      "id": "k_archer",
+      "name": "왕국 궁수",
+      "classId": "archer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 56,
+        "atk": 11,
+        "def": 4,
+        "mdef": 4,
+        "spd": 9,
+        "move": 3,
+        "crit": 25,
+        "eva": 10
+      },
+      "tactics": [
+        "t_back_if_mage",
+        "t_weakest"
+      ],
+      "faction": "kingdom"
+    },
+    {
+      "id": "k_mage",
+      "name": "왕국 마법사",
+      "classId": "mage",
+      "grade": "skilled",
+      "stats": {
+        "maxHp": 58,
+        "atk": 17,
+        "def": 3,
+        "mdef": 12,
+        "spd": 5,
+        "move": 2,
+        "crit": 5,
+        "eva": 2
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "faction": "kingdom"
+    },
+    {
+      "id": "k_priest",
+      "name": "왕국 사제",
+      "classId": "healer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 56,
+        "atk": 7,
+        "def": 3,
+        "mdef": 11,
+        "spd": 6,
+        "move": 2,
+        "crit": 0,
+        "eva": 2
+      },
+      "tactics": [
+        "t_heal_50",
+        "t_weakest"
+      ],
+      "faction": "kingdom"
+    },
+    {
+      "id": "k_commander",
+      "name": "기사단장",
+      "classId": "tank",
+      "grade": "elite",
+      "stats": {
+        "maxHp": 150,
+        "atk": 10,
+        "def": 16,
+        "mdef": 6,
+        "spd": 4,
+        "move": 2,
+        "crit": 3,
+        "eva": 0
+      },
+      "tactics": [
+        "t_front"
+      ],
+      "faction": "kingdom",
+      "commander": true
+    },
+    {
+      "id": "k_general",
+      "name": "왕국 장군",
+      "classId": "warrior",
+      "grade": "elite",
+      "stats": {
+        "maxHp": 110,
+        "atk": 17,
+        "def": 11,
+        "mdef": 5,
+        "spd": 6,
+        "move": 3,
+        "crit": 6,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "faction": "kingdom",
+      "commander": true
+    },
+    {
+      "id": "k_court_mage",
+      "name": "궁정 마법사",
+      "classId": "mage",
+      "grade": "elite",
+      "stats": {
+        "maxHp": 80,
+        "atk": 20,
+        "def": 4,
+        "mdef": 14,
+        "spd": 6,
+        "move": 2,
+        "crit": 6,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "faction": "kingdom",
+      "commander": true
     }
   ]
 }
