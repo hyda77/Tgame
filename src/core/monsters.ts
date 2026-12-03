@@ -1,6 +1,6 @@
 // 마물 전용 규칙 (13-enemies.md): 군집, 우두머리, 본능(돌진·울부짖기·재생·흡혈), 체형(비행).
 // 사람(클래스·직업)과 별개의 규칙이라 passives.ts와 따로 둔다. EngagementMods가 능력치를 읽을 때 이 곱을 반영한다.
-import type { Instinct, MercState, SquadState } from './types';
+import type { FactionDef, Instinct, MercState, SquadState } from './types';
 
 type StatKey = 'atk' | 'def' | 'mdef' | 'spd' | 'crit' | 'eva';
 
@@ -18,7 +18,12 @@ export class MonsterRules {
   /** 교전 시작 때 우두머리가 있던 부대 id */
   private leaderSquads = new Set<string>();
 
-  constructor(attacker: SquadState, defender: SquadState) {
+  /** 팩션 패시브가 켜진 부대 id → 팩션 id들 */
+  private factionOn = new Map<string, Set<string>>();
+  private factions: FactionDef[];
+
+  constructor(attacker: SquadState, defender: SquadState, factions: FactionDef[] = []) {
+    this.factions = factions;
     for (const own of [attacker, defender]) {
       const foe = own === attacker ? defender : attacker;
       for (const m of own.members) {
@@ -28,6 +33,13 @@ export class MonsterRules {
       }
     }
     this.any = this.members.length > 0;
+    // 팩션 패시브: 교전 시작 때 같은 팩션 마물 수로 켜진다
+    for (const f of factions) {
+      for (const own of [attacker, defender]) {
+        const n = own.members.filter((x) => alive(x) && x.monster?.faction === f.id).length;
+        if (n >= f.passive.minMembers) this.factionOn.set(own.id, (this.factionOn.get(own.id) ?? new Set()).add(f.id));
+      }
+    }
   }
 
   /** 같은 종족 마물이 살아 있는 수 (자신 제외) — 군집 */
@@ -53,6 +65,15 @@ export class MonsterRules {
         mult *= 1 + bonus;
       }
     }
+    // 팩션 패시브
+    if (mine && m.monster && this.factionOn.get(mine.own.id)?.has(m.monster.faction)) {
+      const fp = this.factions.find((f) => f.id === m.monster!.faction)!.passive;
+      const k = stat as 'atk' | 'def' | 'mdef';
+      if (fp.statMult?.[k]) mult *= fp.statMult[k]!;
+      if (fp.leaderAliveMult && (stat === 'atk' || stat === 'def') && mine.own.members.some((x) => alive(x) && x.monster?.leader)) {
+        mult *= fp.leaderAliveMult[stat] ?? 1;
+      }
+    }
     // 울부짖기: 살아 있는 마물의 본능
     for (const h of this.members) {
       if (!alive(h.m)) continue;
@@ -73,7 +94,12 @@ export class MonsterRules {
   /** 돌진·강타: 1라운드 공격 피해 배율 */
   damageMult(actor: MercState, round: number): number {
     if (round !== 1) return 1;
-    return this.instincts(actor, 'charge').reduce((n, i) => n * i.mult, 1);
+    let mult = this.instincts(actor, 'charge').reduce((n, i) => n * i.mult, 1);
+    const mine = this.members.find((x) => x.m === actor);
+    if (mine && actor.monster && this.factionOn.get(mine.own.id)?.has(actor.monster.faction)) {
+      mult *= this.factions.find((f) => f.id === actor.monster!.faction)!.passive.firstRoundDamage ?? 1;
+    }
+    return mult;
   }
 
   /** 라운드 시작 때 재생으로 회복할 양 (0이면 없음) */

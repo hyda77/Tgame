@@ -50,7 +50,7 @@ export class EngagementMods {
   readonly monsters: MonsterRules;
 
   constructor(idx: DataIndex, attacker: SquadState, defender: SquadState) {
-    this.monsters = new MonsterRules(attacker, defender);
+    this.monsters = new MonsterRules(attacker, defender, idx.data.factions ?? []);
     for (const own of [attacker, defender]) {
       const foe = own === attacker ? defender : attacker;
       for (const owner of own.members) {

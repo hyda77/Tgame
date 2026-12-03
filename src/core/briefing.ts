@@ -98,6 +98,8 @@ export function stageBrief(idx: DataIndex, stageId: string, seen: ReadonlySet<st
         const mon = idx.monster(m.merc);
         if (!mon) return { name: def.name, kind: idx.cls(def.classId).name, level: sq.level ?? 1, traits: [], description: '' };
         const traits = [`${BODY_NAME[mon.body]} · ${FACTION_NAME[mon.faction] ?? mon.faction}`];
+        const fp = idx.data.factions.find((f) => f.id === mon.faction)?.passive;
+        if (fp) traits.push(`팩션 패시브 [${fp.name}]: ${fp.description}`);
         if (mon.leader) traits.push('우두머리: 쓰러지면 부대의 같은 마물이 약해진다');
         if (mon.swarm) traits.push(`군집: 같은 종족 1마리당 공격·방어 +${Math.round(mon.swarm.perAlly * 100)}% (최대 +${Math.round(mon.swarm.max * 100)}%)`);
         if ((mon.instincts ?? []).length > 0) {

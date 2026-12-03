@@ -1,0 +1,17 @@
+{
+  "_todo": "TODO(기획 미정): 팩션 패시브 수치는 시제품용 임시값. 13-enemies.md '오크·고블린 연합 상세' 참고. 지금은 오크·고블린 연합만 있다. 방어 감소(약점)는 첫 라운드 피해 증가와 균형을 보려는 값.",
+  "items": [
+    {
+      "id": "orc_goblin",
+      "name": "오크·고블린 연합",
+      "passive": {
+        "name": "연합의 기세",
+        "minMembers": 2,
+        "firstRoundDamage": 1.03,
+        "leaderAliveMult": { "atk": 1.0, "def": 1.02 },
+        "statMult": { "def": 0.88, "mdef": 0.88 },
+        "description": "연합 마물이 2마리 이상이면 첫 라운드 피해 +3%. 우두머리가 살아 있는 동안 방어 +2%. 대신 방어·마법 방어 −12%."
+      }
+    }
+  ]
+}

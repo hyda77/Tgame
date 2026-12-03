@@ -389,6 +389,50 @@
           "max": 1
         }
       ]
+    },
+    {
+      "id": "orc_warlord",
+      "name": "오크 대족장",
+      "species": "orc",
+      "faction": "orc_goblin",
+      "body": "medium",
+      "grade": "elite",
+      "description": "오크 연합을 이끄는 대족장. 첫 라운드 돌진이 매섭고, 살아 있는 동안 연합의 공격과 방어를 높인다. 쓰러지면 무리가 약해진다.",
+      "stats": {
+        "maxHp": 150,
+        "atk": 16,
+        "def": 12,
+        "mdef": 5,
+        "spd": 6,
+        "move": 3,
+        "crit": 10,
+        "eva": 4
+      },
+      "attack": {
+        "name": "전쟁 도끼",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.15
+      },
+      "leader": true,
+      "instincts": [
+        {
+          "type": "charge",
+          "mult": 1.4
+        },
+        {
+          "type": "howl",
+          "who": "allies",
+          "stat": "atk",
+          "mult": 1.12
+        },
+        {
+          "type": "howl",
+          "who": "allies",
+          "stat": "def",
+          "mult": 1.08
+        }
+      ]
     }
   ]
 }
