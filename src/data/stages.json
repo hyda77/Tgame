@@ -261,6 +261,143 @@
         }
       ],
       "recommendedLevel": 11
+    },
+    {
+      "id": "stage3",
+      "name": "오크 대족장의 본거지",
+      "width": 8,
+      "height": 9,
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
+      "tiles": [
+        "..f..f..",
+        ".#....#.",
+        "...ff...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "...##...",
+        "........"
+      ],
+      "playerStarts": [
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 1,
+          "y": 7
+        },
+        {
+          "x": 6,
+          "y": 7
+        }
+      ],
+      "enemySquads": [
+        {
+          "id": "e1",
+          "name": "대족장 본대",
+          "pos": {
+            "x": 3,
+            "y": 1
+          },
+          "level": 8,
+          "members": [
+            {
+              "merc": "orc_warlord",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "orc",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "orc",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "goblin_archer",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "name": "오우거 방벽대",
+          "pos": {
+            "x": 1,
+            "y": 0
+          },
+          "level": 8,
+          "members": [
+            {
+              "merc": "ogre",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "ogre",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "goblin_archer",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "goblin_archer",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "name": "고블린 대군",
+          "pos": {
+            "x": 6,
+            "y": 0
+          },
+          "level": 8,
+          "members": [
+            {
+              "merc": "goblin",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "goblin",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "goblin",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "goblin",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "goblin_archer",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        }
+      ],
+      "recommendedLevel": 13
     }
   ]
 }
