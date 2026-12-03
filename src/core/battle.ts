@@ -160,7 +160,7 @@ export class Battle {
       if (e.type === 'attack' && e.down) {
         const owner = attacker.members.some((m) => m.uid === e.target) ? attacker : defender;
         const m = owner.members.find((x) => x.uid === e.target);
-        if (!m) continue; // 소환체·분신은 교전 뒤에 사라진다
+        if (!m || m.status !== 'wounded') continue; // 소환체·분신은 교전 뒤에 사라지고, 되살아난 자는 중상이 아니다
         this.bus.emit('mercDown', { squadId: owner.id, mercUid: m.uid, mercName: m.name });
       }
     }

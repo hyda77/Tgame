@@ -174,3 +174,36 @@ describe('팩션 패시브 (오크·고블린 연합)', () => {
     expect(w.faction).toBe('orc_goblin');
   });
 });
+
+describe('어둠 동맹: 되살아남·리치·죽음의 기사', () => {
+  const human = () => squad('player', 'h', { members: [{ merc: 'leon', row: 0, col: 0 }, { merc: 'borg', row: 0, col: 1 }] });
+  it('언데드 2마리 이상이면 쓰러질 때 한 번 되살아난다', () => {
+    const foe = squad('enemy', 'e', { members: [{ merc: 'skeleton', row: 0, col: 0 }, { merc: 'skeleton', row: 0, col: 1 }] });
+    foe.members[0].hp = 1;
+    const r = resolveEngagement(ctx(1), human(), foe);
+    const note = r.events.find((e) => e.type === 'note' && e.revive);
+    expect(note).toBeTruthy();
+    if (note?.type === 'note') expect(note.targetHp).toBe(Math.round(foe.members[0].maxHp * 0.3));
+    // 같은 개체가 두 번 되살아나지는 않는다
+    const revives = r.events.filter((e) => e.type === 'note' && e.revive && e.target === foe.members[0].uid);
+    expect(revives.length).toBeLessThanOrEqual(1);
+  });
+  it('혼자 있는 언데드는 되살아나지 않는다', () => {
+    const foe = squad('enemy', 'e', { members: [{ merc: 'skeleton', row: 0, col: 0 }] });
+    foe.members[0].hp = 1;
+    const r = resolveEngagement(ctx(1), human(), foe);
+    expect(r.events.some((e) => e.type === 'note' && e.revive)).toBe(false);
+  });
+  it('리치와 죽음의 기사는 어둠 동맹 우두머리다', () => {
+    for (const id of ['lich', 'death_knight']) {
+      const d = idx.monster(id)!;
+      expect(d.leader).toBe(true);
+      expect(d.faction).toBe('undead');
+    }
+  });
+  it('리치는 교전 시작에 해골을 소환한다', () => {
+    const foe = squad('enemy', 'e', { members: [{ merc: 'lich', row: 1, col: 0 }] });
+    const r = resolveEngagement(ctx(1), human(), foe);
+    expect(r.events.filter((e) => e.type === 'spawn').length).toBe(2);
+  });
+});

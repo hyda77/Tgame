@@ -433,6 +433,84 @@
           "mult": 1.08
         }
       ]
+    },
+    {
+      "id": "lich",
+      "name": "리치",
+      "species": "lich",
+      "faction": "undead",
+      "body": "medium",
+      "grade": "elite",
+      "description": "어둠 동맹의 네크로맨서. 뒷줄에서 마법을 쏘고, 교전이 시작되면 해골을 불러내며, 살아 있는 동안 아군의 공격을 높인다. 쓰러지면 무리가 약해진다.",
+      "stats": {
+        "maxHp": 110,
+        "atk": 15,
+        "def": 6,
+        "mdef": 12,
+        "spd": 7,
+        "move": 3,
+        "crit": 8,
+        "eva": 6
+      },
+      "attack": {
+        "name": "죽음의 화살",
+        "reach": "ranged",
+        "damageType": "magic",
+        "power": 1.1
+      },
+      "leader": true,
+      "instincts": [
+        {
+          "type": "summon",
+          "monster": "skeleton",
+          "ratio": 0.5,
+          "max": 2
+        },
+        {
+          "type": "howl",
+          "who": "allies",
+          "stat": "atk",
+          "mult": 1.1
+        }
+      ]
+    },
+    {
+      "id": "death_knight",
+      "name": "죽음의 기사",
+      "species": "death_knight",
+      "faction": "undead",
+      "body": "medium",
+      "grade": "elite",
+      "description": "어둠 동맹의 중장 기사. 매우 단단하고 첫 라운드 돌진이 강하다. 살아 있는 동안 아군의 방어를 높이고, 쓰러지면 무리가 약해진다.",
+      "stats": {
+        "maxHp": 160,
+        "atk": 15,
+        "def": 14,
+        "mdef": 6,
+        "spd": 5,
+        "move": 3,
+        "crit": 6,
+        "eva": 2
+      },
+      "attack": {
+        "name": "암흑 대검",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.15
+      },
+      "leader": true,
+      "instincts": [
+        {
+          "type": "charge",
+          "mult": 1.35
+        },
+        {
+          "type": "howl",
+          "who": "allies",
+          "stat": "def",
+          "mult": 1.1
+        }
+      ]
     }
   ]
 }

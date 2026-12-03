@@ -215,6 +215,10 @@ export class EngagementView {
       this.say(e.line);
       c.hp = e.targetHp;
       this.drawHp(c);
+      if (e.revive) {
+        this.scene.tweens.killTweensOf(c.box);
+        c.box.setAngle(0).setAlpha(1).setPosition(c.baseX, c.baseY);
+      }
       this.flash(c, e.heal ? 0x9af0b0 : 0xffa060);
       this.popup(c.baseX, c.baseY - UNIT_H / 2 - 8, `${e.heal ? '+' : '-'}${e.amount}`, e.heal ? '#8fd37f' : '#ffb070', 15);
       await this.wait(220);
@@ -335,6 +339,7 @@ export class EngagementView {
       t.hp = e.targetHp;
       this.drawHp(t);
       if (e.type === 'attack' && e.down) this.setFallen(t, true);
+      if (e.type === 'note' && e.revive) t.box.setAngle(0).setAlpha(1);
     }
     if (e.type === 'round') this.roundText.setText(`${e.round}라운드`);
   }
