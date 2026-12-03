@@ -1,5 +1,6 @@
 // 데이터 조회 도우미와 데이터 검사 (규칙 코드)
 import { validateJobs } from './jobs';
+import { cellErrors } from './cells';
 import type {
   ClassDef,
   GameData,
@@ -186,17 +187,12 @@ export function validateGameData(data: GameData): string[] {
   }
   const jobIds = new Set(data.jobs.map((j) => j.id));
   const checkSetup = (label: string, members: { merc: string; row: number; col: number; job?: string }[]) => {
-    const seen = new Set<string>();
     if (members.length > data.rules.squad.maxMembers) errors.push(`${label}: 인원 초과`);
     for (const mem of members) {
       if (!ids.merc.has(mem.merc)) errors.push(`${label}: 용병 ${mem.merc} 없음`);
       if (mem.job && !jobIds.has(mem.job)) errors.push(`${label}: 직업 ${mem.job} 없음`);
-      if (mem.row < 0 || mem.row >= data.rules.squad.rows || mem.col < 0 || mem.col >= data.rules.squad.cols)
-        errors.push(`${label}: ${mem.merc} 자리 범위 밖`);
-      const key = `${mem.row},${mem.col}`;
-      if (seen.has(key)) errors.push(`${label}: 자리 ${key} 중복`);
-      seen.add(key);
     }
+    errors.push(...cellErrors(label, members, (id) => data.monsters.find((x) => x.id === id)?.body ?? 'medium', data.rules.squad.rows, data.rules.squad.cols));
   };
   for (const st of data.stages) {
     if (st.tiles.length !== st.height) errors.push(`스테이지 ${st.id}: 지도 줄 수가 height와 다름`);
