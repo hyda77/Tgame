@@ -17,7 +17,6 @@ import type { ResultData } from './ResultScene';
 const CELL = 44;
 const MAP_X = 4;
 const MAP_Y = 44;
-const STAGE_ID = 'stage1';
 
 const cx = (x: number): number => MAP_X + x * CELL + CELL / 2;
 const cy = (y: number): number => MAP_Y + y * CELL + CELL / 2;
@@ -90,7 +89,7 @@ export class BattleScene extends Phaser.Scene {
     this.inspected = null;
     this.pending = null;
     this.busy = false;
-    this.battle = new Battle(data, STAGE_ID, session.formation, session.nextSeed, session.records);
+    this.battle = new Battle(data, session.stageId, session.formation, session.nextSeed, session.records);
     this.drawMap();
     this.hl = this.add.graphics().setDepth(2);
     this.battle.state.squads.forEach((s) => {
@@ -98,7 +97,7 @@ export class BattleScene extends Phaser.Scene {
       this.tokens.set(s.id, new SquadToken(this, s, order));
     });
 
-    const zone = this.add.zone(MAP_X, MAP_Y, data.stages[0].width * CELL, data.stages[0].height * CELL).setOrigin(0, 0).setInteractive();
+    const zone = this.add.zone(MAP_X, MAP_Y, idx.stage(session.stageId).width * CELL, idx.stage(session.stageId).height * CELL).setOrigin(0, 0).setInteractive();
     zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
       const x = Math.floor((p.worldX - MAP_X) / CELL);
       const y = Math.floor((p.worldY - MAP_Y) / CELL);
@@ -115,7 +114,7 @@ export class BattleScene extends Phaser.Scene {
   // ───────── 그리기 ─────────
 
   private drawMap(): void {
-    const st = idx.stage(STAGE_ID);
+    const st = idx.stage(session.stageId);
     const g = this.add.graphics().setDepth(0);
     for (let y = 0; y < st.height; y++) {
       for (let x = 0; x < st.width; x++) {

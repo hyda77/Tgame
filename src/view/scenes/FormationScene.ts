@@ -20,6 +20,7 @@ import { openMercInfo } from '../MercInfo';
 import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
+import { openStageSelect } from '../StageSelect';
 
 const CELL_W = 100;
 const CELL_H = 62;
@@ -121,11 +122,27 @@ export class FormationScene extends Phaser.Scene {
     const predText = this.pred && this.pred.key === formKey ? this.pred.text : '';
     const msg = this.message || predText || (errors.length > 0 ? errors[0] + (errors.length > 1 ? ` 외 ${errors.length - 1}건` : '') : '편성 완료. 전투를 시작할 수 있습니다.');
     this.add_(txt(this, 12, 562, msg, 11, errors.length > 0 && !this.message ? T.bad : T.dim, { wordWrap: { width: W - 24 } }));
-    const start = makeButton(
+    const stg = idx.stage(session.stageId);
+    const stageBtn = makeButton(
       this,
       12,
       H - 44,
-      W - 24,
+      172,
+      36,
+      `${stg.name}\n권장 Lv${stg.recommendedLevel ?? '?'} · 적 정보 ▸`,
+      () => openStageSelect(this, () => {
+        this.pred = null;
+        this.refresh();
+      }),
+      { size: 11 },
+    );
+    this.add_(stageBtn.box);
+    this.add_(stageBtn.label);
+    const start = makeButton(
+      this,
+      190,
+      H - 44,
+      W - 202,
       36,
       '전투 시작',
       () => {
@@ -146,7 +163,7 @@ export class FormationScene extends Phaser.Scene {
     this.message = '계산 중…';
     this.refresh();
     this.time.delayedCall(40, () => {
-      const r = runSimulation(data, 'stage1', session.formation, 20, session.nextSeed, session.records);
+      const r = runSimulation(data, session.stageId, session.formation, 20, session.nextSeed, session.records);
       const kind = r.winRate >= 0.7 ? '비교적 쉬움' : r.winRate >= 0.4 ? '보통' : '어려움';
       this.pred = {
         key,
