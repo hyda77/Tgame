@@ -12,6 +12,7 @@ import {
   type SlotRef,
 } from '../../core/formation';
 import { statsAtLevel, pendingPromotion } from '../../core/progression';
+import { winRateRange } from '../../core/briefing';
 import { runSimulation } from '../../core/simulate';
 import { newSaveData } from '../../state/gameState';
 import { drawArt } from '../art';
@@ -167,7 +168,7 @@ export class FormationScene extends Phaser.Scene {
       const kind = r.winRate >= 0.7 ? '비교적 쉬움' : r.winRate >= 0.4 ? '보통' : '어려움';
       this.pred = {
         key,
-        text: `자동 지휘 20판 기준: 승리 ${Math.round(r.winRate * 100)}% · 평균 ${r.avgTurns.toFixed(1)}턴 → ${kind}. 직접 지휘와 전장 명령을 쓰면 더 유리합니다.`,
+        text: `자동 지휘 20판 기준: 예상 승률 ${winRateRange(r.winRate, 20).join('~')}% · 평균 ${r.avgTurns.toFixed(1)}턴 → ${kind}. 직접 지휘와 전장 명령을 쓰면 더 유리합니다.`,
       };
       this.message = '';
       this.refresh();

@@ -1,6 +1,8 @@
 // 스테이지 선택 + 전투 전 적 정보 화면. 내용은 core/briefing.ts가 데이터에서 만든다.
 import Phaser from 'phaser';
-import { stageBrief } from '../core/briefing';
+import { stageBrief, winRateRange } from '../core/briefing';
+import { validateFormation } from '../core/formation';
+import { runSimulation } from '../core/simulate';
 import { data, idx, session } from './context';
 import { C, H, T, W, txt } from './theme';
 import { makeButton } from './ui';
@@ -10,6 +12,7 @@ export function openStageSelect(scene: Phaser.Scene, onClose: () => void): void 
   layer.add(scene.add.rectangle(0, 0, W, H, 0x0c0a08, 1).setOrigin(0, 0).setInteractive());
   let body: Phaser.GameObjects.Container | null = null;
   let squadSel = 0;
+  let risk: { key: string; text: string } | null = null;
 
   const draw = (): void => {
     body?.destroy();
@@ -30,7 +33,7 @@ export function openStageSelect(scene: Phaser.Scene, onClose: () => void): void 
       b.add([btn.box, btn.label]);
     });
 
-    const br = stageBrief(idx, session.stageId);
+    const br = stageBrief(idx, session.stageId, session.seen);
     if (squadSel >= br.squads.length) squadSel = 0;
     const sn = br.squads.length;
     const sw = (W - 24 - (sn - 1) * 4) / sn;
@@ -56,6 +59,22 @@ export function openStageSelect(scene: Phaser.Scene, onClose: () => void): void 
       for (const t of m.traits) add(txt(scene, 20, y, `· ${t}`, 10, T.dim, { ...wrap, wordWrap: { width: W - 44 } }), 1);
       y += 6;
     }
+
+    // 위험도: 지금 편성으로 자동 지휘 전투를 돌려 승률 구간을 보여준다 (참고용)
+    const key = `${session.stageId}|${JSON.stringify(session.formation)}`;
+    const ok = validateFormation(idx, session.formation).length === 0;
+    b.add(txt(scene, 12, H - 84, risk && risk.key === key ? risk.text : ok ? '위험도: 아직 계산 안 함' : '위험도: 편성을 먼저 완성하세요', 11, T.text, { wordWrap: { width: W - 24 - 96 } }));
+    const rb = makeButton(scene, W - 12 - 90, H - 88, 90, 28, '위험도 계산', () => {
+      risk = { key, text: '계산 중…' };
+      draw();
+      scene.time.delayedCall(40, () => {
+        const r = runSimulation(data, session.stageId, session.formation, 20, session.nextSeed, session.records);
+        const [lo, hi] = winRateRange(r.winRate, 20);
+        risk = { key, text: `위험도: 예상 승률 ${lo}~${hi}% (자동 지휘 20판 기준, 직접 지휘하면 더 유리)` };
+        draw();
+      });
+    }, { size: 11, enabled: ok });
+    b.add([rb.box, rb.label]);
 
     const close = makeButton(scene, 12, H - 44, W - 24, 34, '이 스테이지로 결정', () => {
       scene.input.off('wheel');

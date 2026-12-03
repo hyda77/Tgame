@@ -120,9 +120,13 @@ export class EngagementView {
   }
 
   private addSquad(sq: SquadState, side: Side): void {
+    for (const m of sq.members) this.addUnit(m, side, this.pos(m, side, sq), this.result.startHp[m.uid] ?? m.hp);
+  }
+
+  private addUnit(m: MercState, side: Side, at: { x: number; y: number }, hp: number): Cell {
     const s = this.scene;
-    for (const m of sq.members) {
-      const { x, y } = this.pos(m, side, sq);
+    {
+      const { x, y } = at;
       const color = artColor(data, m.art);
       const shadow = s.add.ellipse(0, UNIT_H / 2 - 2, UNIT_W + 8, 10, 0x000000, 0.35);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
@@ -131,10 +135,27 @@ export class EngagementView {
       const hpText = txt(s, 0, -UNIT_H / 2 - 22, '', 9, T.dim).setOrigin(0.5, 0);
       const box = s.add.container(x, y, [shadow, body, name, hpG, hpText]);
       this.layer.add(box);
-      const cell: Cell = { m, side, box, body, hpG, hpText, hp: this.result.startHp[m.uid] ?? m.hp, baseX: x, baseY: y, color };
+      const cell: Cell = { m, side, box, body, hpG, hpText, hp, baseX: x, baseY: y, color };
       this.cells.set(m.uid, cell);
       this.drawHp(cell);
       if (cell.hp <= 0) this.setFallen(cell, true);
+      return cell;
+    }
+  }
+
+  /** 소환·분열로 나타난 개체를 화면에 만든다 (같은 칸의 개체와는 겹치지 않게 어긋나게) */
+  private spawnUnit(e: Extract<EngagementEvent, { type: 'spawn' }>, animate: boolean): void {
+    const src = this.cells.get(e.source)!;
+    const u = e.unit;
+    const mates = [...this.cells.values()].filter((c) => c.side === src.side && c.m.row === u.row && c.m.col === u.col).length;
+    const base = this.pos(u, src.side);
+    const dir = src.side === 'left' ? -1 : 1;
+    const c = this.addUnit(u, src.side, { x: base.x + (mates > 0 ? 10 * dir : 0), y: base.y + (mates > 0 ? 14 : 0) }, u.hp);
+    src.hp = e.sourceHp;
+    this.drawHp(src);
+    if (animate) {
+      c.box.setAlpha(0);
+      this.scene.tweens.add({ targets: c.box, alpha: 1, duration: 300 / this.speed });
     }
   }
 
@@ -180,6 +201,12 @@ export class EngagementView {
     }
     if (e.type === 'end') {
       this.say(e.line);
+      return;
+    }
+    if (e.type === 'spawn') {
+      this.say(e.line);
+      this.spawnUnit(e, true);
+      await this.wait(350);
       return;
     }
     if (e.type === 'note') {
@@ -299,6 +326,10 @@ export class EngagementView {
   /** 건너뛰기: 연출 없이 결과만 반영 */
   private applyInstant(e: EngagementEvent): void {
     this.say(e.line);
+    if (e.type === 'spawn') {
+      this.spawnUnit(e, false);
+      return;
+    }
     if (e.type === 'attack' || e.type === 'heal' || e.type === 'note') {
       const t = this.cells.get(e.target)!;
       t.hp = e.targetHp;
