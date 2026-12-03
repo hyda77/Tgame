@@ -322,6 +322,8 @@ export interface Pos {
 export interface StageDef {
   id: string;
   name: string;
+  /** 권장 레벨: 기본 편성으로 보통 전투 승률 50~70%가 나오는 아군 레벨 (14-difficulty.md) */
+  recommendedLevel?: number;
   width: number;
   height: number;
   /** 지형 문자 그림. legend로 문자→지형 id */

@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 마물 능력치·군집·본능 수치는 시제품용 임시값. 체형 small/large의 칸 규칙, 소환·분열은 아직 구현 전(데이터는 체형만 적어 둠). 13-enemies.md 참고.",
+  "_todo": "TODO(기획 미정): 마물 능력치·군집·본능 수치는 시제품용 임시값. 체형 small/large의 칸 규칙, 소환·분열은 아직 구현 전(데이터는 체형만 적어 둠). 13-enemies.md 참고. 능력치(체력·공격)는 난이도 기준에 맞춰 ×0.84 조정함.",
   "items": [
     {
       "id": "goblin",
@@ -9,9 +9,26 @@
       "body": "small",
       "grade": "nameless",
       "description": "약하지만 무리를 지으면 강해지는 작은 마물. 같은 종족이 많을수록 공격·방어가 오른다.",
-      "stats": { "maxHp": 55, "atk": 9, "def": 5, "mdef": 3, "spd": 8, "move": 3, "crit": 5, "eva": 8 },
-      "attack": { "name": "단검", "reach": "melee", "damageType": "physical", "power": 1.0 },
-      "swarm": { "perAlly": 0.06, "max": 0.3 }
+      "stats": {
+        "maxHp": 46,
+        "atk": 8,
+        "def": 5,
+        "mdef": 3,
+        "spd": 8,
+        "move": 3,
+        "crit": 5,
+        "eva": 8
+      },
+      "attack": {
+        "name": "단검",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1
+      },
+      "swarm": {
+        "perAlly": 0.06,
+        "max": 0.3
+      }
     },
     {
       "id": "goblin_archer",
@@ -21,9 +38,26 @@
       "body": "small",
       "grade": "nameless",
       "description": "뒤에서 활을 쏘는 고블린. 무리 효과를 받는다.",
-      "stats": { "maxHp": 45, "atk": 9, "def": 3, "mdef": 3, "spd": 9, "move": 3, "crit": 8, "eva": 8 },
-      "attack": { "name": "짧은 활", "reach": "ranged", "damageType": "physical", "power": 1.0 },
-      "swarm": { "perAlly": 0.06, "max": 0.3 }
+      "stats": {
+        "maxHp": 38,
+        "atk": 8,
+        "def": 3,
+        "mdef": 3,
+        "spd": 9,
+        "move": 3,
+        "crit": 8,
+        "eva": 8
+      },
+      "attack": {
+        "name": "짧은 활",
+        "reach": "ranged",
+        "damageType": "physical",
+        "power": 1
+      },
+      "swarm": {
+        "perAlly": 0.06,
+        "max": 0.3
+      }
     },
     {
       "id": "orc",
@@ -33,10 +67,32 @@
       "body": "medium",
       "grade": "skilled",
       "description": "호전적인 근접 마물. 첫 라운드에 돌진해 큰 피해를 준다.",
-      "stats": { "maxHp": 115, "atk": 14, "def": 8, "mdef": 3, "spd": 6, "move": 3, "crit": 5, "eva": 3 },
-      "attack": { "name": "도끼", "reach": "melee", "damageType": "physical", "power": 1.0 },
-      "swarm": { "perAlly": 0.05, "max": 0.2 },
-      "instincts": [{ "type": "charge", "mult": 1.4 }]
+      "stats": {
+        "maxHp": 97,
+        "atk": 12,
+        "def": 8,
+        "mdef": 3,
+        "spd": 6,
+        "move": 3,
+        "crit": 5,
+        "eva": 3
+      },
+      "attack": {
+        "name": "도끼",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1
+      },
+      "swarm": {
+        "perAlly": 0.05,
+        "max": 0.2
+      },
+      "instincts": [
+        {
+          "type": "charge",
+          "mult": 1.4
+        }
+      ]
     },
     {
       "id": "orc_chief",
@@ -46,12 +102,34 @@
       "body": "medium",
       "grade": "elite",
       "description": "부족을 이끄는 우두머리. 살아 있는 동안 아군의 공격이 오르고, 쓰러지면 무리가 약해진다.",
-      "stats": { "maxHp": 150, "atk": 17, "def": 10, "mdef": 4, "spd": 6, "move": 3, "crit": 8, "eva": 4 },
-      "attack": { "name": "대도끼", "reach": "melee", "damageType": "physical", "power": 1.1 },
+      "stats": {
+        "maxHp": 126,
+        "atk": 14,
+        "def": 10,
+        "mdef": 4,
+        "spd": 6,
+        "move": 3,
+        "crit": 8,
+        "eva": 4
+      },
+      "attack": {
+        "name": "대도끼",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.1
+      },
       "leader": true,
       "instincts": [
-        { "type": "charge", "mult": 1.3 },
-        { "type": "howl", "who": "allies", "stat": "atk", "mult": 1.12 }
+        {
+          "type": "charge",
+          "mult": 1.3
+        },
+        {
+          "type": "howl",
+          "who": "allies",
+          "stat": "atk",
+          "mult": 1.12
+        }
       ]
     },
     {
@@ -62,8 +140,22 @@
       "body": "medium",
       "grade": "nameless",
       "description": "물리 공격에 강하고 마법에 약한 언데드.",
-      "stats": { "maxHp": 70, "atk": 11, "def": 13, "mdef": 2, "spd": 5, "move": 3, "crit": 3, "eva": 2 },
-      "attack": { "name": "녹슨 검", "reach": "melee", "damageType": "physical", "power": 1.0 }
+      "stats": {
+        "maxHp": 59,
+        "atk": 9,
+        "def": 13,
+        "mdef": 2,
+        "spd": 5,
+        "move": 3,
+        "crit": 3,
+        "eva": 2
+      },
+      "attack": {
+        "name": "녹슨 검",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1
+      }
     },
     {
       "id": "ghoul",
@@ -73,9 +165,28 @@
       "body": "medium",
       "grade": "skilled",
       "description": "물어뜯으며 준 피해의 일부를 회복하는 언데드.",
-      "stats": { "maxHp": 90, "atk": 12, "def": 6, "mdef": 3, "spd": 7, "move": 3, "crit": 5, "eva": 5 },
-      "attack": { "name": "물어뜯기", "reach": "melee", "damageType": "physical", "power": 1.0 },
-      "instincts": [{ "type": "lifesteal", "ratio": 0.35 }]
+      "stats": {
+        "maxHp": 76,
+        "atk": 10,
+        "def": 6,
+        "mdef": 3,
+        "spd": 7,
+        "move": 3,
+        "crit": 5,
+        "eva": 5
+      },
+      "attack": {
+        "name": "물어뜯기",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1
+      },
+      "instincts": [
+        {
+          "type": "lifesteal",
+          "ratio": 0.35
+        }
+      ]
     },
     {
       "id": "troll",
@@ -85,9 +196,28 @@
       "body": "large",
       "grade": "elite",
       "description": "매 라운드 체력을 회복하는 대형 마물. (대형 칸 규칙은 아직 없음)",
-      "stats": { "maxHp": 170, "atk": 15, "def": 9, "mdef": 3, "spd": 4, "move": 3, "crit": 3, "eva": 1 },
-      "attack": { "name": "몽둥이", "reach": "melee", "damageType": "physical", "power": 1.0 },
-      "instincts": [{ "type": "regen", "ratio": 0.1 }]
+      "stats": {
+        "maxHp": 143,
+        "atk": 13,
+        "def": 9,
+        "mdef": 3,
+        "spd": 4,
+        "move": 3,
+        "crit": 3,
+        "eva": 1
+      },
+      "attack": {
+        "name": "몽둥이",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1
+      },
+      "instincts": [
+        {
+          "type": "regen",
+          "ratio": 0.1
+        }
+      ]
     },
     {
       "id": "ogre",
@@ -97,9 +227,28 @@
       "body": "large",
       "grade": "elite",
       "description": "느리지만 한 방이 아픈 대형 마물. 첫 라운드 강타.",
-      "stats": { "maxHp": 180, "atk": 16, "def": 9, "mdef": 3, "spd": 3, "move": 3, "crit": 3, "eva": 1 },
-      "attack": { "name": "통나무 강타", "reach": "melee", "damageType": "physical", "power": 1.5 },
-      "instincts": [{ "type": "charge", "mult": 1.25 }]
+      "stats": {
+        "maxHp": 151,
+        "atk": 13,
+        "def": 9,
+        "mdef": 3,
+        "spd": 3,
+        "move": 3,
+        "crit": 3,
+        "eva": 1
+      },
+      "attack": {
+        "name": "통나무 강타",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.5
+      },
+      "instincts": [
+        {
+          "type": "charge",
+          "mult": 1.25
+        }
+      ]
     },
     {
       "id": "wyvern",
@@ -109,8 +258,22 @@
       "body": "flying",
       "grade": "elite",
       "description": "하늘을 나는 마물. 근접 공격은 잘 맞지 않는다.",
-      "stats": { "maxHp": 140, "atk": 15, "def": 7, "mdef": 5, "spd": 9, "move": 4, "crit": 6, "eva": 6 },
-      "attack": { "name": "독침 꼬리", "reach": "ranged", "damageType": "physical", "power": 1.1 }
+      "stats": {
+        "maxHp": 118,
+        "atk": 13,
+        "def": 7,
+        "mdef": 5,
+        "spd": 9,
+        "move": 4,
+        "crit": 6,
+        "eva": 6
+      },
+      "attack": {
+        "name": "독침 꼬리",
+        "reach": "ranged",
+        "damageType": "physical",
+        "power": 1.1
+      }
     },
     {
       "id": "hydra",
@@ -120,8 +283,23 @@
       "body": "large",
       "grade": "elite",
       "description": "여러 머리로 한 번에 두 번 공격하는 대형 마물.",
-      "stats": { "maxHp": 160, "atk": 13, "def": 8, "mdef": 4, "spd": 5, "move": 3, "crit": 4, "eva": 2 },
-      "attack": { "name": "머리 물기", "reach": "melee", "damageType": "physical", "power": 0.7, "hits": 2 }
+      "stats": {
+        "maxHp": 134,
+        "atk": 11,
+        "def": 8,
+        "mdef": 4,
+        "spd": 5,
+        "move": 3,
+        "crit": 4,
+        "eva": 2
+      },
+      "attack": {
+        "name": "머리 물기",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 0.7,
+        "hits": 2
+      }
     },
     {
       "id": "golem",
@@ -131,8 +309,22 @@
       "body": "medium",
       "grade": "skilled",
       "description": "물리 방어가 매우 높은 구조물. 느리다.",
-      "stats": { "maxHp": 140, "atk": 13, "def": 18, "mdef": 6, "spd": 3, "move": 2, "crit": 0, "eva": 0 },
-      "attack": { "name": "돌 주먹", "reach": "melee", "damageType": "physical", "power": 1.1 }
+      "stats": {
+        "maxHp": 118,
+        "atk": 11,
+        "def": 18,
+        "mdef": 6,
+        "spd": 3,
+        "move": 2,
+        "crit": 0,
+        "eva": 0
+      },
+      "attack": {
+        "name": "돌 주먹",
+        "reach": "melee",
+        "damageType": "physical",
+        "power": 1.1
+      }
     },
     {
       "id": "imp",
@@ -142,8 +334,22 @@
       "body": "small",
       "grade": "nameless",
       "description": "작은 악마. 뒤에서 마법을 쏜다. (소환 본능은 아직 없음)",
-      "stats": { "maxHp": 50, "atk": 10, "def": 3, "mdef": 7, "spd": 9, "move": 3, "crit": 5, "eva": 10 },
-      "attack": { "name": "불꽃", "reach": "ranged", "damageType": "magic", "power": 1.0 }
+      "stats": {
+        "maxHp": 42,
+        "atk": 8,
+        "def": 3,
+        "mdef": 7,
+        "spd": 9,
+        "move": 3,
+        "crit": 5,
+        "eva": 10
+      },
+      "attack": {
+        "name": "불꽃",
+        "reach": "ranged",
+        "damageType": "magic",
+        "power": 1
+      }
     }
   ]
 }

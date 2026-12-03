@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 시제품용 적 용병(산적단). 능력치는 임시값.",
+  "_todo": "TODO(기획 미정): 시제품용 적 용병(산적단). 능력치는 임시값. 최대 체력은 난이도 기준(14-difficulty.md: 보통 전투 승률 50~70%)에 맞춰 ×0.96으로 조정함.",
   "items": [
     {
       "id": "e_thug",
@@ -7,7 +7,7 @@
       "classId": "warrior",
       "grade": "nameless",
       "stats": {
-        "maxHp": 90,
+        "maxHp": 86,
         "atk": 12,
         "def": 8,
         "mdef": 4,
@@ -26,7 +26,7 @@
       "classId": "warrior",
       "grade": "skilled",
       "stats": {
-        "maxHp": 100,
+        "maxHp": 96,
         "atk": 14,
         "def": 9,
         "mdef": 4,
@@ -45,7 +45,7 @@
       "classId": "tank",
       "grade": "nameless",
       "stats": {
-        "maxHp": 122,
+        "maxHp": 117,
         "atk": 7,
         "def": 13,
         "mdef": 4,
@@ -64,7 +64,7 @@
       "classId": "spearman",
       "grade": "nameless",
       "stats": {
-        "maxHp": 86,
+        "maxHp": 83,
         "atk": 11,
         "def": 10,
         "mdef": 4,
@@ -84,7 +84,7 @@
       "classId": "rogue",
       "grade": "nameless",
       "stats": {
-        "maxHp": 58,
+        "maxHp": 56,
         "atk": 11,
         "def": 4,
         "mdef": 4,
@@ -104,7 +104,7 @@
       "classId": "archer",
       "grade": "nameless",
       "stats": {
-        "maxHp": 58,
+        "maxHp": 56,
         "atk": 11,
         "def": 4,
         "mdef": 4,
@@ -124,7 +124,7 @@
       "classId": "archer",
       "grade": "skilled",
       "stats": {
-        "maxHp": 65,
+        "maxHp": 62,
         "atk": 12,
         "def": 4,
         "mdef": 5,
@@ -144,7 +144,7 @@
       "classId": "mage",
       "grade": "skilled",
       "stats": {
-        "maxHp": 60,
+        "maxHp": 58,
         "atk": 17,
         "def": 3,
         "mdef": 12,
@@ -163,7 +163,7 @@
       "classId": "healer",
       "grade": "nameless",
       "stats": {
-        "maxHp": 58,
+        "maxHp": 56,
         "atk": 7,
         "def": 3,
         "mdef": 11,
@@ -183,7 +183,7 @@
       "classId": "warrior",
       "grade": "elite",
       "stats": {
-        "maxHp": 112,
+        "maxHp": 108,
         "atk": 16,
         "def": 10,
         "mdef": 4,
