@@ -80,7 +80,7 @@ export function openMercInfo(scene: Phaser.Scene, defId: string, onClose: () => 
         add(txt(scene, 12, y, `패시브 ${p.name}${passiveReady(p) ? '' : READY_TAG}\n${p.description}`, 10, passiveReady(p) ? T.text : T.dim, wrap), 3);
       }
       for (const s of ab.actives) {
-        add(txt(scene, 12, y, `액티브 ${s.name}${skillReady() ? '' : READY_TAG}\n${s.description}`, 10, T.dim, wrap), 3);
+        add(txt(scene, 12, y, `액티브 ${s.name}${skillReady(s) ? '' : READY_TAG}\n${s.description}\n(전술 칸에서 '액티브 스킬' 전술을 골라야 사용)`, 10, skillReady(s) ? T.text : T.dim, wrap), 3);
       }
       if (rec.promotionStage < 2) {
         const nextLv = data.progression.promotionLevels[rec.promotionStage];

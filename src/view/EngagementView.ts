@@ -175,6 +175,30 @@ export class EngagementView {
       this.say(e.line);
       return;
     }
+    if (e.type === 'note') {
+      // 반동 같은 부가 피해: 체력만 갱신하고 숫자를 띄운다
+      const c = this.cells.get(e.target)!;
+      this.say(e.line);
+      c.hp = e.targetHp;
+      this.drawHp(c);
+      this.flash(c, 0xffa060);
+      this.popup(c.baseX, c.baseY - UNIT_H / 2 - 8, `-${e.amount}`, '#ffb070', 15);
+      await this.wait(220);
+      return;
+    }
+    if (e.type === 'buff') {
+      // 피해 없는 스킬: 쓴 사람이 스킬 이름을 띄우고, 받은 사람이 반짝인다
+      const caster = this.cells.get(e.actor)!;
+      this.popup(caster.baseX, caster.baseY - UNIT_H / 2 - 26, idx.skill(e.skill).name, T.accent, 11);
+      this.say(e.line);
+      await this.tween({ targets: caster.box, scaleX: 1.15, scaleY: 1.15, duration: 90, yoyo: true });
+      for (const uid of e.targets) {
+        const c = this.cells.get(uid);
+        if (c) this.flash(c, 0x9ec9ff);
+      }
+      await this.wait(260);
+      return;
+    }
     const actor = this.cells.get(e.actor)!;
     const target = this.cells.get(e.target)!;
     const skill = idx.skill(e.skill);
@@ -268,7 +292,7 @@ export class EngagementView {
   /** 건너뛰기: 연출 없이 결과만 반영 */
   private applyInstant(e: EngagementEvent): void {
     this.say(e.line);
-    if (e.type === 'attack' || e.type === 'heal') {
+    if (e.type === 'attack' || e.type === 'heal' || e.type === 'note') {
       const t = this.cells.get(e.target)!;
       t.hp = e.targetHp;
       this.drawHp(t);
