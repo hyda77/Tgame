@@ -1,7 +1,7 @@
 // 전투 시뮬레이터 핵심: 화면 없이 같은 전투를 여러 번 돌려 통계를 낸다.
 // (tools/sim 명령줄과 편성 화면의 '예상 승률'이 함께 쓴다.)
 import { Battle } from './battle';
-import type { GameData, SquadSetup } from './types';
+import type { GameData, MercRecord, SquadSetup } from './types';
 
 export interface MercReport {
   id: string;
@@ -50,6 +50,7 @@ export function runSimulation(
   setups: SquadSetup[],
   runs: number,
   seed = 1,
+  records?: Record<string, MercRecord>,
 ): SimReport {
   let wins = 0;
   let timeouts = 0;
@@ -62,7 +63,7 @@ export function runSimulation(
   const acc = new Map<string, { name: string; side: 'player' | 'enemy'; dmg: number; taken: number; heal: number; downs: number; n: number }>();
 
   for (let i = 0; i < runs; i++) {
-    const b = new Battle(data, stageId, setups, seed + i);
+    const b = new Battle(data, stageId, setups, seed + i, records);
     while (b.state.result === 'ongoing') {
       b.autoPlaySide('player');
       if (b.state.result !== 'ongoing') break;
