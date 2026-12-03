@@ -1,6 +1,7 @@
 // 부대 편성: 코스트 계산, 편성 검사, 전투용 부대 만들기
 import type { DataIndex } from './dataIndex';
-import type { MercState, Pos, Side, SquadSetup, SquadState } from './types';
+import { statsAtLevel } from './progression';
+import type { MercRecord, MercState, Pos, Side, SquadSetup, SquadState } from './types';
 
 /** 주인공의 지휘력 (편성에 주인공이 없으면 0) */
 export function heroCommand(idx: DataIndex, setups: SquadSetup[]): number {
@@ -60,10 +61,14 @@ export function buildSquad(
   name: string,
   pos: Pos,
   setup: SquadSetup,
+  opts: { records?: Record<string, MercRecord>; level?: number } = {},
 ): SquadState {
   const members: MercState[] = setup.members.map((fm, i) => {
     const def = idx.merc(fm.merc);
     const cls = idx.cls(def.classId);
+    // 레벨: 저장된 성장 기록 > 부대 지정 레벨(적) > 용병 데이터의 시작 레벨 > 1
+    const level = opts.records?.[def.id]?.level ?? opts.level ?? def.level ?? 1;
+    const st = statsAtLevel(idx, def, level);
     return {
       uid: `${id}:${def.id}:${i}`,
       defId: def.id,
@@ -73,15 +78,16 @@ export function buildSquad(
       side,
       grade: def.grade,
       isHero: def.isHero === true,
-      maxHp: def.stats.maxHp,
-      hp: def.stats.maxHp,
-      atk: def.stats.atk,
-      def: def.stats.def,
-      mdef: def.stats.mdef,
-      spd: def.stats.spd,
-      move: def.stats.move,
-      crit: def.stats.crit,
-      eva: def.stats.eva,
+      level,
+      maxHp: st.maxHp,
+      hp: st.maxHp,
+      atk: st.atk,
+      def: st.def,
+      mdef: st.mdef,
+      spd: st.spd,
+      move: st.move,
+      crit: st.crit,
+      eva: st.eva,
       row: fm.row,
       col: fm.col,
       tactics: [...(fm.tactics ?? def.tactics)].slice(0, idx.data.rules.squad.tacticSlots),

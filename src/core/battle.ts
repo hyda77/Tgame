@@ -12,6 +12,7 @@ import type {
   BattleState,
   EngagementResult,
   GameData,
+  MercRecord,
   OrderEffects,
   Pos,
   Side,
@@ -34,7 +35,7 @@ export class Battle {
   readonly bus = new EventBus<BattleEvents>();
   private rng: Rng;
 
-  constructor(data: GameData, stageId: string, playerSetups: SquadSetup[], seed = 1) {
+  constructor(data: GameData, stageId: string, playerSetups: SquadSetup[], seed = 1, records?: Record<string, MercRecord>) {
     this.idx = indexData(data);
     const stage = this.idx.stage(stageId);
     this.rng = new Rng(seed);
@@ -42,9 +43,9 @@ export class Battle {
     playerSetups.forEach((setup, i) => {
       const hasHero = setup.members.some((m) => this.idx.merc(m.merc).isHero);
       const name = hasHero ? `${i + 1}부대(주인공)` : `${i + 1}부대`;
-      squads.push(buildSquad(this.idx, 'player', `p${i + 1}`, name, stage.playerStarts[i], setup));
+      squads.push(buildSquad(this.idx, 'player', `p${i + 1}`, name, stage.playerStarts[i], setup, { records }));
     });
-    for (const e of stage.enemySquads) squads.push(buildSquad(this.idx, 'enemy', e.id, e.name, e.pos, e));
+    for (const e of stage.enemySquads) squads.push(buildSquad(this.idx, 'enemy', e.id, e.name, e.pos, e, { level: e.level }));
     const stats: BattleState['stats'] = {};
     for (const s of squads) for (const m of s.members) stats[m.uid] = emptyStats();
     const orderUses: Record<string, number> = {};

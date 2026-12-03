@@ -1,0 +1,21 @@
+{
+  "_todo": "TODO(기획 미정): 최고 레벨, 경험치 곡선, 경험치 보정 수치는 모두 시제품용 임시값. 구조(초반 빠르고 후반 느림, 전직 레벨 직전 조금 더 오래, 적 레벨·레벨 차이 보정, 성장 능력치 4종)는 06-progression.md 확정.",
+  "maxLevel": 30,
+  "promotionLevels": [
+    10,
+    25
+  ],
+  "xp": {
+    "base": 40,
+    "step": 12,
+    "beforePromotionMult": 1.3
+  },
+  "award": {
+    "participation": 30,
+    "enemyLevelStep": 0.15,
+    "minFactor": 0.1,
+    "maxFactor": 2.0,
+    "catchUpStep": 0.1,
+    "maxCatchUp": 1.0
+  }
+}

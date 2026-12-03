@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 클래스 7개의 규칙(사거리, 이동력 성향)은 05/11 확정, 설명 문구와 전술 목록은 임시.",
+  "_todo": "TODO(기획 미정): 클래스 7개의 규칙(사거리, 이동력 성향)은 05/11 확정, 설명 문구와 전술 목록은 임시. growth(레벨당 성장량)는 임시값: 체력·공격·방어·마법 방어만 자란다(06 확정), 속도·이동력·치명타·회피는 고정.",
   "items": [
     {
       "id": "warrior",
@@ -24,7 +24,13 @@
         "t_fast_weakest",
         "t_last_few",
         "t_wounded_front"
-      ]
+      ],
+      "growth": {
+        "maxHp": 9,
+        "atk": 1.4,
+        "def": 0.9,
+        "mdef": 0.4
+      }
     },
     {
       "id": "tank",
@@ -49,7 +55,13 @@
         "t_fast_weakest",
         "t_last_few",
         "t_wounded_front"
-      ]
+      ],
+      "growth": {
+        "maxHp": 12,
+        "atk": 0.8,
+        "def": 1.4,
+        "mdef": 0.4
+      }
     },
     {
       "id": "spearman",
@@ -74,7 +86,13 @@
         "t_fast_weakest",
         "t_last_few",
         "t_wounded_front"
-      ]
+      ],
+      "growth": {
+        "maxHp": 8,
+        "atk": 1.2,
+        "def": 1.1,
+        "mdef": 0.5
+      }
     },
     {
       "id": "rogue",
@@ -101,7 +119,13 @@
         "t_back_if_mage",
         "t_fast_weakest",
         "t_last_few"
-      ]
+      ],
+      "growth": {
+        "maxHp": 5,
+        "atk": 1.2,
+        "def": 0.4,
+        "mdef": 0.4
+      }
     },
     {
       "id": "archer",
@@ -127,7 +151,13 @@
         "t_back_if_mage",
         "t_fast_weakest",
         "t_last_few"
-      ]
+      ],
+      "growth": {
+        "maxHp": 5,
+        "atk": 1.2,
+        "def": 0.4,
+        "mdef": 0.5
+      }
     },
     {
       "id": "mage",
@@ -151,7 +181,13 @@
         "t_healer_first",
         "t_back_if_mage",
         "t_fast_weakest"
-      ]
+      ],
+      "growth": {
+        "maxHp": 4.5,
+        "atk": 1.7,
+        "def": 0.3,
+        "mdef": 1.0
+      }
     },
     {
       "id": "healer",
@@ -173,7 +209,13 @@
         "t_front",
         "t_low_mdef",
         "t_last_few"
-      ]
+      ],
+      "growth": {
+        "maxHp": 5,
+        "atk": 0.8,
+        "def": 0.3,
+        "mdef": 1.0
+      }
     }
   ]
 }

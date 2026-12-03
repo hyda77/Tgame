@@ -13,6 +13,7 @@ import orders from './orders.json';
 import stages from './stages.json';
 import presets from './presets.json';
 import assets from './assets.json';
+import progression from './progression.json';
 
 export const gameData = {
   rules,
@@ -27,4 +28,5 @@ export const gameData = {
   stages: stages.items,
   presets,
   assets: assets.entries,
+  progression,
 } as unknown as GameData;

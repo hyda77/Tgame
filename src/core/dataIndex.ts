@@ -86,6 +86,13 @@ export function validateGameData(data: GameData): string[] {
     }
     if (!data.assets[c.art]) errors.push(`클래스 ${c.id}: 그림 ID ${c.art}가 assets에 없음`);
   }
+  const pr = data.progression;
+  if (pr.promotionLevels.some((l, i) => l < 2 || l > pr.maxLevel || (i > 0 && l <= pr.promotionLevels[i - 1])))
+    errors.push('progression: 전직 레벨은 오름차순이어야 하고 2~최고 레벨 사이여야 함');
+  for (const c of data.classes) {
+    const g = c.growth;
+    if (!g || [g.maxHp, g.atk, g.def, g.mdef].some((v) => !(v >= 0))) errors.push(`클래스 ${c.id}: growth가 없거나 이상함`);
+  }
   for (const sk of data.skills) if (!sk.description) errors.push(`스킬 ${sk.id}: 설명이 비어 있음`);
   for (const t of data.terrain) if (!data.assets[t.art]) errors.push(`지형 ${t.id}: 그림 ID ${t.art} 없음`);
   for (const t of data.tactics) {

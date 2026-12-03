@@ -21,12 +21,22 @@ export type Reach = 'melee' | 'mid' | 'ranged' | 'infiltrate';
 /** 피해 속성: 물리는 방어, 마법은 마법 방어로 막는다. */
 export type DamageType = 'physical' | 'magic';
 
+/** 레벨당 성장량 (잠재력 1.0 기준). 이 4가지만 레벨로 자란다 (06-progression.md). */
+export interface StatGrowth {
+  maxHp: number;
+  atk: number;
+  def: number;
+  mdef: number;
+}
+
 export interface ClassDef {
   id: string;
   name: string;
   reach: Reach;
   /** 그림 ID. 실제 그림/색은 assets.json에서 찾는다. */
   art: string;
+  /** 레벨당 능력치 성장량 */
+  growth: StatGrowth;
   /** 한 줄 역할 설명 (예: 앞줄 방패) */
   role: string;
   /** 능력치 성향 설명 (도감용) */
@@ -120,6 +130,10 @@ export interface MercenaryDef {
   isHero?: boolean;
   /** 주인공의 지휘력: 부대 코스트 상한을 늘린다. */
   command?: number;
+  /** 시작 레벨 (기본 1). 능력치(stats)는 1레벨 기준이다. */
+  level?: number;
+  /** 성장 잠재력: 클래스 성장량에 곱하는 배율 (기본 1). 용병마다 성장 방향이 조금씩 다르다. */
+  potential?: Partial<StatGrowth>;
 }
 
 export interface TerrainDef {
@@ -207,6 +221,8 @@ export interface EnemySquadSetup extends SquadSetup {
   id: string;
   name: string;
   pos: Pos;
+  /** 이 적 부대의 레벨 (기본 1). 적의 능력치도 같은 성장 규칙을 따른다. */
+  level?: number;
 }
 
 export interface Pos {
@@ -240,8 +256,45 @@ export interface AssetEntry {
 
 export type AssetManifest = Record<string, AssetEntry>;
 
+export interface ProgressionRules {
+  maxLevel: number;
+  /** 전직 레벨 (1차, 성장 2단계) */
+  promotionLevels: number[];
+  xp: {
+    /** 1→2레벨에 필요한 경험치 */
+    base: number;
+    /** 레벨마다 필요량이 일정하게 늘어나는 양 */
+    step: number;
+    /** 전직 레벨 직전 레벨업에 곱하는 배율 (조금 더 오래 걸림) */
+    beforePromotionMult: number;
+  };
+  award: {
+    /** 전투에 참여만 해도 얻는 기본 경험치 */
+    participation: number;
+    /** 적 레벨이 1 높을 때마다 배율이 늘어나는 양 (낮으면 줄어든다) */
+    enemyLevelStep: number;
+    minFactor: number;
+    maxFactor: number;
+    /** 파티 최고 레벨보다 1 낮을 때마다 늘어나는 보정 */
+    catchUpStep: number;
+    maxCatchUp: number;
+  };
+}
+
+/** 용병 한 명의 성장 기록 (저장 대상) */
+export interface MercRecord {
+  defId: string;
+  level: number;
+  xp: number;
+  /** 지금까지 한 전직 횟수 (0, 1, 2) */
+  promotionStage: number;
+  /** 선택한 직업 id (전직 전에는 null) */
+  jobId: string | null;
+}
+
 export interface GameData {
   rules: Rules;
+  progression: ProgressionRules;
   grades: GradeDef[];
   classes: ClassDef[];
   skills: SkillDef[];
@@ -268,6 +321,7 @@ export interface MercState {
   side: Side;
   grade: string;
   isHero: boolean;
+  level: number;
   maxHp: number;
   hp: number;
   atk: number;
