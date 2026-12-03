@@ -80,11 +80,11 @@ export function openMercInfo(scene: Phaser.Scene, defId: string, onClose: () => 
         add(txt(scene, 12, y, `패시브 ${p.name}${passiveReady(p) ? '' : READY_TAG}\n${p.description}`, 10, passiveReady(p) ? T.text : T.dim, wrap), 3);
       }
       for (const s of ab.actives) {
-        add(txt(scene, 12, y, `액티브 ${s.name}${skillReady(s) ? '' : READY_TAG}\n${s.description}\n(전술 칸에서 '액티브 스킬' 전술을 골라야 사용)`, 10, skillReady(s) ? T.text : T.dim, wrap), 3);
+        add(txt(scene, 12, y, `전술 스킬 ${s.name}${skillReady(s) ? '' : READY_TAG}\n${s.description}\n(전투 중 조건이 맞으면 자동으로 사용)`, 10, skillReady(s) ? T.text : T.dim, wrap), 3);
       }
       if (rec.promotionStage < 2) {
         const nextLv = data.progression.promotionLevels[rec.promotionStage];
-        add(txt(scene, 12, y, `Lv${nextLv}에 성장 2단계: ${idx.passive(job.stage2Passive).name} (패시브), ${idx.skill(job.stage2Active).name} (액티브)`, 10, T.dim, wrap), 6);
+        add(txt(scene, 12, y, `Lv${nextLv}에 성장 2단계: ${idx.passive(job.stage2Passive).name} (패시브), ${idx.skill(job.stage2Active).name} (전술 스킬)`, 10, T.dim, wrap), 6);
       }
     } else {
       add(txt(scene, 12, y, `전직 전 · Lv${data.progression.promotionLevels[0]}에 ${jobsOfClass(data, def.classId).map((j) => j.name).join(' / ')} 중 하나로 전직 (되돌릴 수 없음)`, 10, T.dim, wrap), 6);
@@ -134,7 +134,7 @@ export function openMercInfo(scene: Phaser.Scene, defId: string, onClose: () => 
       const go = makeButton(scene, 12, y, W - 24, 32, '성장 2단계 받기', () => {
         const r = promote(idx, rec);
         if (r.ok) {
-          message = '성장 2단계: 특수 패시브와 액티브 스킬을 얻었습니다!';
+          message = '성장 2단계: 특수 패시브와 전술 스킬을 얻었습니다!';
           commit(r.record);
         } else {
           message = r.reason;

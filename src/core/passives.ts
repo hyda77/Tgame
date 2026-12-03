@@ -1,6 +1,7 @@
 // 패시브 효과 (12-jobs.md): 교전이 시작될 때 효과 목록을 만들고, 교전 중 능력치를 읽을 때마다 반영한다.
 // 이 파일은 '능력치를 바꾸는' 효과(stat, enemy_stat)를 다룬다. 다른 효과(추가 공격, 대신 맞기 등)는 다른 규칙 묶음에서 구현한다.
 import type { DataIndex } from './dataIndex';
+import { MonsterRules } from './monsters';
 import type { EffectDef, MercState, PassiveCondition, SquadState } from './types';
 
 export type StatKey = 'atk' | 'def' | 'mdef' | 'spd' | 'crit' | 'eva';
@@ -45,7 +46,11 @@ export class EngagementMods {
   private temps: TempStat[] = [];
   private takens: TempTaken[] = [];
 
+  /** 마물 전용 규칙 (군집·본능·체형). 마물이 없으면 아무 영향이 없다 */
+  readonly monsters: MonsterRules;
+
   constructor(idx: DataIndex, attacker: SquadState, defender: SquadState) {
+    this.monsters = new MonsterRules(attacker, defender);
     for (const own of [attacker, defender]) {
       const foe = own === attacker ? defender : attacker;
       for (const owner of own.members) {
@@ -150,7 +155,7 @@ export class EngagementMods {
       if (k.add !== undefined) add += k.add * k.count;
     }
     for (const t of this.temps) if (t.uid === m.uid && t.stat === stat && round >= t.from && round <= t.to) add += t.add;
-    return m[stat] * mult + add;
+    return m[stat] * mult * this.monsters.statMult(m, stat) + add;
   }
 
   // ───────── 생존·반응·누적·방해·치유 ─────────

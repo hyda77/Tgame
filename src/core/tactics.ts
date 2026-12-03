@@ -156,15 +156,25 @@ export function chooseAction(
   disabledSlots?: ReadonlySet<number>,
 ): ActionChoice | null {
   const cls = idx.cls(actor.classId);
+  // 전술 스킬: 전술 칸과 별개로 항상 켜져 있다. 쓰는 조건이 맞으면 전술보다 먼저 자동으로 쓴다.
+  // 피해 스킬의 대상은 첫 번째 전술(적을 고르는 규칙)을 따른다.
+  const firstTactic = actor.tactics.map((id) => idx.tactic(id)).find((t) => !ALLY_RULES.includes(t.target));
+  const firstRule: TargetRule = firstTactic?.target ?? 'lowest_hp_enemy';
+  const firstClass = firstTactic?.targetClass;
+  for (const aid of actor.actives) {
+    const sk = idx.skill(aid);
+    if (sk.useWhen && !conditionMet(sk.useWhen, actor, own, enemy, round)) continue;
+    // 첫 전술의 대상이 지금 없으면(예: 마법사 우선인데 마법사가 없음) 체력이 가장 낮은 적
+    const choice =
+      tryUse(idx, actor, own, enemy, aid, firstRule, firstClass, true) ?? tryUse(idx, actor, own, enemy, aid, 'lowest_hp_enemy', undefined, true);
+    if (choice) return { ...choice, tacticId: null };
+  }
   for (const [slot, tid] of actor.tactics.entries()) {
     if (disabledSlots?.has(slot)) continue;
     const t: TacticDef = idx.tactic(tid);
     if (!conditionMet(t.when, actor, own, enemy, round)) continue;
-    // '@active': 이 용병의 전직 액티브 스킬. 없으면 이 전술은 건너뛴다.
-    const fromActive = t.skill === '@active';
-    const skillId = t.skill === '@basic' ? cls.basicSkill : fromActive ? actor.actives[0] : t.skill;
-    if (!skillId) continue;
-    const choice = tryUse(idx, actor, own, enemy, skillId, t.target, t.targetClass, fromActive);
+    const skillId = t.skill === '@basic' ? cls.basicSkill : t.skill;
+    const choice = tryUse(idx, actor, own, enemy, skillId, t.target, t.targetClass);
     if (choice) return { ...choice, tacticId: tid };
   }
   if (actor.noAttack) return null;

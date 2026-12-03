@@ -40,6 +40,10 @@
     "unit_rogue": {
       "kind": "rect",
       "color": "#b04a6b"
+    },
+    "unit_monster": {
+      "kind": "rect",
+      "color": "#7c9a3a"
     }
   }
 }

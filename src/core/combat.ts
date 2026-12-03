@@ -2,6 +2,7 @@
 // 행동 순서: (패시브는 이후 단계) → 진영 무관 속도 높은 순, 속도가 같으면 공격 측 먼저.
 import type { DataIndex } from './dataIndex';
 import type { Rng } from './rng';
+import { FLYING_MELEE_EVA } from './monsters';
 import { EngagementMods, type StatKey } from './passives';
 import { canUseFromPosition, chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
@@ -81,7 +82,11 @@ export function resolveEngagement(
   ): { dealt: number; down: boolean } => {
     const evaded = effOf(skill, 'ignore_eva')
       ? false
-      : rng.next() * 100 < Math.min(Math.max(0, mods.stat(target, 'eva', round) + mods.targetEvaAdd(actor)), rules.engagement.evaCap);
+      : rng.next() * 100 <
+        Math.min(
+          Math.max(0, mods.stat(target, 'eva', round) + mods.targetEvaAdd(actor) + (target.monster?.body === 'flying' && skill.reach !== 'ranged' ? FLYING_MELEE_EVA : 0)),
+          rules.engagement.evaCap,
+        );
     let crit = false;
     let dealt = 0;
     let down = false;
@@ -98,7 +103,7 @@ export function resolveEngagement(
       const terrainMult = idx.terrain(ctx.terrainAt(squadOf(target).pos)).damageTakenMult;
       const orderMult = squadOf(actor).orderEffects.damageMult ?? 1;
       const takenMult = (squadOf(target).orderEffects.damageTakenMult ?? 1) * mods.takenMult(target, round);
-      const passiveMult = mods.damageMult(actor, target, round, firstAttackThisRound);
+      const passiveMult = mods.damageMult(actor, target, round, firstAttackThisRound) * mods.monsters.damageMult(actor, round);
       const raw =
         mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
         (crit ? rules.engagement.critMultiplier : 1);
@@ -133,6 +138,16 @@ export function resolveEngagement(
     });
     if (!evaded) {
       mods.onAttackHit(actor, target);
+      // 흡혈: 준 피해의 일부를 회복한다 (구울·흡혈귀)
+      const drain = alive(actor) ? mods.monsters.lifestealAmount(actor, dealt) : 0;
+      if (drain > 0) {
+        const got = Math.min(drain, actor.maxHp - actor.hp);
+        if (got > 0) {
+          actor.hp += got;
+          statsOf(ctx, actor.uid).healed += got;
+          emit({ type: 'note', line: `${actor.name}: 흡혈 +${got}`, round, target: actor.uid, targetHp: actor.hp, amount: got, heal: true });
+        }
+      }
       // 피해 반사 (속임수): 확률로 받은 피해를 공격자에게 되돌린다. 공격자가 쓰러지지는 않는다.
       const refl = dealt > 0 ? mods.reflectOf(target) : null;
       if (refl && refl.chance > 0 && alive(actor) && rng.next() * 100 < refl.chance) {
@@ -347,6 +362,18 @@ export function resolveEngagement(
 
   outer: for (let round = 1; round <= rules.engagement.rounds; round++) {
     emit({ type: 'round', round, line: `── ${round}라운드 ──` });
+    // 마물 본능: 재생 (라운드 시작에 체력 회복)
+    if (mods.monsters.any) {
+      for (const m of all) {
+        if (!alive(m) || !m.monster) continue;
+        const got = Math.min(mods.monsters.regenAmount(m), m.maxHp - m.hp);
+        if (got > 0) {
+          m.hp += got;
+          statsOf(ctx, m.uid).healed += got;
+          emit({ type: 'note', line: `${m.name}: 재생 +${got}`, round, target: m.uid, targetHp: m.hp, amount: got, heal: true });
+        }
+      }
+    }
     // TODO(기획 미정): 행동 순서 규칙의 패시브 단계(교전 시작 시 발동)는 EngagementMods가 담당한다.
     // 속도 높은 순. 속도가 같으면 공격 측 먼저, 그다음은 편성 순서.
     queue = all

@@ -1,11 +1,11 @@
 {
-  "_todo": "TODO(기획 미정): 기본 공격·치유 위력과 전직 액티브 스킬의 수치는 임시값. 쿨다운은 폐지(05-combat.md). stage:2는 성장 2단계(레벨 25)에서 얻는 액티브 스킬.",
+  "_todo": "TODO(기획 미정): 기본 공격·치유 위력과 전직 액티브 스킬의 수치는 임시값. 쿨다운은 폐지(05-combat.md). stage:2는 성장 2단계(레벨 25)에서 얻는 액티브 스킬. 전술 스킬(stage:2)의 useWhen(쓰는 조건)은 임시값. 전술 칸과 별개로 항상 켜져 있고 조건이 맞으면 기본 공격보다 먼저 자동으로 쓴다.",
   "items": [
     {
       "id": "slash",
       "name": "베기",
       "kind": "damage",
-      "power": 1.0,
+      "power": 1,
       "reach": "melee",
       "damageType": "physical",
       "description": "기본 근접 공격. 내 앞줄에서 적 앞줄을 벤다.",
@@ -15,7 +15,7 @@
       "id": "thrust",
       "name": "찌르기",
       "kind": "damage",
-      "power": 1.0,
+      "power": 1,
       "reach": "mid",
       "damageType": "physical",
       "description": "긴 창으로 뒷줄에서도 적 앞줄을 찌른다.",
@@ -25,7 +25,7 @@
       "id": "stab",
       "name": "급소 찌르기",
       "kind": "damage",
-      "power": 1.0,
+      "power": 1,
       "reach": "infiltrate",
       "damageType": "physical",
       "description": "적 진영을 파고들어 앞줄·뒷줄을 가리지 않고 공격한다.",
@@ -35,7 +35,7 @@
       "id": "shoot",
       "name": "활쏘기",
       "kind": "damage",
-      "power": 1.0,
+      "power": 1,
       "reach": "ranged",
       "damageType": "physical",
       "description": "기본 원거리 공격. 적 어느 줄이든 쏜다.",
@@ -45,7 +45,7 @@
       "id": "magic_bolt",
       "name": "마법탄",
       "kind": "damage",
-      "power": 1.0,
+      "power": 1,
       "reach": "ranged",
       "damageType": "magic",
       "description": "기본 마법 공격. 적의 마법 방어로 막는다.",
@@ -82,9 +82,13 @@
       "effects": [
         {
           "type": "counter_on_dodge",
-          "power": 1.0
+          "power": 1
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "self_hp_below",
+        "value": 0.7
+      }
     },
     {
       "id": "double_slash",
@@ -96,7 +100,10 @@
       "description": "한 행동에 약하게 두 번 공격한다",
       "stage": 2,
       "damageType": "physical",
-      "hits": 2
+      "hits": 2,
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "smash",
@@ -107,7 +114,10 @@
       "targeting": "single",
       "description": "단일 대상에게 큰 피해를 준다",
       "stage": 2,
-      "damageType": "physical"
+      "damageType": "physical",
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "defensive_stance",
@@ -125,7 +135,11 @@
           "mult": 0.5,
           "rounds": 1
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "self_hp_below",
+        "value": 0.6
+      }
     },
     {
       "id": "bash",
@@ -142,7 +156,10 @@
           "type": "slow_target",
           "add": -2
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "guardian",
@@ -160,7 +177,11 @@
           "mult": 0.5,
           "rounds": 1
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "any_ally_hp_below",
+        "value": 0.6
+      }
     },
     {
       "id": "spear_guard",
@@ -178,7 +199,11 @@
           "mult": 0.7,
           "rounds": 1
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "self_hp_below",
+        "value": 0.7
+      }
     },
     {
       "id": "piercing_thrust",
@@ -195,7 +220,10 @@
           "type": "pierce",
           "amount": 0.5
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "sweep",
@@ -206,7 +234,10 @@
       "targeting": "enemy_front",
       "description": "적 전열 모두에게 피해 (전열이 없으면 후열)",
       "stage": 2,
-      "damageType": "physical"
+      "damageType": "physical",
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "vital_stab",
@@ -223,7 +254,10 @@
           "type": "crit_bonus",
           "add": 30
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "smoke",
@@ -241,7 +275,11 @@
           "add": 25,
           "rounds": 1
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "any_ally_hp_below",
+        "value": 0.7
+      }
     },
     {
       "id": "shackle",
@@ -256,7 +294,11 @@
         {
           "type": "push_back_order"
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "speed_vs_enemies",
+        "mode": "slower_than_any"
+      }
     },
     {
       "id": "snipe",
@@ -272,7 +314,10 @@
         {
           "type": "ignore_eva"
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "arrow_rain",
@@ -284,7 +329,10 @@
       "description": "무작위 적 3명에게 각각 피해",
       "stage": 2,
       "damageType": "physical",
-      "targets": 3
+      "targets": 3,
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "bolt_burst",
@@ -301,7 +349,10 @@
           "type": "column_splash",
           "mult": 0.5
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "arcane_storm",
@@ -312,13 +363,16 @@
       "targeting": "enemy_all",
       "description": "적 전체에게 낮은 위력으로 마법 피해",
       "stage": 2,
-      "damageType": "magic"
+      "damageType": "magic",
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "explosion",
       "name": "폭발",
       "kind": "damage",
-      "power": 2.0,
+      "power": 2,
       "reach": "ranged",
       "targeting": "single",
       "description": "큰 마법 피해. 자신도 반동 피해를 입는다",
@@ -329,7 +383,10 @@
           "type": "recoil",
           "ratio": 0.2
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "always"
+      }
     },
     {
       "id": "great_heal",
@@ -339,7 +396,11 @@
       "reach": "ranged",
       "targeting": "ally_one",
       "description": "아군 한 명을 크게 회복한다",
-      "stage": 2
+      "stage": 2,
+      "useWhen": {
+        "type": "any_ally_hp_below",
+        "value": 0.5
+      }
     },
     {
       "id": "barrier",
@@ -357,7 +418,11 @@
           "mult": 0.75,
           "rounds": 1
         }
-      ]
+      ],
+      "useWhen": {
+        "type": "any_ally_hp_below",
+        "value": 0.7
+      }
     }
   ]
 }

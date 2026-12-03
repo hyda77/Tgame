@@ -23,11 +23,7 @@
         "t_healer_first",
         "t_fast_weakest",
         "t_last_few",
-        "t_wounded_front",
-        "t_active",
-        "t_active_hp50",
-        "t_active_r2",
-        "t_active_hurt"
+        "t_wounded_front"
       ],
       "growth": {
         "maxHp": 9,
@@ -58,11 +54,7 @@
         "t_healer_first",
         "t_fast_weakest",
         "t_last_few",
-        "t_wounded_front",
-        "t_active",
-        "t_active_hp50",
-        "t_active_r2",
-        "t_active_hurt"
+        "t_wounded_front"
       ],
       "growth": {
         "maxHp": 12,
@@ -93,11 +85,7 @@
         "t_healer_first",
         "t_fast_weakest",
         "t_last_few",
-        "t_wounded_front",
-        "t_active",
-        "t_active_hp50",
-        "t_active_r2",
-        "t_active_hurt"
+        "t_wounded_front"
       ],
       "growth": {
         "maxHp": 8,
@@ -130,11 +118,7 @@
         "t_archer_first",
         "t_back_if_mage",
         "t_fast_weakest",
-        "t_last_few",
-        "t_active",
-        "t_active_hp50",
-        "t_active_r2",
-        "t_active_hurt"
+        "t_last_few"
       ],
       "growth": {
         "maxHp": 5,
@@ -166,11 +150,7 @@
         "t_healer_first",
         "t_back_if_mage",
         "t_fast_weakest",
-        "t_last_few",
-        "t_active",
-        "t_active_hp50",
-        "t_active_r2",
-        "t_active_hurt"
+        "t_last_few"
       ],
       "growth": {
         "maxHp": 5,
@@ -200,11 +180,7 @@
         "t_mage_first",
         "t_healer_first",
         "t_back_if_mage",
-        "t_fast_weakest",
-        "t_active",
-        "t_active_hp50",
-        "t_active_r2",
-        "t_active_hurt"
+        "t_fast_weakest"
       ],
       "growth": {
         "maxHp": 4.5,
@@ -232,11 +208,7 @@
         "t_weakest",
         "t_front",
         "t_low_mdef",
-        "t_last_few",
-        "t_active",
-        "t_active_hp50",
-        "t_active_r2",
-        "t_active_hurt"
+        "t_last_few"
       ],
       "growth": {
         "maxHp": 5,

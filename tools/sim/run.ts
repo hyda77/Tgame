@@ -1,4 +1,5 @@
-// 사용법: npm run sim -- [--runs 500] [--seed 1] [--stage stage1] [--level 1] [--enemy-level 1]
+// 사용법: npm run sim -- [--runs 500] [--seed 1] [--stage stage1] [--level 1] [--enemy-level 1] [--scan]
+// --scan: 아군 레벨 1~최고 레벨을 차례로 돌려 승률 표를 보여주고 권장 레벨(승률 50~70% 구간)을 알려준다.
 // --level: 아군 용병 전원의 레벨 (10 이상이면 1차 전직, 25 이상이면 성장 2단계까지 했다고 가정하고
 //          클래스의 직업을 순서대로 나눠 줌). --enemy-level: 적 부대 레벨.
 // 화면 없이 기본 편성(src/data/presets.json)으로 같은 전투를 여러 번 돌려 결과를 보여준다.
@@ -35,21 +36,41 @@ if (formErrors.length > 0) {
 }
 
 // 레벨·전직 가정: 같은 클래스 용병에게 직업을 번갈아 나눠 준다
-const records: Record<string, MercRecord> = {};
-const taken = new Map<string, number>();
-for (const m of gameData.mercenaries) {
-  const rec = { ...newRecord(m), level };
-  const jobs = jobsOfClass(gameData, m.classId);
-  const n = taken.get(m.classId) ?? 0;
-  taken.set(m.classId, n + 1);
-  if (level >= gameData.progression.promotionLevels[0]) {
-    rec.jobId = jobs[n % jobs.length].id;
-    rec.promotionStage = level >= gameData.progression.promotionLevels[1] ? 2 : 1;
+function makeRecords(level: number): Record<string, MercRecord> {
+  const records: Record<string, MercRecord> = {};
+  const taken = new Map<string, number>();
+  for (const m of gameData.mercenaries) {
+    const rec = { ...newRecord(m), level };
+    const jobs = jobsOfClass(gameData, m.classId);
+    const n = taken.get(m.classId) ?? 0;
+    taken.set(m.classId, n + 1);
+    if (level >= gameData.progression.promotionLevels[0]) {
+      rec.jobId = jobs[n % jobs.length].id;
+      rec.promotionStage = level >= gameData.progression.promotionLevels[1] ? 2 : 1;
+    }
+    records[m.id] = rec;
   }
-  records[m.id] = rec;
+  return records;
 }
+const records = makeRecords(level);
 const simData = structuredClone(gameData);
-for (const st of simData.stages) for (const e of st.enemySquads) e.level = enemyLevel;
+// --enemy-level을 주면 모든 적 부대 레벨을 그 값으로, 안 주면 스테이지 데이터의 레벨을 쓴다
+if (process.argv.includes('--enemy-level')) for (const st of simData.stages) for (const e of st.enemySquads) e.level = enemyLevel;
+
+if (process.argv.includes('--scan')) {
+  const st = simData.stages.find((x) => x.id === stageId)!;
+  console.log(`\n=== 레벨 스캔: ${stageId} (${st.name}), 적 레벨 ${[...new Set(st.enemySquads.map((e) => e.level ?? 1))].join('/')} , ${runs}판씩 ===`);
+  const rates: number[] = [];
+  for (let l = 1; l <= gameData.progression.maxLevel; l++) {
+    const rr = runSimulation(simData, stageId, setups, runs, seed, makeRecords(l));
+    rates.push(rr.winRate);
+    console.log(`아군 Lv${String(l).padStart(2)} : ${(rr.winRate * 100).toFixed(1).padStart(5)}% ${'#'.repeat(Math.round(rr.winRate * 30))}`);
+  }
+  const inRange = rates.map((r, i) => [i + 1, r] as const).filter(([, r]) => r >= 0.5 && r <= 0.7).map(([l]) => l);
+  console.log(inRange.length ? `\n권장 레벨(승률 50~70%): Lv${inRange.join(', Lv')}` : '\n승률 50~70% 구간이 없습니다 (레벨 사이 승률이 너무 가파름)');
+  process.exit(0);
+}
+
 
 const t0 = Date.now();
 const r = runSimulation(simData, stageId, setups, runs, seed, records);

@@ -8,6 +8,7 @@ import skills from './skills.json';
 import tactics from './tactics.json';
 import mercenaries from './mercenaries.json';
 import enemies from './enemies.json';
+import monsters from './monsters.json';
 import terrain from './terrain.json';
 import orders from './orders.json';
 import stages from './stages.json';
@@ -25,6 +26,7 @@ export const gameData = {
   tactics: tactics.items,
   mercenaries: mercenaries.items,
   enemies: enemies.items,
+  monsters: monsters.items,
   terrain: terrain.items,
   orders: orders.items,
   stages: stages.items,

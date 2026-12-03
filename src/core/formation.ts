@@ -1,6 +1,6 @@
 // 부대 편성: 코스트 계산, 편성 검사, 전투용 부대 만들기
 import type { DataIndex } from './dataIndex';
-import { abilitiesOf } from './jobs';
+import { abilitiesOf, jobsOfClass } from './jobs';
 import { statsAtLevel } from './progression';
 import type { MercRecord, MercState, Pos, Side, SquadSetup, SquadState } from './types';
 
@@ -72,7 +72,17 @@ export function buildSquad(
     const st = statsAtLevel(idx, def, level);
     // 전직 능력: 아군은 성장 기록에서, 적은 편성에 적힌 직업에서
     const rec = opts.records?.[def.id];
-    const abilityRec: MercRecord | null = rec ?? (fm.job ? { defId: def.id, level, xp: 0, promotionStage: fm.jobStage ?? 1, jobId: fm.job } : null);
+    // 적(부대 레벨이 지정된 경우)은 편성에 직업이 적혀 있지 않아도 전직 레벨 이상이면 직업을 얻는다:
+    // 같은 클래스의 직업을 편성 순서대로 나눠 준다. 마물은 직업이 없다 (13-enemies.md).
+    let autoJob: string | undefined;
+    if (!rec && !fm.job && opts.level !== undefined && !idx.monster(def.id) && level >= idx.data.progression.promotionLevels[0]) {
+      const jobs = jobsOfClass(idx.data, def.classId);
+      const sameClassBefore = setup.members.slice(0, i).filter((x) => idx.merc(x.merc).classId === def.classId).length;
+      if (jobs.length > 0) autoJob = jobs[sameClassBefore % jobs.length].id;
+    }
+    const jobStage = fm.jobStage ?? (level >= idx.data.progression.promotionLevels[1] && autoJob ? 2 : 1);
+    const abilityRec: MercRecord | null =
+      rec ?? (fm.job || autoJob ? { defId: def.id, level, xp: 0, promotionStage: jobStage, jobId: (fm.job ?? autoJob)! } : null);
     const ab = abilityRec ? abilitiesOf(idx, abilityRec) : { passives: [], actives: [] };
     // 영역 같은 '체력 +N%' 패시브는 전투 내내 고정이라 체력에 바로 반영한다
     let hpMult = 1;
@@ -81,6 +91,7 @@ export function buildSquad(
         if (e.type === 'stat' && e.stat === 'maxHp' && e.who === 'self' && typeof e.mult === 'number') hpMult *= e.mult;
     const maxHp = Math.round(st.maxHp * hpMult);
     const job = abilityRec?.jobId ? idx.job(abilityRec.jobId) : null;
+    const mdef = idx.monster(def.id);
     return {
       uid: `${id}:${def.id}:${i}`,
       defId: def.id,
@@ -94,6 +105,9 @@ export function buildSquad(
       jobId: abilityRec?.jobId ?? null,
       passives: ab.passives.map((p) => p.id),
       actives: ab.actives.map((a) => a.id),
+      ...(mdef
+        ? { monster: { species: mdef.species, faction: mdef.faction, body: mdef.body, swarm: mdef.swarm, leader: mdef.leader, instincts: mdef.instincts ?? [] } }
+        : {}),
       ...(job?.attackRule ? { attackRule: job.attackRule } : {}),
       ...(job?.noAttack ? { noAttack: true } : {}),
       maxHp,
