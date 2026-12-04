@@ -463,6 +463,10 @@ export interface LegendaryRules {
   commanderKills: number;
   /** 5단계 해금에 필요한 보스급 처치 수 */
   bossKills: number;
+  /** 전투 승리당 드롭 확률(%) — 일반 적 / 지휘관·보스급 (TODO(기획 미정): 임시값) */
+  dropChance: { normal: number; boss: number };
+  /** 시험용 배율 (1 = 기본). 확률이 낮아 확인하기 어려울 때 올린다 */
+  dropMult: number;
 }
 
 /** 전직으로 얻는 패시브 (교전 시작 시 발동하는 전술적 특수 능력) */

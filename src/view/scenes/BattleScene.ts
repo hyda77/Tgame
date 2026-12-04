@@ -11,7 +11,8 @@ import { EngagementView } from '../EngagementView';
 import { battleXpAwards } from '../../core/rewards';
 import { applyAwards } from '../../state/gameState';
 import { applyAwakenings } from '../../core/jobs';
-import { applyLegendaryKills } from '../../core/legendary';
+import { applyLegendaryKills, legendaryOf, ownedLegendaries, rollLegendaryDrop } from '../../core/legendary';
+import { Rng } from '../../core/rng';
 import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { drawHpBar, makeButton, type Btn } from '../ui';
@@ -446,6 +447,16 @@ export class BattleScene extends Phaser.Scene {
     // 레전더리 장비: 장비를 낀 용병의 처치 수를 장비 기록에 더한다 (단계가 오르면 결과 화면에 알린다)
     const lg = applyLegendaryKills(data, awk.records, this.battle.squadsOf('player').flatMap((q) => q.members), st.stats);
     session.records = lg.records;
+    // 레전더리 드롭: 이겼을 때만, 쓰러뜨린 적마다 낮은 확률로 (이미 가진 장비는 나오지 않는다)
+    let dropName: string | undefined;
+    if (st.result === 'victory') {
+      const downed = this.battle.squadsOf('enemy').flatMap((q) => q.members).filter((m) => m.status === 'wounded');
+      const id = rollLegendaryDrop(data, new Rng(session.nextSeed + 7919), downed, ownedLegendaries(session.records, session.bag));
+      if (id) {
+        session.bag = [...session.bag, { id, stage: 1, kills: 0, commanderKills: 0, bossKills: 0 }];
+        dropName = legendaryOf(data, id).name;
+      }
+    }
     save();
     const xpOf = new Map(awards.map((a) => [a.defId, a.xp]));
     const players = this.battle.squadsOf('player').flatMap((q) => q.members);
@@ -467,6 +478,7 @@ export class BattleScene extends Phaser.Scene {
       })),
       awakened: awk.awakened.map((a) => ({ name: a.name, jobName: a.jobName })),
       legendaryGrown: lg.grown,
+      legendaryDrop: dropName,
       levelUps: applied.levelUps.map((l) => ({ name: l.name, from: l.from, to: l.to, promotion: l.promotion })),
     };
     void this.wait(500).then(() => this.scene.start('Result', res));

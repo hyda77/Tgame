@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../src/data';
-import { applyLegendaryKills, validateLegendaries, newLegendary, addKills, stageFor, equipLegendary, moveLegendary } from '../src/core/legendary';
+import { unequipToBag, equipFromBag, rollLegendaryDrop, applyLegendaryKills, validateLegendaries, newLegendary, addKills, stageFor, equipLegendary, moveLegendary } from '../src/core/legendary';
 import { abilitiesOf } from '../src/core/jobs';
 import { newRecord } from '../src/core/progression';
 import { resolveEngagement } from '../src/core/combat';
@@ -115,5 +115,43 @@ describe('저장', () => {
     bad.mercs[m.id].weapon = { id: '없는장비', stage: 9, kills: -4 };
     const r = parseSave(JSON.stringify(bad), gameData);
     expect(r.ok && r.save.mercs[m.id].weapon).toBeUndefined();
+  });
+});
+
+describe('드롭', () => {
+  const rngOf = (v: number) => ({ next: () => v });
+  it('확률 안이면 아직 없는 레전더리가 나온다', () => {
+    const id = rollLegendaryDrop(gameData, rngOf(0), [{}], new Set());
+    expect(id).not.toBeNull();
+  });
+  it('확률 밖이면 나오지 않는다 (일반 0.5% / 보스 5%)', () => {
+    expect(rollLegendaryDrop(gameData, rngOf(0.01), [{}], new Set())).toBeNull(); // 1% > 0.5%
+    expect(rollLegendaryDrop(gameData, rngOf(0.01), [{ boss: true }], new Set())).not.toBeNull(); // 1% < 5%
+  });
+  it('이미 가진 장비는 나오지 않는다', () => {
+    const all = new Set(gameData.legendaries.map((l) => l.id));
+    expect(rollLegendaryDrop(gameData, rngOf(0), [{ boss: true }], all)).toBeNull();
+    const rest = new Set([...all].filter((x) => x !== 'zephyrion'));
+    expect(rollLegendaryDrop(gameData, rngOf(0), [{ boss: true }], rest)).toBe('zephyrion');
+  });
+});
+
+describe('가방과 장비 교체', () => {
+  it('벗으면 가방에 기록째 들어가고, 다른 용병에게 낄 수 있다', () => {
+    const [a, b] = gameData.mercenaries.filter((m) => m.classId === 'warrior');
+    const grown = addKills(gameData, newLegendary('belcarion'), { kills: 40 });
+    const recs = { [a.id]: { ...newRecord(a), weapon: grown }, [b.id]: newRecord(b) };
+    const off = unequipToBag(recs, [], a.id)!;
+    expect(off.records[a.id].weapon).toBeUndefined();
+    expect(off.bag[0].kills).toBe(40);
+    const on = equipFromBag(gameData, off.records, off.bag, b.id, 'warrior', 'belcarion')!;
+    expect(on.records[b.id].weapon?.stage).toBe(2);
+    expect(on.bag).toEqual([]);
+  });
+  it('클래스가 안 맞거나 이미 낀 장비가 있으면 낄 수 없다', () => {
+    const w = gameData.mercenaries.find((m) => m.classId === 'warrior')!;
+    const bag = [newLegendary('belcarion')];
+    expect(equipFromBag(gameData, { [w.id]: newRecord(w) }, bag, w.id, 'mage', 'belcarion')).toBeNull();
+    expect(equipFromBag(gameData, { [w.id]: { ...newRecord(w), weapon: newLegendary('belcarion') } }, bag, w.id, 'warrior', 'belcarion')).toBeNull();
   });
 });

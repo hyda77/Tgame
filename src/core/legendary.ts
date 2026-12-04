@@ -120,3 +120,67 @@ export function applyLegendaryKills(
   }
   return { records: next, grown };
 }
+
+/** 이미 가진 레전더리 id (낀 것 + 가방) */
+export function ownedLegendaries(records: Record<string, MercRecord>, bag: LegendaryRecord[]): Set<string> {
+  const s = new Set(bag.map((b) => b.id));
+  for (const r of Object.values(records)) if (r.weapon) s.add(r.weapon.id);
+  return s;
+}
+
+/**
+ * 전투에서 이겼을 때 쓰러진 적마다 레전더리 드롭을 굴린다. 이미 가진 장비는 나오지 않는다(같은 장비 중복 없음).
+ * 일반 적 0.5%, 지휘관·보스급 5% (임시, dropMult로 시험용 배율). 처음 나온 하나만 돌려준다.
+ */
+export function rollLegendaryDrop(
+  data: GameData,
+  rng: { next(): number },
+  downed: { commander?: boolean; boss?: boolean }[],
+  owned: Set<string>,
+): string | null {
+  const r = data.legendaryRules;
+  const pool = data.legendaries.filter((l) => !owned.has(l.id));
+  if (pool.length === 0) return null;
+  for (const e of downed) {
+    const pct = (e.boss || e.commander ? r.dropChance.boss : r.dropChance.normal) * r.dropMult;
+    if (rng.next() * 100 < pct) return pool[Math.floor(rng.next() * pool.length)].id;
+  }
+  return null;
+}
+
+/** 낀 레전더리를 벗어 가방에 넣는다 (성장 기록이 그대로 간다). 낀 게 없으면 null. */
+export function unequipToBag(
+  records: Record<string, MercRecord>,
+  bag: LegendaryRecord[],
+  mercId: string,
+): { records: Record<string, MercRecord>; bag: LegendaryRecord[] } | null {
+  const rec = records[mercId];
+  if (!rec?.weapon) return null;
+  const { weapon, ...rest } = rec;
+  return { records: { ...records, [mercId]: rest }, bag: [...bag, weapon] };
+}
+
+/** 가방의 레전더리를 용병에게 낀다. 클래스가 안 맞거나 이미 낀 장비가 있거나 가방에 없으면 null. */
+export function equipFromBag(
+  data: GameData,
+  records: Record<string, MercRecord>,
+  bag: LegendaryRecord[],
+  mercId: string,
+  mercClassId: string,
+  legendaryId: string,
+): { records: Record<string, MercRecord>; bag: LegendaryRecord[] } | null {
+  const rec = records[mercId];
+  const w = bag.find((b) => b.id === legendaryId);
+  if (!rec || !w || rec.weapon || !canEquip(data, mercClassId, legendaryId)) return null;
+  return { records: { ...records, [mercId]: { ...rec, weapon: w } }, bag: bag.filter((b) => b !== w) };
+}
+
+/** 단계까지 남은 조건을 한 줄로 (표시용) */
+export function nextStageHint(data: GameData, w: LegendaryRecord): string {
+  const r = data.legendaryRules;
+  if (w.stage >= MAX_LEGENDARY_STAGE) return '최고 단계';
+  if (w.stage === 1) return `2단계까지 처치 ${w.kills}/${r.kills[0]}`;
+  if (w.stage === 2) return `3단계까지 처치 ${w.kills}/${r.kills[1]}`;
+  if (w.stage === 3) return `4단계: 지휘관급 처치 ${w.commanderKills}/${r.commanderKills}`;
+  return `5단계: 보스급 처치 ${w.bossKills}/${r.bossKills}`;
+}

@@ -5,7 +5,12 @@
       100
     ],
     "commanderKills": 1,
-    "bossKills": 1
+    "bossKills": 1,
+    "dropChance": {
+      "normal": 0.5,
+      "boss": 5
+    },
+    "dropMult": 1
   },
   "items": [
     {

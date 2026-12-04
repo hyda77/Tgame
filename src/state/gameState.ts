@@ -22,6 +22,8 @@ export interface SaveData {
   world: WorldSetup | null;
   /** 시작 설문에서 정한 주인공 (아직 안 정했으면 null) */
   hero: HeroSetup | null;
+  /** 가진 레전더리 중 아무도 끼지 않은 것 (성장 기록 포함) */
+  bag?: LegendaryRecord[];
 }
 
 /** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */
@@ -39,6 +41,7 @@ export function newSaveData(data: GameData): SaveData {
     seen: [],
     world: null,
     hero: null,
+    bag: [],
   };
 }
 
@@ -106,7 +109,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
   }
   const seen = Array.isArray(obj.seen) ? (obj.seen as unknown[]).filter((x): x is string => typeof x === 'string') : [];
   const world = isWorldSetup(obj.world) ? obj.world : null;
-  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null }, repaired };
+  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null, bag: sanitizeBag(obj.bag, data, mercs) }, repaired };
 }
 
 export function saveGame(storage: SaveStorage, save: SaveData): void {
@@ -172,4 +175,19 @@ function sanitizeWeapon(w: unknown, data: GameData): LegendaryRecord | null {
   if (typeof o.id !== 'string' || !data.legendaries.some((l) => l.id === o.id)) return null;
   const n = (v: unknown): number => Math.max(0, Math.floor(Number(v) || 0));
   return { id: o.id, stage: Math.min(5, Math.max(1, n(o.stage))), kills: n(o.kills), commanderKills: n(o.commanderKills), bossKills: n(o.bossKills) };
+}
+
+/** 가방의 레전더리 기록을 검사한다 (모르는 장비는 버리고, 이미 누가 낀 장비는 중복이라 버린다) */
+function sanitizeBag(bag: unknown, data: GameData, mercs: Record<string, MercRecord>): LegendaryRecord[] {
+  if (!Array.isArray(bag)) return [];
+  const taken = new Set(Object.values(mercs).map((r) => r.weapon?.id).filter((x): x is string => !!x));
+  const out: LegendaryRecord[] = [];
+  for (const b of bag) {
+    const w = sanitizeWeapon(b, data);
+    if (w && !taken.has(w.id)) {
+      taken.add(w.id);
+      out.push(w);
+    }
+  }
+  return out;
 }
