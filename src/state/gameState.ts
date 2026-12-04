@@ -131,13 +131,14 @@ export function applyAwards(
   data: GameData,
   records: Record<string, MercRecord>,
   awards: XpAward[],
+  levelCap?: number,
 ): { records: Record<string, MercRecord>; levelUps: LevelUp[] } {
   const next = { ...records };
   const levelUps: LevelUp[] = [];
   for (const a of awards) {
     const before = next[a.defId];
     if (!before) continue;
-    const { record, levelsGained } = awardXp(data.progression, before, a.xp);
+    const { record, levelsGained } = awardXp(data.progression, before, a.xp, levelCap);
     next[a.defId] = record;
     if (levelsGained.length > 0) {
       const wasPending = pendingPromotion(data.progression, before);

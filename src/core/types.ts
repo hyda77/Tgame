@@ -386,6 +386,8 @@ export type AssetManifest = Record<string, AssetEntry>;
 
 export interface ProgressionRules {
   maxLevel: number;
+  /** 막별 레벨 상한 (1막부터). 마지막 값이 최고 레벨 */
+  actLevelCaps: number[];
   /** 전직 레벨 (1차, 성장 2단계) */
   promotionLevels: number[];
   xp: {
@@ -393,6 +395,8 @@ export interface ProgressionRules {
     base: number;
     /** 레벨마다 필요량이 일정하게 늘어나는 양 */
     step: number;
+    /** 제곱형 증가: (레벨-1)²에 곱하는 계수. 후반일수록 필요량이 크게 늘어난다 */
+    quad: number;
     /** 전직 레벨 직전 레벨업에 곱하는 배율 (조금 더 오래 걸림) */
     beforePromotionMult: number;
   };

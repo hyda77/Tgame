@@ -8,6 +8,17 @@ export function newRecord(def: MercenaryDef): MercRecord {
   return { defId: def.id, level: def.level ?? 1, xp: 0, promotionStage: 0, jobId: null };
 }
 
+/** 전직 보정 전 필요량: 제곱형으로 늘어난다 (초반 빠르고 후반 느림) */
+export function baseNeed(rules: ProgressionRules, level: number): number {
+  return rules.xp.base + rules.xp.step * (level - 1) + rules.xp.quad * (level - 1) ** 2;
+}
+
+/** 막별 레벨 상한 (1막부터). 범위를 벗어난 막은 가까운 막으로 본다. */
+export function levelCapOfAct(rules: ProgressionRules, act: number): number {
+  const caps = rules.actLevelCaps;
+  return caps[Math.min(caps.length, Math.max(1, Math.floor(act))) - 1];
+}
+
 /**
  * 이 레벨에서 다음 레벨로 가는 데 필요한 경험치.
  * 필요량은 레벨마다 일정하게 늘어나고(후반일수록 느리게 큼), 전직 레벨 직전에는 조금 더 오래 걸린다.
@@ -15,7 +26,7 @@ export function newRecord(def: MercenaryDef): MercRecord {
  */
 export function xpToNext(rules: ProgressionRules, level: number): number {
   if (level >= rules.maxLevel) return Infinity;
-  let need = rules.xp.base + rules.xp.step * (level - 1);
+  let need = baseNeed(rules, level);
   if (rules.promotionLevels.includes(level + 1)) need *= rules.xp.beforePromotionMult;
   return Math.round(need);
 }
@@ -50,16 +61,17 @@ export interface XpResult {
  * 경험치를 더하고 레벨업을 처리한다 (원본은 바꾸지 않는다).
  * TODO(기획 미정): 전직 레벨에 닿아도 전직을 고르기 전까지 레벨은 계속 오른다. 막을지는 정해지지 않았다.
  */
-export function awardXp(rules: ProgressionRules, rec: MercRecord, amount: number): XpResult {
+export function awardXp(rules: ProgressionRules, rec: MercRecord, amount: number, levelCap: number = rules.maxLevel): XpResult {
+  const cap = Math.min(levelCap, rules.maxLevel);
   const next = { ...rec };
   const gained: number[] = [];
   next.xp += Math.max(0, Math.round(amount));
-  while (next.level < rules.maxLevel && next.xp >= xpToNext(rules, next.level)) {
+  while (next.level < cap && next.xp >= xpToNext(rules, next.level)) {
     next.xp -= xpToNext(rules, next.level);
     next.level++;
     gained.push(next.level);
   }
-  if (next.level >= rules.maxLevel) next.xp = 0;
+  if (next.level >= cap) next.xp = 0; // 상한에 닿으면 더 쌓지 않는다 (막을 넘겨야 풀린다)
   return { record: next, levelsGained: gained };
 }
 
