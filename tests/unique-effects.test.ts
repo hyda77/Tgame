@@ -139,3 +139,19 @@ describe('유니크 효과: 아군 일제 공격 (군단관통)', () => {
     expect(r.log.filter((l) => l.includes('[일제]')).length).toBe(1);
   });
 });
+
+describe('유니크 효과: 체력 비율 낮은 적부터 (죽음의 행렬)', () => {
+  it('체력 수치가 높아도 비율이 낮은 적을 먼저 노린다', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 2 }]);
+    a.members[0].actives = ['ph_skill'];
+    a.members[0].spd = 99;
+    const [x, y] = d.members;
+    x.maxHp = x.hp = 100; // 비율 100%, 수치 낮음
+    y.maxHp = 5000;
+    y.hp = 1000; // 비율 20%, 수치 높음
+    const r = resolveEngagement(ctx(1), a, d);
+    const first = r.events.find((e) => e.type === 'attack' && e.actor === a.members[0].uid) as { target: string };
+    expect(first.target).toBe(y.uid);
+  });
+});

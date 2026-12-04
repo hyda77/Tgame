@@ -428,7 +428,7 @@
       "id": "ss_skill",
       "name": "참철일섬",
       "kind": "damage",
-      "power": 2.5,
+      "power": 2.2,
       "reach": "melee",
       "targeting": "single",
       "damageType": "physical",
@@ -468,16 +468,19 @@
       "id": "ph_skill",
       "name": "죽음의 행렬",
       "kind": "damage",
-      "power": 2.2,
+      "power": 2.8,
       "reach": "infiltrate",
       "targeting": "single",
       "damageType": "physical",
-      "description": "적에게 피해. 쓰러뜨리면 다음 적에게 곧바로 추가 공격 1회",
+      "description": "적에게 피해. 쓰러뜨리면 다음 적에게 곧바로 추가 공격 1회 (체력 비율이 가장 낮은 적을 노림)",
       "stage": 2,
       "effects": [
         {
           "type": "chain_on_kill",
           "max": 1
+        },
+        {
+          "type": "target_lowest_ratio"
         }
       ],
       "useWhen": {
@@ -488,7 +491,7 @@
       "id": "bl_skill",
       "name": "천공의 심판",
       "kind": "damage",
-      "power": 1.0,
+      "power": 0.7,
       "reach": "ranged",
       "targeting": "enemy_all",
       "damageType": "physical",
@@ -521,7 +524,7 @@
       "id": "am_skill",
       "name": "유성 낙하",
       "kind": "damage",
-      "power": 3.0,
+      "power": 2.0,
       "reach": "ranged",
       "targeting": "single",
       "damageType": "magic",

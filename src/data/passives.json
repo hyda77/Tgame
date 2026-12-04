@@ -588,11 +588,11 @@
       "id": "ss_p1",
       "name": "일섬 필살",
       "stage": 1,
-      "description": "매 라운드 첫 공격 위력 +60%, 치명타 +20%",
+      "description": "매 라운드 첫 공격 위력 +45%, 치명타 +20%",
       "effects": [
         {
           "type": "damage_mult",
-          "mult": 1.6,
+          "mult": 1.45,
           "when": "first_attack_each_round"
         },
         {
@@ -678,13 +678,13 @@
       "id": "bl_p1",
       "name": "정밀 조준",
       "stage": 1,
-      "description": "치명타 +25%, 적 방어 25% 무시",
+      "description": "치명타 +15%, 적 방어 25% 무시",
       "effects": [
         {
           "type": "stat",
           "who": "self",
           "stat": "crit",
-          "add": 25
+          "add": 15
         },
         {
           "type": "pierce",
@@ -696,11 +696,11 @@
       "id": "bl_p2",
       "name": "마무리 사격",
       "stage": 2,
-      "description": "체력 30% 이하 적에게 피해 +40%",
+      "description": "체력 30% 이하 적에게 피해 +25%",
       "effects": [
         {
           "type": "damage_mult",
-          "mult": 1.4,
+          "mult": 1.25,
           "when": "target_hp_low",
           "threshold": 0.3
         }
@@ -762,13 +762,13 @@
       "id": "am_p2",
       "name": "원소 폭주",
       "stage": 2,
-      "description": "적이 3명 이상이면 공격 +25%",
+      "description": "적이 3명 이상이면 공격 +15%",
       "effects": [
         {
           "type": "stat",
           "who": "self",
           "stat": "atk",
-          "mult": 1.25,
+          "mult": 1.15,
           "when": {
             "type": "enemy_alive_at_least",
             "value": 3

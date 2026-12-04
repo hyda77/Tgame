@@ -424,6 +424,11 @@ export function resolveEngagement(
     if (skill.kind === 'damage' && mine.orderEffects.focusFire && (skill.targeting ?? 'single') === 'single') {
       target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
     }
+    // 죽음의 행렬: 체력 비율이 가장 낮은 적을 노린다
+    if (skill.kind === 'damage' && effOf(skill, 'target_lowest_ratio')) {
+      const pool = legalEnemyTargets(skill, foe).filter((m) => alive(m) && !mods.untargetable(m, round));
+      if (pool.length > 0) target = pool.reduce((b, m) => (m.hp / m.maxHp < b.hp / b.maxHp ? m : b));
+    }
     if (skill.kind === 'heal' || skill.kind === 'buff') trk(actor.uid).supports += 1;
     let tag = extra ? '(추가)' : '';
     // 대신 맞기·도발: 단일 대상 공격의 대상이 바뀐다
