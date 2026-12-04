@@ -273,7 +273,8 @@
         "reach": "ranged",
         "damageType": "physical",
         "power": 1.1
-      }
+      },
+      "boss": true
     },
     {
       "id": "hydra",
@@ -299,7 +300,8 @@
         "damageType": "physical",
         "power": 0.7,
         "hits": 2
-      }
+      },
+      "boss": true
     },
     {
       "id": "imperial_legionnaire",
@@ -432,7 +434,8 @@
           "stat": "def",
           "mult": 1.08
         }
-      ]
+      ],
+      "boss": true
     },
     {
       "id": "lich",
@@ -472,7 +475,8 @@
           "stat": "atk",
           "mult": 1.1
         }
-      ]
+      ],
+      "boss": true
     },
     {
       "id": "death_knight",
@@ -510,7 +514,8 @@
           "stat": "def",
           "mult": 1.1
         }
-      ]
+      ],
+      "boss": true
     },
     {
       "id": "lizardfolk",
@@ -620,7 +625,8 @@
         "damageType": "physical",
         "power": 1.2
       },
-      "leader": true
+      "leader": true,
+      "boss": true
     },
     {
       "id": "high_priest",
