@@ -86,6 +86,7 @@ export function indexData(data: GameData): DataIndex {
     grade: m.grade,
     stats: m.stats,
     tactics: [],
+    ...(m.boss ? { boss: true } : {}),
     ...(m.level ? { level: m.level } : {}),
     ...(m.potential ? { potential: m.potential } : {}),
   }));

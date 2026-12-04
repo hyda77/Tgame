@@ -202,7 +202,7 @@ export function resolveEngagement(
         mods.onKill(actor);
         const ks = statsOf(ctx, actor.uid);
         ks.kills += 1;
-        if (target.commander) ks.commanderKills = (ks.commanderKills ?? 0) + 1;
+        if (target.commander || target.monster?.leader) ks.commanderKills = (ks.commanderKills ?? 0) + 1;
         if (target.boss) ks.bossKills = (ks.bossKills ?? 0) + 1;
         if (hpBefore / target.maxHp <= 0.3) mine.finishers += 1;
       }

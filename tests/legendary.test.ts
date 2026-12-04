@@ -155,3 +155,22 @@ describe('가방과 장비 교체', () => {
     expect(equipFromBag(gameData, { [w.id]: { ...newRecord(w), weapon: newLegendary('belcarion') } }, bag, w.id, 'warrior', 'belcarion')).toBeNull();
   });
 });
+
+describe('지휘관급·보스급 대상', () => {
+  it('마물 보스(와이번·히드라·오크 군주·리치·죽음의 기사·제국 유령 장군)가 보스급으로 표시된다', () => {
+    for (const id of ['wyvern', 'hydra', 'orc_warlord', 'lich', 'death_knight', 'imperial_ghost_general']) {
+      expect(idx.merc(id).boss, id).toBe(true);
+    }
+  });
+  it('보스급·우두머리를 쓰러뜨리면 장비의 지휘관급·보스급 처치로 센다', () => {
+    const a = squad('player', 'a', { members: [{ merc: 'rusk', row: 0, col: 1 }] });
+    const d = squad('enemy', 'd', { members: [{ merc: 'wyvern', row: 0, col: 1 }, { merc: 'orc_chief', row: 0, col: 0 }] });
+    a.members[0].atk = 9999;
+    a.members[0].spd = 99;
+    const c = ctx(1);
+    for (let i = 0; i < 3; i++) resolveEngagement(c, a, d);
+    const st = c.stats[a.members[0].uid];
+    expect(st.bossKills ?? 0).toBeGreaterThan(0);
+    expect(st.commanderKills ?? 0).toBeGreaterThan(0);
+  });
+});
