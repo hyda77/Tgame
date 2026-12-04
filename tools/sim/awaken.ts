@@ -16,12 +16,23 @@ const stageId = arg('stage', 'stage2');
 // --levels 10:6,25:15 처럼 '아군레벨:적레벨'로 주면 적 레벨을 따로 정한다 (숫자만 주면 같은 레벨)
 const levels = arg('levels', '5,10,25').split(',').map((x) => { const [a, b] = x.split(':').map((v) => parseInt(v, 10)); return { me: a, foe: b ?? a }; });
 
+// --squads 4: 아군·적 4부대, --rounds 3: 교전 3라운드로 돌린다 (데이터는 건드리지 않고 시뮬레이션에서만 바꿈)
+const squads = parseInt(arg('squads', '3'), 10);
+const rounds = parseInt(arg('rounds', '2'), 10);
+
 // 7클래스가 모두 나오는 편성 (코스트 상한은 보지 않는다)
-const setups: SquadSetup[] = [
+const setups3: SquadSetup[] = [
   { members: [{ merc: 'borg', row: 0, col: 1 }, { merc: 'leon', row: 1, col: 0 }, { merc: 'sera', row: 1, col: 2 }] },
   { members: [{ merc: 'rusk', row: 0, col: 1 }, { merc: 'kei', row: 1, col: 0 }, { merc: 'pip', row: 1, col: 1 }, { merc: 'nox', row: 1, col: 2 }] },
   { members: [{ merc: 'hale', row: 0, col: 1 }, { merc: 'elda', row: 1, col: 1 }] },
 ];
+const setups4: SquadSetup[] = [
+  { members: [{ merc: 'borg', row: 0, col: 1 }, { merc: 'leon', row: 1, col: 0 }, { merc: 'sera', row: 1, col: 2 }] },
+  { members: [{ merc: 'rusk', row: 0, col: 1 }, { merc: 'kei', row: 1, col: 0 }, { merc: 'pip', row: 1, col: 1 }, { merc: 'nox', row: 1, col: 2 }] },
+  { members: [{ merc: 'tam', row: 0, col: 1 }, { merc: 'hale', row: 1, col: 0 }, { merc: 'oli', row: 1, col: 2 }] },
+  { members: [{ merc: 'vega', row: 0, col: 1 }, { merc: 'fin', row: 1, col: 0 }, { merc: 'mira', row: 1, col: 1 }, { merc: 'elda', row: 1, col: 2 }] },
+];
+const setups = squads >= 4 ? setups4 : setups3;
 const classOf = new Map(gameData.mercenaries.map((m) => [m.id, m.classId]));
 const className = new Map(gameData.classes.map((c) => [c.id, c.name]));
 
@@ -45,6 +56,13 @@ function recordsAt(level: number): Record<string, MercRecord> {
 function measure(level: number, foeLevel: number, chance: number) {
   const data: GameData = structuredClone(gameData);
   data.rules.awakening = { chance };
+  data.rules.engagement.rounds = rounds;
+  if (squads >= 4) {
+    data.rules.squad.maxSquads = 4;
+    const st = data.stages.find((x) => x.id === stageId)!;
+    st.playerStarts = [...st.playerStarts, { x: 4, y: 8 }];
+    st.enemySquads = [...st.enemySquads, { ...structuredClone(st.enemySquads[0]), id: 'e4', name: '증원', pos: { x: 4, y: 0 } }];
+  }
   for (const st of data.stages) for (const e of st.enemySquads) e.level = foeLevel;
   const hit = new Map<string, number>();
   const metBattles = new Map<string, number>();
@@ -78,7 +96,7 @@ function measure(level: number, foeLevel: number, chance: number) {
 }
 
 const realChance = gameData.rules.awakening?.chance ?? 0;
-console.log(`스테이지 ${stageId}, 판 수 ${runs}, 실제 각성 확률 ${realChance}%`);
+console.log(`스테이지 ${stageId}, 아군·적 ${squads}부대, 교전 ${rounds}라운드, 판 수 ${runs}, 실제 각성 확률 ${realChance}%`);
 console.log('조건 달성 = 한 판에서 사전 행동을 한 번이라도 채운 비율. 각성 기회율 = 채운 뒤 쓰러질 위기까지 맞은 비율(확률 100% 기준).');
 for (const lv of levels) {
   const { hit, metBattles, winRate } = measure(lv.me, lv.foe, 100);
