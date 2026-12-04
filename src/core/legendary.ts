@@ -93,3 +93,30 @@ export function validateLegendaries(data: GameData): string[] {
   }
   return errors;
 }
+
+export interface LegendaryGrowth {
+  mercName: string;
+  legendaryName: string;
+  from: number;
+  to: number;
+}
+
+/** 전투가 끝난 뒤, 레전더리를 낀 아군의 처치를 장비 기록에 더한다. 단계가 오른 장비 목록을 함께 돌려준다. */
+export function applyLegendaryKills(
+  data: GameData,
+  records: Record<string, MercRecord>,
+  members: { defId: string; name: string; uid: string }[],
+  stats: Record<string, { kills: number; commanderKills?: number; bossKills?: number }>,
+): { records: Record<string, MercRecord>; grown: LegendaryGrowth[] } {
+  const next = { ...records };
+  const grown: LegendaryGrowth[] = [];
+  for (const m of members) {
+    const rec = next[m.defId];
+    const st = stats[m.uid];
+    if (!rec?.weapon || !st) continue;
+    const w = addKills(data, rec.weapon, { kills: st.kills, commander: st.commanderKills ?? 0, boss: st.bossKills ?? 0 });
+    next[m.defId] = { ...rec, weapon: w };
+    if (w.stage > rec.weapon.stage) grown.push({ mercName: m.name, legendaryName: legendaryOf(data, w.id).name, from: rec.weapon.stage, to: w.stage });
+  }
+  return { records: next, grown };
+}

@@ -170,6 +170,8 @@ export interface MercenaryDef {
   faction?: string;
   /** 사람 적의 지휘관(보스급). 팩션 패시브 '지휘 체계'가 이 개체가 살아 있는지를 본다 */
   commander?: boolean;
+  /** 보스급 적 (레전더리 5단계 해금 대상, TODO(기획 미정): 대상 목록은 임시) */
+  boss?: boolean;
 }
 
 // ───────── 마물 (13-enemies.md) ─────────
@@ -616,6 +618,8 @@ export interface MercState {
   faction?: string;
   /** 사람 적의 지휘관 여부 */
   commander?: boolean;
+  /** 보스급 여부 */
+  boss?: boolean;
   /** 마물이면 마물 정보 (체형, 군집, 본능). 사람이면 없다 */
   monster?: MonsterInfo;
   /** 직업의 기본 공격 방식 규칙 (파이크맨) */
@@ -659,6 +663,9 @@ export interface SquadState {
 export interface MercStats {
   /** 이번 전투에서 쓰러뜨린 적 수 (교전을 넘어 누적, 유니크 각성 조건용) */
   kills: number;
+  /** 지휘관급·보스급 처치 수 (레전더리 4·5단계 해금) */
+  commanderKills?: number;
+  bossKills?: number;
   damage: number;
   taken: number;
   healed: number;

@@ -3,7 +3,7 @@
 // 이 폴더는 Phaser를 모른다. 저장소(localStorage 등)는 Storage 모양의 객체로 바깥에서 받는다.
 import { awardXp, newRecord, pendingPromotion } from '../core/progression';
 import type { XpAward } from '../core/rewards';
-import type { GameData, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
+import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
 import { isWorldSetup } from '../core/world';
 import { isHeroSetup } from '../core/hero';
 
@@ -91,6 +91,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
       xp: Math.max(0, Math.floor(Number(r.xp) || 0)),
       promotionStage: Math.min(rules.promotionLevels.length, Math.max(0, Math.floor(Number(r.promotionStage) || 0))),
       jobId: typeof r.jobId === 'string' ? r.jobId : null,
+      ...(sanitizeWeapon(r.weapon, data) ? { weapon: sanitizeWeapon(r.weapon, data)! } : {}),
     };
   }
   for (const id of Object.keys(mercsIn)) if (!known.has(id)) repaired.push(`모르는 용병 ${id} 기록을 버림`);
@@ -162,4 +163,13 @@ export function applyAwards(
     }
   }
   return { records: next, levelUps };
+}
+
+/** 저장된 레전더리 무기 기록을 검사한다 (모르는 장비나 이상한 수치는 버린다) */
+function sanitizeWeapon(w: unknown, data: GameData): LegendaryRecord | null {
+  if (!w || typeof w !== 'object') return null;
+  const o = w as Partial<LegendaryRecord>;
+  if (typeof o.id !== 'string' || !data.legendaries.some((l) => l.id === o.id)) return null;
+  const n = (v: unknown): number => Math.max(0, Math.floor(Number(v) || 0));
+  return { id: o.id, stage: Math.min(5, Math.max(1, n(o.stage))), kills: n(o.kills), commanderKills: n(o.commanderKills), bossKills: n(o.bossKills) };
 }

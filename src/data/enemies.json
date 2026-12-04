@@ -204,7 +204,8 @@
       "tactics": [
         "t_weakest"
       ],
-      "faction": "bandit"
+      "faction": "bandit",
+      "boss": true
     },
     {
       "id": "k_guard",

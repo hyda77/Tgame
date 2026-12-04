@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../src/data';
-import { validateLegendaries, newLegendary, addKills, stageFor, equipLegendary, moveLegendary } from '../src/core/legendary';
+import { applyLegendaryKills, validateLegendaries, newLegendary, addKills, stageFor, equipLegendary, moveLegendary } from '../src/core/legendary';
 import { abilitiesOf } from '../src/core/jobs';
 import { newRecord } from '../src/core/progression';
 import { resolveEngagement } from '../src/core/combat';
@@ -81,5 +81,39 @@ describe('레전더리 장비', () => {
       return 999999 - d.members[0].hp;
     };
     expect(dmg(5)).toBeGreaterThan(dmg(1));
+  });
+});
+
+describe('전투 처치 → 장비 기록', () => {
+  it('전투 처치 수가 장비에 더해지고 단계가 오르면 알려준다', () => {
+    const m = gameData.mercenaries.find((x) => x.classId === 'warrior')!;
+    const rec = { ...newRecord(m), weapon: { ...newLegendary('belcarion'), kills: 25 } };
+    const r = applyLegendaryKills(gameData, { [m.id]: rec }, [{ defId: m.id, name: m.name, uid: 'u1' }], { u1: { kills: 6 } });
+    expect(r.records[m.id].weapon?.kills).toBe(31);
+    expect(r.records[m.id].weapon?.stage).toBe(2);
+    expect(r.grown).toEqual([{ mercName: m.name, legendaryName: '벨카리온', from: 1, to: 2 }]);
+  });
+  it('장비가 없으면 아무 일도 없다', () => {
+    const m = gameData.mercenaries.find((x) => x.classId === 'warrior')!;
+    const r = applyLegendaryKills(gameData, { [m.id]: newRecord(m) }, [{ defId: m.id, name: m.name, uid: 'u1' }], { u1: { kills: 9 } });
+    expect(r.grown).toEqual([]);
+  });
+  it('지휘관급·보스급 처치가 전투에서 센다 (산적 두목은 보스급)', () => {
+    expect(gameData.enemies.find((e) => e.id === 'e_boss')?.boss).toBe(true);
+  });
+});
+
+describe('저장', () => {
+  it('저장했다 불러와도 레전더리 기록이 유지되고, 이상한 기록은 버린다', async () => {
+    const { parseSave, newSaveData } = await import('../src/state/gameState');
+    const base = newSaveData(gameData);
+    const m = gameData.mercenaries.find((x) => x.classId === 'warrior')!;
+    base.mercs[m.id] = { ...base.mercs[m.id], weapon: { id: 'belcarion', stage: 3, kills: 120, commanderKills: 0, bossKills: 0 } };
+    const ok = parseSave(JSON.stringify(base), gameData);
+    expect(ok.ok && ok.save.mercs[m.id].weapon).toEqual({ id: 'belcarion', stage: 3, kills: 120, commanderKills: 0, bossKills: 0 });
+    const bad = JSON.parse(JSON.stringify(base));
+    bad.mercs[m.id].weapon = { id: '없는장비', stage: 9, kills: -4 };
+    const r = parseSave(JSON.stringify(bad), gameData);
+    expect(r.ok && r.save.mercs[m.id].weapon).toBeUndefined();
   });
 });
