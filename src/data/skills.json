@@ -423,6 +423,139 @@
         "type": "any_ally_hp_below",
         "value": 0.7
       }
+    },
+    {
+      "id": "ss_skill",
+      "name": "참철일섬",
+      "kind": "damage",
+      "power": 2.5,
+      "reach": "melee",
+      "targeting": "single",
+      "damageType": "physical",
+      "description": "단일 대상에게 큰 피해. 처치하면 다음 대상에게 추가 공격 1회 (연쇄는 효과 준비 중)",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "chain_on_kill",
+          "max": 1
+        }
+      ],
+      "useWhen": {
+        "type": "always"
+      }
+    },
+    {
+      "id": "ag_skill",
+      "name": "방벽 전개",
+      "kind": "buff",
+      "power": 0,
+      "reach": "melee",
+      "targeting": "ally_all",
+      "description": "아군 전체에게 내 최대 체력 20%의 보호막 (효과 준비 중)",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "shield",
+          "ratio": 0.2
+        }
+      ],
+      "useWhen": {
+        "type": "any_ally_hp_below",
+        "value": 0.7
+      }
+    },
+    {
+      "id": "ph_skill",
+      "name": "죽음의 행렬",
+      "kind": "damage",
+      "power": 1.5,
+      "reach": "infiltrate",
+      "targeting": "single",
+      "damageType": "physical",
+      "description": "체력 비율이 낮은 적부터 공격. 처치하면 다음 적에게 추가 공격 1회 (연쇄는 효과 준비 중)",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "chain_on_kill",
+          "max": 1
+        }
+      ],
+      "useWhen": {
+        "type": "always"
+      }
+    },
+    {
+      "id": "bl_skill",
+      "name": "천공의 심판",
+      "kind": "damage",
+      "power": 1.0,
+      "reach": "ranged",
+      "targeting": "enemy_all",
+      "damageType": "physical",
+      "description": "적 전체에 물리 피해",
+      "stage": 2,
+      "useWhen": {
+        "type": "always"
+      }
+    },
+    {
+      "id": "px_skill",
+      "name": "군단관통",
+      "kind": "damage",
+      "power": 1.0,
+      "reach": "mid",
+      "targeting": "enemy_front",
+      "damageType": "physical",
+      "description": "적 전열 전체에 피해. 아군 근접 전투원 일제 공격은 효과 준비 중",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "volley"
+        }
+      ],
+      "useWhen": {
+        "type": "always"
+      }
+    },
+    {
+      "id": "am_skill",
+      "name": "유성 낙하",
+      "kind": "damage",
+      "power": 3.0,
+      "reach": "ranged",
+      "targeting": "single",
+      "damageType": "magic",
+      "description": "단일 대상에게 큰 마법 피해, 같은 열 뒷줄에 절반 피해",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "column_splash",
+          "mult": 0.5
+        }
+      ],
+      "useWhen": {
+        "type": "always"
+      }
+    },
+    {
+      "id": "sr_skill",
+      "name": "대기적",
+      "kind": "buff",
+      "power": 0,
+      "reach": "ranged",
+      "targeting": "ally_all",
+      "description": "쓰러진 아군 전원을 최대 체력 50%로 부활 (효과 준비 중)",
+      "stage": 2,
+      "effects": [
+        {
+          "type": "mass_revive",
+          "ratio": 0.5
+        }
+      ],
+      "useWhen": {
+        "type": "any_ally_hp_below",
+        "value": 0.3
+      }
     }
   ]
 }

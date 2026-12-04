@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 이 파일의 모든 수치는 시제품용 임시값. 구조(2라운드, 치명타·회피, 배율 상성 없음, 주인공 쓰러짐=패배)는 05-combat.md 확정.",
+  "_todo": "TODO(기획 미정): 이 파일의 모든 수치는 시제품용 임시값. 구조(2라운드, 치명타·회피, 배율 상성 없음, 주인공 쓰러짐=패배)는 05-combat.md 확정. awakening.chance(%)는 TODO(기획 미정) 임시값.",
   "engagement": {
     "rounds": 2,
     "defConstant": 30,
@@ -24,5 +24,8 @@
     "front_row_enemy",
     "any_enemy"
   ],
-  "maxTurns": 40
+  "maxTurns": 40,
+  "awakening": {
+    "chance": 2
+  }
 }

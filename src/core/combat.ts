@@ -7,6 +7,7 @@ import { FLYING_MELEE_EVA } from './monsters';
 import { EngagementMods, type StatKey } from './passives';
 import { canUseFromPosition, chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
+  JobDef,
   EngagementEvent,
   EffectDef,
   EngagementResult,
@@ -23,6 +24,8 @@ export interface CombatContext {
   terrainAt(pos: Pos): string;
   stats: Record<string, MercStats>;
   rng: Rng;
+  /** 이미 누군가 얻은 유니크 직업 id (한 판에 클래스당 1명). 없으면 제한 없음 */
+  uniqueTaken?: Set<string>;
 }
 
 const alive = (m: MercState): boolean => m.status === 'ok';
@@ -63,6 +66,34 @@ export function resolveEngagement(
   log.push(`${attacker.name} → ${defender.name} 교전 시작`);
   let reason: 'wiped' | 'rounds' = 'rounds';
 
+  // 유니크 각성 사전 행동 기록: 이번 교전에서 용병마다 센다 (12-jobs.md)
+  interface Track { kills: number; dodges: number; redirects: number; critMagic: number; finishers: number; healed: number; cols: Map<number, Set<string>> }
+  const tracks = new Map<string, Track>();
+  const trk = (uid: string): Track => {
+    let t = tracks.get(uid);
+    if (!t) tracks.set(uid, (t = { kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
+    return t;
+  };
+  const awakenMet = (m: MercState, a: NonNullable<JobDef['awakening']>): boolean => {
+    const t = trk(m.uid);
+    if (a.counter === 'healed') return t.healed >= a.min * m.maxHp;
+    if (a.counter === 'column_pair') return [...t.cols.values()].some((s) => s.size >= a.min);
+    return t[a.counter] >= a.min;
+  };
+  /** 쓰러지는 타격을 받은 용병이 유니크로 각성하는가 (사전 조건을 채우고 확률 판정에 성공하면 체력 1로 생존) */
+  const tryAwaken = (m: MercState): boolean => {
+    const chance = rules.awakening?.chance ?? 0;
+    if (chance <= 0 || m.side !== 'player' || m.monster || m.summoned || m.awakenedJob) return false;
+    if (m.jobId && idx.job(m.jobId).unique) return false;
+    const uj = idx.data.jobs.find((j) => j.unique && j.classId === m.classId);
+    if (!uj?.awakening || ctx.uniqueTaken?.has(uj.id)) return false;
+    if (!awakenMet(m, uj.awakening)) return false;
+    if (rng.next() * 100 >= chance) return false;
+    m.awakenedJob = uj.id;
+    ctx.uniqueTaken?.add(uj.id);
+    return true;
+  };
+
   /** 받아치기 자세를 켠 용병 uid → 켠 라운드 */
   const counters = new Map<string, number>();
   const counterPower = new Map<string, number>();
@@ -93,6 +124,8 @@ export function resolveEngagement(
     let dealt = 0;
     let down = false;
     let survived = false;
+    let awakenedNow = false;
+    if (evaded) trk(target.uid).dodges += 1;
     if (!evaded) {
       const critBonus = num(effOf(skill, 'crit_bonus')?.add, 0);
       crit = rng.next() * 100 < Math.min(mods.stat(actor, 'crit', round) + critBonus, rules.engagement.critCap);
@@ -115,15 +148,29 @@ export function resolveEngagement(
         damage = target.hp - 1;
         survived = true;
       }
+      const hpBefore = target.hp;
       dealt = Math.min(damage, target.hp);
       target.hp -= dealt;
       down = target.hp <= 0;
+      if (down && tryAwaken(target)) {
+        target.hp = 1;
+        dealt -= 1;
+        down = false;
+        awakenedNow = true;
+      }
       if (down) target.status = 'wounded';
+      const mine = trk(actor.uid);
+      if (crit && skill.damageType === 'magic') mine.critMagic += 1;
+      if (down) {
+        mine.kills += 1;
+        if (hpBefore / target.maxHp <= 0.3) mine.finishers += 1;
+      }
+      (mine.cols.get(target.col) ?? mine.cols.set(target.col, new Set()).get(target.col)!).add(target.uid);
       statsOf(ctx, actor.uid).damage += dealt;
       statsOf(ctx, target.uid).taken += dealt;
       if (down) statsOf(ctx, target.uid).downs += 1;
     }
-    const result = evaded ? ' 회피!' : `${crit ? ' 치명타!' : ''} -${dealt}${survived ? ' 버팀!' : ''}${down ? ' 중상!' : ''}`;
+    const result = evaded ? ' 회피!' : `${crit ? ' 치명타!' : ''} -${dealt}${survived ? ' 버팀!' : ''}${down ? ' 중상!' : ''}${awakenedNow ? ' 각성!' : ''}`;
     emit({
       type: 'attack',
       line: `${actor.name}: ${skill.name}${opts.tag ?? ''} → ${target.name}${result}`,
@@ -330,6 +377,7 @@ export function resolveEngagement(
       const taker = mods.redirectTarget(target, round, (m) => legal.includes(m));
       if (taker) {
         target = taker;
+        trk(taker.uid).redirects += 1;
         tag += '[대신 맞기]';
       }
     }
@@ -340,6 +388,7 @@ export function resolveEngagement(
         const amount = Math.max(0, Math.min(Math.round(base), who.maxHp - who.hp));
         who.hp += amount;
         statsOf(ctx, actor.uid).healed += amount;
+        trk(actor.uid).healed += amount;
         emit({
           type: 'heal',
           line: `${actor.name}: ${skill.name}${label} → ${who.name} +${amount}`,

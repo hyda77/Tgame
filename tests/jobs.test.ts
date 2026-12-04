@@ -9,7 +9,7 @@ const at = (defId: string, level: number, extra = {}) => ({ ...newRecord(idx.mer
 
 describe('직업 데이터', () => {
   it('총 19개: 전사·탱커·창병·도적·궁수는 3개, 마법사·치유사는 2개', () => {
-    expect(gameData.jobs).toHaveLength(19);
+    expect(gameData.jobs.filter((j) => !j.unique)).toHaveLength(19);
     const count = (c: string) => jobsOfClass(gameData, c).length;
     expect(['warrior', 'tank', 'spearman', 'rogue', 'archer'].map(count)).toEqual([3, 3, 3, 3, 3]);
     expect(['mage', 'healer'].map(count)).toEqual([2, 2]);
@@ -31,9 +31,11 @@ describe('직업 데이터', () => {
     }
   });
   it('패시브 38개(전직 19 + 성장 2단계 19), 액티브 스킬 19개', () => {
-    expect(gameData.passives.filter((p) => p.stage === 1)).toHaveLength(19);
-    expect(gameData.passives.filter((p) => p.stage === 2)).toHaveLength(19);
-    expect(gameData.skills.filter((s) => s.stage === 2)).toHaveLength(19);
+    const normal = gameData.jobs.filter((j) => !j.unique);
+    const ids = (f: (j: (typeof normal)[number]) => string) => new Set(normal.map(f));
+    expect(ids((j) => j.promotionPassive).size).toBe(19);
+    expect(ids((j) => j.stage2Passive).size).toBe(19);
+    expect(ids((j) => j.stage2Active).size).toBe(19);
   });
   it('기본 클래스는 여전히 특수능력이 없다: 클래스 스킬에 전직 스킬이 없다', () => {
     for (const c of gameData.classes) {
@@ -117,7 +119,18 @@ describe('효과 구현 표시', () => {
         expect(skillReady(idx.skill('smash'))).toBe(true);
     expect(skillReady(idx.skill('sweep'))).toBe(true);
     // 직업 19개의 모든 패시브·액티브 효과가 구현되었다
-    for (const p of gameData.passives) expect(passiveReady(p), p.id).toBe(true);
-    for (const sk of gameData.skills) expect(skillReady(sk), sk.id).toBe(true);
+    const normalJobs = gameData.jobs.filter((j) => !j.unique);
+    for (const j of normalJobs) {
+      expect(passiveReady(idx.passive(j.promotionPassive)), j.promotionPassive).toBe(true);
+      expect(passiveReady(idx.passive(j.stage2Passive)), j.stage2Passive).toBe(true);
+      expect(skillReady(idx.skill(j.stage2Active)), j.stage2Active).toBe(true);
+    }
+    // 유니크 직업의 아직 없는 규칙은 '효과 준비 중'으로 남는다 (보호막·대상 지정 불가·연쇄·일제 공격·일괄 부활·처치 시 성장)
+    expect(passiveReady(idx.passive('ss_p2'))).toBe(false);
+    expect(passiveReady(idx.passive('ph_p1'))).toBe(false);
+    expect(skillReady(idx.skill('ag_skill'))).toBe(false);
+    expect(skillReady(idx.skill('sr_skill'))).toBe(false);
+    expect(passiveReady(idx.passive('ss_p1'))).toBe(true);
+    expect(skillReady(idx.skill('am_skill'))).toBe(true);
   });
 });

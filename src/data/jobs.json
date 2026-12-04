@@ -176,6 +176,104 @@
       "stage2Passive": "area_heal",
       "stage2Active": "barrier",
       "noAttack": true
+    },
+    {
+      "id": "sword_saint",
+      "classId": "warrior",
+      "name": "검성",
+      "description": "전설의 검사. 한 번의 일섬으로 적을 베어 넘긴다 (유니크)",
+      "promotionPassive": "ss_p1",
+      "stage2Passive": "ss_p2",
+      "stage2Active": "ss_skill",
+      "unique": true,
+      "awakening": {
+        "counter": "kills",
+        "min": 2
+      }
+    },
+    {
+      "id": "aegis",
+      "classId": "tank",
+      "name": "아이기스",
+      "description": "부대를 지키는 불락의 방벽 (유니크)",
+      "promotionPassive": "ag_p1",
+      "stage2Passive": "ag_p2",
+      "stage2Active": "ag_skill",
+      "unique": true,
+      "awakening": {
+        "counter": "redirects",
+        "min": 2
+      }
+    },
+    {
+      "id": "phantom",
+      "classId": "rogue",
+      "name": "팬텀",
+      "description": "그림자 속에서 후열을 학살하는 암살자 (유니크)",
+      "promotionPassive": "ph_p1",
+      "stage2Passive": "ph_p2",
+      "stage2Active": "ph_skill",
+      "unique": true,
+      "awakening": {
+        "counter": "dodges",
+        "min": 2
+      }
+    },
+    {
+      "id": "ballista",
+      "classId": "archer",
+      "name": "발리스타",
+      "description": "하늘에서 심판을 내리는 전설의 사수 (유니크)",
+      "promotionPassive": "bl_p1",
+      "stage2Passive": "bl_p2",
+      "stage2Active": "bl_skill",
+      "unique": true,
+      "awakening": {
+        "counter": "finishers",
+        "min": 1
+      }
+    },
+    {
+      "id": "phalanx_unique",
+      "classId": "spearman",
+      "name": "팔랑크스",
+      "description": "철창 군단의 중심 (유니크)",
+      "promotionPassive": "px_p1",
+      "stage2Passive": "px_p2",
+      "stage2Active": "px_skill",
+      "unique": true,
+      "awakening": {
+        "counter": "column_pair",
+        "min": 2
+      }
+    },
+    {
+      "id": "archmage",
+      "classId": "mage",
+      "name": "아크메이지",
+      "description": "원소를 지배하는 대마법사 (유니크)",
+      "promotionPassive": "am_p1",
+      "stage2Passive": "am_p2",
+      "stage2Active": "am_skill",
+      "unique": true,
+      "awakening": {
+        "counter": "critMagic",
+        "min": 1
+      }
+    },
+    {
+      "id": "seraphim",
+      "classId": "healer",
+      "name": "세라핌",
+      "description": "기적을 부르는 치유의 화신 (유니크)",
+      "promotionPassive": "sr_p1",
+      "stage2Passive": "sr_p2",
+      "stage2Active": "sr_skill",
+      "unique": true,
+      "awakening": {
+        "counter": "healed",
+        "min": 2
+      }
     }
   ]
 }
