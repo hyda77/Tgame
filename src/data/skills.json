@@ -468,7 +468,7 @@
       "id": "ph_skill",
       "name": "죽음의 행렬",
       "kind": "damage",
-      "power": 2.8,
+      "power": 3.4,
       "reach": "infiltrate",
       "targeting": "single",
       "damageType": "physical",
