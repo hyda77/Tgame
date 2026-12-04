@@ -1,5 +1,5 @@
 // 진행 중인 게임의 상태: 성장 기록, 편성, 전투 시드. 저장·불러오기는 gameState.ts의 함수를 쓴다.
-import type { GameData, MercRecord, SquadSetup, WorldSetup } from '../core/types';
+import type { GameData, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
 import { loadGame, saveGame, type SaveStorage } from './gameState';
 
 export interface Session {
@@ -16,6 +16,8 @@ export interface Session {
   stageId: string;
   /** 이번 판의 랜덤 세계 설정 (시작 화면에서 정한다, 저장된다) */
   world: WorldSetup | null;
+  /** 시작 설문에서 정한 주인공 (저장된다) */
+  hero: HeroSetup | null;
 }
 
 export function createSession(data: GameData, storage: SaveStorage | null = null): Session {
@@ -28,6 +30,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     seen: new Set(save.seen),
     stageId: data.stages[0].id,
     world: save.world,
+    hero: save.hero,
   };
 }
 
@@ -35,7 +38,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
 export function persistSession(session: Session, storage: SaveStorage | null, version: number): void {
   if (!storage) return;
   try {
-    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world });
+    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero });
   } catch {
     // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
   }
