@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { cleanHeroName } from '../../core/hero';
 import type { HeroChoice } from '../../core/types';
-import { data, save, session } from '../context';
+import { data, save, session, setHero } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
 
@@ -45,13 +45,13 @@ export class HeroScene extends Phaser.Scene {
     }
     const a = this.answers;
     const female = a.female ?? false;
-    session.hero = {
+    setHero({
       origin: a.origin!,
       reason: a.reason!,
       style: a.style!,
       female,
       name: cleanHeroName(data.hero, a.name ?? '', female),
-    };
+    });
     save();
     this.scene.start('Formation');
   }
