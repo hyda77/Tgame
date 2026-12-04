@@ -302,13 +302,13 @@
       }
     },
     {
-      "id": "golem",
-      "name": "골렘",
-      "species": "golem",
+      "id": "imperial_legionnaire",
+      "name": "제국 군단병",
+      "species": "skeleton",
       "faction": "empire_remnant",
       "body": "medium",
       "grade": "skilled",
-      "description": "물리 방어가 매우 높은 구조물. 느리다.",
+      "description": "제국 군단의 갑옷을 입은 해골 병사. 방어가 매우 높고 느리다.",
       "stats": {
         "maxHp": 118,
         "atk": 11,
@@ -320,7 +320,7 @@
         "eva": 0
       },
       "attack": {
-        "name": "돌 주먹",
+        "name": "군단 장검",
         "reach": "melee",
         "damageType": "physical",
         "power": 1.1
@@ -597,25 +597,25 @@
       ]
     },
     {
-      "id": "ancient_golem",
-      "name": "고대 수호자 골렘",
-      "species": "golem",
+      "id": "imperial_ghost_general",
+      "name": "제국 유령 장군",
+      "species": "ghost",
       "faction": "empire_remnant",
-      "body": "large",
+      "body": "medium",
       "grade": "elite",
-      "description": "유적을 지키는 거대한 골렘. 물리 방어가 매우 높고 느리다. 처음 맞는 피해를 줄이는 고대 수호를 받는다.",
+      "description": "유적을 지키는 제국의 유령 장군. 단단하고 느리며, 처음 맞는 피해를 줄이는 고대 수호를 받는다.",
       "stats": {
-        "maxHp": 190,
+        "maxHp": 165,
         "atk": 14,
-        "def": 22,
-        "mdef": 8,
-        "spd": 2,
+        "def": 18,
+        "mdef": 10,
+        "spd": 3,
         "move": 2,
         "crit": 0,
         "eva": 0
       },
       "attack": {
-        "name": "거석 주먹",
+        "name": "유령 군도",
         "reach": "melee",
         "damageType": "physical",
         "power": 1.2
