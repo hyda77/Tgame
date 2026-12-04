@@ -26,6 +26,6 @@
   ],
   "maxTurns": 40,
   "awakening": {
-    "chance": 5
+    "chance": 2
   }
 }
