@@ -23,6 +23,8 @@ import type {
 export interface AwakenTrack {
   /** 공격한 횟수 (회피당해도 센다) */
   attacks: number;
+  /** 아군을 돕는 스킬(치유·보호 등) 사용 횟수 */
+  supports: number;
   hits: number;
   kills: number;
   dodges: number;
@@ -91,7 +93,7 @@ export function resolveEngagement(
   const tracks = ctx.tracks ?? new Map<string, AwakenTrack>();
   const trk = (uid: string): AwakenTrack => {
     let t = tracks.get(uid);
-    if (!t) tracks.set(uid, (t = { attacks: 0, hits: 0, kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
+    if (!t) tracks.set(uid, (t = { attacks: 0, supports: 0, hits: 0, kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
     return t;
   };
   const awakenMet = (m: MercState, a: NonNullable<JobDef['awakening']>): boolean => {
@@ -395,6 +397,7 @@ export function resolveEngagement(
     if (skill.kind === 'damage' && mine.orderEffects.focusFire && (skill.targeting ?? 'single') === 'single') {
       target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
     }
+    if (skill.kind === 'heal' || skill.kind === 'buff') trk(actor.uid).supports += 1;
     let tag = extra ? '(추가)' : '';
     // 대신 맞기·도발: 단일 대상 공격의 대상이 바뀐다
     if (skill.kind === 'damage' && (skill.targeting ?? 'single') === 'single') {
@@ -534,7 +537,7 @@ export function resolveEngagement(
     for (const [uid, t] of tracks) {
       const p = (ctx.progress[uid] ??= {});
       const colPair = Math.max(0, ...[...t.cols.values()].map((x) => x.size));
-      const now: Record<AwakenCounter, number> = { kills: t.kills, dodges: t.dodges, redirects: t.redirects, critMagic: t.critMagic, finishers: t.finishers, healed: t.healed / (all.find((m) => m.uid === uid)?.maxHp ?? 1), column_pair: colPair, hits: t.hits, attacks: t.attacks, battle_kills: statsOf(ctx, uid).kills };
+      const now: Record<AwakenCounter, number> = { kills: t.kills, dodges: t.dodges, redirects: t.redirects, critMagic: t.critMagic, finishers: t.finishers, healed: t.healed / (all.find((m) => m.uid === uid)?.maxHp ?? 1), column_pair: colPair, hits: t.hits, attacks: t.attacks, supports: t.supports, battle_kills: statsOf(ctx, uid).kills };
       for (const k of Object.keys(now) as AwakenCounter[]) p[k] = Math.max(p[k] ?? 0, now[k]);
     }
   }

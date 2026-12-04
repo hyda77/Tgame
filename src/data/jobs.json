@@ -271,8 +271,8 @@
       "stage2Active": "sr_skill",
       "unique": true,
       "awakening": {
-        "counter": "healed",
-        "min": 0.5
+        "counter": "supports",
+        "min": 1
       }
     }
   ]
