@@ -94,6 +94,7 @@ export function buildSquad(
       defId: def.id,
       faction: mdef?.faction ?? def.faction,
       ...(def.commander ? { commander: true } : {}),
+      ...(def.boss ? { boss: true } : {}),
       name: def.name,
       classId: def.classId,
       art: cls.art,

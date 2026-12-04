@@ -1,5 +1,6 @@
 // 데이터 조회 도우미와 데이터 검사 (규칙 코드)
 import { validateJobs } from './jobs';
+import { validateLegendaries } from './legendary';
 import { cellErrors } from './cells';
 import type {
   ClassDef,
@@ -210,6 +211,7 @@ export function validateGameData(data: GameData): string[] {
   }
   data.presets.defaultFormation.forEach((s, i) => checkSetup(`기본 편성 ${i + 1}`, s.members));
   errors.push(...validateJobs(data));
+  errors.push(...validateLegendaries(data));
   for (const o of data.orders) if (o.uses < 0) errors.push(`명령 ${o.id}: 횟수가 음수`);
   return errors;
 }

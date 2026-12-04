@@ -1,0 +1,122 @@
+{
+  "unlock": {
+    "kills": [
+      30,
+      100
+    ],
+    "commanderKills": 1,
+    "bossKills": 1,
+    "dropChance": {
+      "normal": 0.5,
+      "boss": 5
+    },
+    "dropMult": 1
+  },
+  "items": [
+    {
+      "id": "belcarion",
+      "name": "벨카리온",
+      "classId": "warrior",
+      "slot": "weapon",
+      "skillName": "피의 갈증",
+      "description": "처치할수록 공격이 오른다",
+      "stagePassives": [
+        "lg_belcarion_1",
+        "lg_belcarion_2",
+        "lg_belcarion_3",
+        "lg_belcarion_4",
+        "lg_belcarion_5"
+      ]
+    },
+    {
+      "id": "akenbar",
+      "name": "아켄바르",
+      "classId": "tank",
+      "slot": "weapon",
+      "skillName": "불굴의 방패",
+      "description": "아군 방어와 자신의 체력이 오른다",
+      "stagePassives": [
+        "lg_akenbar_1",
+        "lg_akenbar_2",
+        "lg_akenbar_3",
+        "lg_akenbar_4",
+        "lg_akenbar_5"
+      ]
+    },
+    {
+      "id": "karnak",
+      "name": "카르나크",
+      "classId": "spearman",
+      "slot": "weapon",
+      "skillName": "관통의 창날",
+      "description": "적 방어를 무시한다",
+      "stagePassives": [
+        "lg_karnak_1",
+        "lg_karnak_2",
+        "lg_karnak_3",
+        "lg_karnak_4",
+        "lg_karnak_5"
+      ]
+    },
+    {
+      "id": "nexis",
+      "name": "네크시스",
+      "classId": "rogue",
+      "slot": "weapon",
+      "skillName": "회피의 그림자",
+      "description": "회피가 오른다",
+      "stagePassives": [
+        "lg_nexis_1",
+        "lg_nexis_2",
+        "lg_nexis_3",
+        "lg_nexis_4",
+        "lg_nexis_5"
+      ]
+    },
+    {
+      "id": "zephyrion",
+      "name": "제피리온",
+      "classId": "archer",
+      "slot": "weapon",
+      "skillName": "별빛 조준",
+      "description": "치명타가 오른다",
+      "stagePassives": [
+        "lg_zephyrion_1",
+        "lg_zephyrion_2",
+        "lg_zephyrion_3",
+        "lg_zephyrion_4",
+        "lg_zephyrion_5"
+      ]
+    },
+    {
+      "id": "arcanum",
+      "name": "아르카눔",
+      "classId": "mage",
+      "slot": "weapon",
+      "skillName": "마력 증폭",
+      "description": "마법 피해가 자란다",
+      "stagePassives": [
+        "lg_arcanum_1",
+        "lg_arcanum_2",
+        "lg_arcanum_3",
+        "lg_arcanum_4",
+        "lg_arcanum_5"
+      ]
+    },
+    {
+      "id": "lumenera",
+      "name": "루미네라",
+      "classId": "healer",
+      "slot": "weapon",
+      "skillName": "성스러운 기도",
+      "description": "치유량이 오른다",
+      "stagePassives": [
+        "lg_lumenera_1",
+        "lg_lumenera_2",
+        "lg_lumenera_3",
+        "lg_lumenera_4",
+        "lg_lumenera_5"
+      ]
+    }
+  ]
+}
