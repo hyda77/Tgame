@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Battle } from '../src/core/battle';
 import { buildSquad } from '../src/core/formation';
-import { awardXp, calcXp, newRecord, pendingPromotion, statsAtLevel, xpToNext } from '../src/core/progression';
+import { awardXp, baseNeed, levelCapOfAct, calcXp, newRecord, pendingPromotion, statsAtLevel, xpToNext } from '../src/core/progression';
 import { gameData } from '../src/data';
 import { idx } from './helpers';
 
@@ -9,16 +9,28 @@ const rules = gameData.progression;
 const def = (id: string) => idx.merc(id);
 
 describe('경험치 곡선', () => {
-  it('필요량이 레벨마다 일정하게 늘어난다 (전직 직전은 예외로 더 큼)', () => {
+  it('필요량이 제곱형으로 늘어난다 (증가폭 자체가 커진다, 전직 직전은 예외)', () => {
     const steps: number[] = [];
     for (let l = 1; l < 8; l++) steps.push(xpToNext(rules, l + 1) - xpToNext(rules, l));
-    expect(new Set(steps).size).toBe(1);
-    expect(steps[0]).toBe(rules.xp.step);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThanOrEqual(steps[i - 1]);
+    expect(steps[steps.length - 1]).toBeGreaterThan(steps[0]);
+  });
+  it('5막 구조: 최고 레벨 50, 막별 상한 10씩', () => {
+    expect(rules.maxLevel).toBe(50);
+    expect(rules.actLevelCaps).toEqual([10, 20, 30, 40, 50]);
+    expect(levelCapOfAct(rules, 3)).toBe(30);
+    expect(levelCapOfAct(rules, 9)).toBe(50);
+  });
+  it('막 상한에 닿으면 경험치를 더 쌓지 않는다', () => {
+    const rec = { ...newRecord(def('leon')), level: 9 };
+    const r = awardXp(rules, rec, 100000, 10);
+    expect(r.record.level).toBe(10);
+    expect(r.record.xp).toBe(0);
   });
   it('전직 레벨 직전(9→10, 24→25)은 조금 더 오래 걸린다', () => {
     for (const promo of rules.promotionLevels) {
       const before = promo - 1;
-      const plain = rules.xp.base + rules.xp.step * (before - 1);
+      const plain = baseNeed(rules, before);
       expect(xpToNext(rules, before)).toBeGreaterThan(plain);
       expect(xpToNext(rules, before)).toBe(Math.round(plain * rules.xp.beforePromotionMult));
     }

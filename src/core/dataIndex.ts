@@ -157,6 +157,8 @@ export function validateGameData(data: GameData): string[] {
   const pr = data.progression;
   if (pr.promotionLevels.some((l, i) => l < 2 || l > pr.maxLevel || (i > 0 && l <= pr.promotionLevels[i - 1])))
     errors.push('progression: 전직 레벨은 오름차순이어야 하고 2~최고 레벨 사이여야 함');
+  if (pr.actLevelCaps.length === 0 || pr.actLevelCaps[pr.actLevelCaps.length - 1] !== pr.maxLevel || pr.actLevelCaps.some((c, i) => i > 0 && c <= pr.actLevelCaps[i - 1]))
+    errors.push('progression: 막별 레벨 상한은 오름차순이고 마지막 값이 최고 레벨이어야 함');
   for (const c of data.classes) {
     const g = c.growth;
     if (!g || [g.maxHp, g.atk, g.def, g.mdef].some((v) => !(v >= 0))) errors.push(`클래스 ${c.id}: growth가 없거나 이상함`);
