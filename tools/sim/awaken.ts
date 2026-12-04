@@ -103,12 +103,13 @@ console.log(`스테이지 ${stageId}, 아군·적 ${squads}부대, 교전 ${roun
 console.log('조건 달성 = 한 판에서 사전 행동을 한 번이라도 채운 비율. 각성 기회율 = 채운 뒤 쓰러질 위기까지 맞은 비율(확률 100% 기준).');
 for (const lv of levels) {
   const { hit, metBattles, winRate } = measure(lv.me, lv.foe, 100);
+  const real = measure(lv.me, lv.foe, realChance);
   console.log(`\n[레벨 ${lv.me} / 적 레벨 ${lv.foe}] 승률 ${(winRate * 100).toFixed(0)}%`);
   for (const c of gameData.classes) {
     const opp = (hit.get(c.id) ?? 0) / runs;
     const met = (metBattles.get(c.id) ?? 0) / runs;
     const unique = gameData.jobs.find((j) => j.unique && j.classId === c.id)!;
-    console.log(`  ${className.get(c.id)!.padEnd(4)} → ${unique.name.padEnd(5)} 조건 달성 ${(met * 100).toFixed(0).padStart(3)}%  각성 기회율 ${(opp * 100).toFixed(1).padStart(5)}%  실제 기대 ${(opp * realChance).toFixed(2)}%/판`);
+    console.log(`  ${className.get(c.id)!.padEnd(4)} → ${unique.name.padEnd(5)} 조건 달성 ${(met * 100).toFixed(0).padStart(3)}%  각성 기회율 ${(opp * 100).toFixed(1).padStart(5)}%  실제 기대 ${(opp * realChance).toFixed(2)}%/판  실측(${realChance}%) ${(((real.hit.get(c.id) ?? 0) / runs) * 100).toFixed(1)}%/판`);
   }
 }
 void classOf;
