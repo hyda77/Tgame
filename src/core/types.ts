@@ -459,7 +459,7 @@ export interface JobDef {
 }
 
 /** 유니크 각성 사전 행동 기록 (교전마다 센다). healed는 min × 자기 최대 체력, column_pair는 같은 열의 서로 다른 적 수 */
-export type AwakenCounter = 'kills' | 'dodges' | 'redirects' | 'critMagic' | 'finishers' | 'healed' | 'column_pair';
+export type AwakenCounter = 'kills' | 'dodges' | 'redirects' | 'critMagic' | 'finishers' | 'healed' | 'column_pair' | 'hits' | 'battle_kills';
 
 export interface GameData {
   rules: Rules;
@@ -618,6 +618,8 @@ export interface SquadState {
 }
 
 export interface MercStats {
+  /** 이번 전투에서 쓰러뜨린 적 수 (교전을 넘어 누적, 유니크 각성 조건용) */
+  kills: number;
   damage: number;
   taken: number;
   healed: number;

@@ -23,11 +23,14 @@ function recordsAt(level: number): Record<string, MercRecord> {
   return records;
 }
 
+// 일반 전투 난이도를 보는 시험이라 유니크 각성의 무작위는 끈다
+const plainData = { ...gameData, rules: { ...gameData.rules, awakening: { chance: 0 } } };
+
 describe('난이도 기준 (14-difficulty.md): 권장 레벨에서 보통 전투 승률 50~70%', () => {
   for (const st of gameData.stages) {
     if (!st.recommendedLevel) continue;
     it(`${st.id} ${st.name}: Lv${st.recommendedLevel}`, () => {
-      const r = runSimulation(gameData, st.id, gameData.presets.defaultFormation, 100, 1, recordsAt(st.recommendedLevel!));
+      const r = runSimulation(plainData, st.id, gameData.presets.defaultFormation, 100, 1, recordsAt(st.recommendedLevel!));
       // 표본 오차를 감안해 45~75%까지 허용 (정확한 기준선은 npm run sim -- --scan 으로 본다)
       expect(r.winRate).toBeGreaterThanOrEqual(0.45);
       expect(r.winRate).toBeLessThanOrEqual(0.75);

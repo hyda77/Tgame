@@ -36,7 +36,7 @@ const alive = (m: MercState): boolean => m.status === 'ok';
 const squadAlive = (s: SquadState): boolean => s.members.some((m) => alive(m) && !m.summoned);
 
 export function emptyStats(): MercStats {
-  return { damage: 0, taken: 0, healed: 0, downs: 0 };
+  return { kills: 0, damage: 0, taken: 0, healed: 0, downs: 0 };
 }
 
 function statsOf(ctx: CombatContext, uid: string): MercStats {
@@ -70,15 +70,16 @@ export function resolveEngagement(
   let reason: 'wiped' | 'rounds' = 'rounds';
 
   // 유니크 각성 사전 행동 기록: 이번 교전에서 용병마다 센다 (12-jobs.md)
-  interface Track { kills: number; dodges: number; redirects: number; critMagic: number; finishers: number; healed: number; cols: Map<number, Set<string>> }
+  interface Track { hits: number; kills: number; dodges: number; redirects: number; critMagic: number; finishers: number; healed: number; cols: Map<number, Set<string>> }
   const tracks = new Map<string, Track>();
   const trk = (uid: string): Track => {
     let t = tracks.get(uid);
-    if (!t) tracks.set(uid, (t = { kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
+    if (!t) tracks.set(uid, (t = { hits: 0, kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
     return t;
   };
   const awakenMet = (m: MercState, a: NonNullable<JobDef['awakening']>): boolean => {
     const t = trk(m.uid);
+    if (a.counter === 'battle_kills') return statsOf(ctx, m.uid).kills >= a.min;
     if (a.counter === 'healed') return t.healed >= a.min * m.maxHp;
     if (a.counter === 'column_pair') return [...t.cols.values()].some((s) => s.size >= a.min);
     return t[a.counter] >= a.min;
@@ -163,9 +164,11 @@ export function resolveEngagement(
       }
       if (down) target.status = 'wounded';
       const mine = trk(actor.uid);
+      trk(target.uid).hits += 1;
       if (crit && skill.damageType === 'magic') mine.critMagic += 1;
       if (down) {
         mine.kills += 1;
+        statsOf(ctx, actor.uid).kills += 1;
         if (hpBefore / target.maxHp <= 0.3) mine.finishers += 1;
       }
       (mine.cols.get(target.col) ?? mine.cols.set(target.col, new Set()).get(target.col)!).add(target.uid);
@@ -512,7 +515,7 @@ export function resolveEngagement(
     for (const [uid, t] of tracks) {
       const p = (ctx.progress[uid] ??= {});
       const colPair = Math.max(0, ...[...t.cols.values()].map((x) => x.size));
-      const now: Record<AwakenCounter, number> = { kills: t.kills, dodges: t.dodges, redirects: t.redirects, critMagic: t.critMagic, finishers: t.finishers, healed: t.healed / (all.find((m) => m.uid === uid)?.maxHp ?? 1), column_pair: colPair };
+      const now: Record<AwakenCounter, number> = { kills: t.kills, dodges: t.dodges, redirects: t.redirects, critMagic: t.critMagic, finishers: t.finishers, healed: t.healed / (all.find((m) => m.uid === uid)?.maxHp ?? 1), column_pair: colPair, hits: t.hits, battle_kills: statsOf(ctx, uid).kills };
       for (const k of Object.keys(now) as AwakenCounter[]) p[k] = Math.max(p[k] ?? 0, now[k]);
     }
   }
