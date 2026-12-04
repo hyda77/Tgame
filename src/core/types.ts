@@ -472,6 +472,31 @@ export interface GameData {
   assets: AssetManifest;
   /** 시작 시 랜덤 세계 설정의 이름 후보 풀 (08-world.md) */
   world: WorldPools;
+  /** 주인공 시작 설문 선택지 (08-world.md) */
+  hero: HeroPools;
+}
+
+export interface HeroChoice {
+  id: string;
+  name: string;
+  desc: string;
+}
+
+export interface HeroPools {
+  origins: HeroChoice[];
+  reasons: HeroChoice[];
+  styles: HeroChoice[];
+  defaultNames: { male: string; female: string };
+  maxNameLength: number;
+}
+
+/** 시작 설문에서 정한 주인공 (저장된다). 효과는 아직 연결 전 (TODO 기획 미정) */
+export interface HeroSetup {
+  origin: string;
+  reason: string;
+  style: string;
+  name: string;
+  female: boolean;
 }
 
 /** 왕국 성향: 방진 → 돌격 → 포격 → 방진 순으로 상성이 물린다 */

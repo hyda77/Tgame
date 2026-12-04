@@ -3,8 +3,9 @@
 // 이 폴더는 Phaser를 모른다. 저장소(localStorage 등)는 Storage 모양의 객체로 바깥에서 받는다.
 import { awardXp, newRecord, pendingPromotion } from '../core/progression';
 import type { XpAward } from '../core/rewards';
-import type { GameData, MercRecord, SquadSetup, WorldSetup } from '../core/types';
+import type { GameData, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
 import { isWorldSetup } from '../core/world';
+import { isHeroSetup } from '../core/hero';
 
 /** 저장 형식의 버전. 형식이 바뀌면 올리고 migrate에 이어받는 방법을 추가한다. */
 export const SAVE_VERSION = 1;
@@ -19,6 +20,8 @@ export interface SaveData {
   seen: string[];
   /** 이번 판의 랜덤 세계 설정 (아직 안 정했으면 null) */
   world: WorldSetup | null;
+  /** 시작 설문에서 정한 주인공 (아직 안 정했으면 null) */
+  hero: HeroSetup | null;
 }
 
 /** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */
@@ -35,6 +38,7 @@ export function newSaveData(data: GameData): SaveData {
     formation: structuredClone(data.presets.defaultFormation),
     seen: [],
     world: null,
+    hero: null,
   };
 }
 
@@ -101,7 +105,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
   }
   const seen = Array.isArray(obj.seen) ? (obj.seen as unknown[]).filter((x): x is string => typeof x === 'string') : [];
   const world = isWorldSetup(obj.world) ? obj.world : null;
-  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world }, repaired };
+  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null }, repaired };
 }
 
 export function saveGame(storage: SaveStorage, save: SaveData): void {

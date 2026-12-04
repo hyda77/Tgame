@@ -19,7 +19,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     if (session.world) {
-      this.scene.start('Formation');
+      this.scene.start(session.hero ? 'Formation' : 'Hero');
       return;
     }
     setupCamera(this);
@@ -39,7 +39,7 @@ export class WorldScene extends Phaser.Scene {
   private begin(): void {
     session.world = this.draft;
     save();
-    this.scene.start('Formation');
+    this.scene.start('Hero');
   }
 
   private render(): void {
