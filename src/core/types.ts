@@ -476,10 +476,20 @@ export interface GameData {
   hero: HeroPools;
 }
 
+export interface HeroEffects {
+  /** 주인공 능력치 비율 증가 (예: def 0.1 = +10%) */
+  stats?: Partial<Record<'maxHp' | 'atk' | 'def' | 'mdef', number>>;
+  /** 지휘력 증가 (코스트 상한) */
+  command?: number;
+  /** 시작 용병 1명 추가: 템플릿 용병을 복사해 새 id·이름으로 만든다 */
+  extraMerc?: { template: string; id: string; name: string };
+}
+
 export interface HeroChoice {
   id: string;
   name: string;
   desc: string;
+  effects?: HeroEffects;
 }
 
 export interface HeroPools {

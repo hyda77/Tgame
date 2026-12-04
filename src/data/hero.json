@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 선택지별 효과(시작 관계도·소폭 돈/장비·특성 1개)는 다음 설문으로 정한다. 지금은 선택만 저장한다.",
+  "_todo": "TODO(기획 미정): 효과 수치는 시제품용 임시값(소폭=+10%). 돈·급여·호감도·장비 효과는 해당 시스템이 생길 때 연결. 지금은 주인공 능력치, 지휘력, 시작 병사만 적용한다.",
   "origins": [
     {
       "id": "fallen_knight",
@@ -9,7 +9,17 @@
     {
       "id": "war_survivor",
       "name": "전쟁에서 살아남은 병사",
-      "desc": "왕국군에 몸담았던 경험이 있다."
+      "desc": "왕국군에 몸담았던 경험이 있다.",
+      "effects": {
+        "stats": {
+          "def": 0.1
+        },
+        "extraMerc": {
+          "template": "lance",
+          "id": "war_veteran",
+          "name": "병사"
+        }
+      }
     },
     {
       "id": "mercenary_heir",
@@ -19,7 +29,12 @@
     {
       "id": "ruin_scholar",
       "name": "고대 유적 조사자·학자",
-      "desc": "고대 제국의 미스터리에 가깝다."
+      "desc": "고대 제국의 미스터리에 가깝다.",
+      "effects": {
+        "stats": {
+          "mdef": 0.1
+        }
+      }
     }
   ],
   "reasons": [
@@ -43,12 +58,21 @@
     {
       "id": "commander",
       "name": "지휘형",
-      "desc": "부대 지휘와 전장 명령에 강하다."
+      "desc": "부대 지휘와 전장 명령에 강하다.",
+      "effects": {
+        "command": 1
+      }
     },
     {
       "id": "fighter",
       "name": "전투형",
-      "desc": "앞에서 직접 싸우는 스타일."
+      "desc": "앞에서 직접 싸우는 스타일.",
+      "effects": {
+        "stats": {
+          "atk": 0.1,
+          "maxHp": 0.1
+        }
+      }
     },
     {
       "id": "merchant",
