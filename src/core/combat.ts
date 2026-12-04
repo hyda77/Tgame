@@ -118,6 +118,8 @@ export function resolveEngagement(
   };
 
   /** 받아치기 자세를 켠 용병 uid → 켠 라운드 */
+  /** 보호막 남은 양 (용병 uid → 수치) */
+  const shields = new Map<string, number>();
   const counters = new Map<string, number>();
   const counterPower = new Map<string, number>();
 
@@ -167,6 +169,13 @@ export function resolveEngagement(
         mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
         (crit ? rules.engagement.critMultiplier : 1);
       let damage = Math.max(1, Math.round(raw * mods.takeFirstHit(target) * mods.monsters.firstHitMult(target)));
+      // 보호막: 체력보다 먼저 피해를 흡수한다 (TODO(기획 미정): 지속은 이번 교전 동안, 겹치면 큰 쪽)
+      const sh = shields.get(target.uid) ?? 0;
+      if (sh > 0) {
+        const soak = Math.min(sh, damage);
+        shields.set(target.uid, sh - soak);
+        damage -= soak;
+      }
       // 쓰러지는 타격을 버틴다 (철옹성): 체력 1이 남는다
       if (damage >= target.hp && mods.trySurvive(target)) {
         damage = target.hp - 1;
@@ -340,6 +349,9 @@ export function resolveEngagement(
         if (e.type === 'counter_on_dodge') {
           counters.set(t.uid, round);
           counterPower.set(t.uid, num(e.power, 1));
+        } else if (e.type === 'shield') {
+          const amt = Math.round(actor.maxHp * num(e.ratio, 0));
+          shields.set(t.uid, Math.max(shields.get(t.uid) ?? 0, amt));
         } else if (e.type === 'damage_taken_mult') mods.addTakenMult(t.uid, num(e.mult, 1), round, round + num(e.rounds, 1) - 1);
         else if (e.type === 'ally_stat') mods.addTempStat(t.uid, e.stat as StatKey, num(e.add, 0), round, round + num(e.rounds, 1) - 1);
         else if (e.type === 'push_back_order') {

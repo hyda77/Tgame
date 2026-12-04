@@ -61,3 +61,26 @@ describe('유니크 효과: 처치 시 성장 (검성 2단계 패시브)', () =>
     expect(m.stat(a.members[0], 'atk', 1)).toBeCloseTo(a.members[0].atk, 5);
   });
 });
+
+describe('유니크 효과: 보호막 (방벽 전개)', () => {
+  const run = (withShield: boolean) => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 0 }, { merc: 'rusk', row: 1, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const [tank, ally] = a.members;
+    tank.maxHp = tank.hp = 1000;
+    tank.spd = 99;
+    ally.maxHp = 300;
+    ally.hp = 150; // 체력 70% 미만이어야 방벽 전개를 쓴다
+    tank.actives = withShield ? ['ag_skill'] : [];
+    tank.atk = 1;
+    ally.atk = 1;
+    const r = resolveEngagement(ctx(1), a, d);
+    return { r, loss: 1000 - tank.hp + (150 - ally.hp) };
+  };
+  it('아군 전체가 보호막을 받아 같은 공격에도 체력을 덜 잃는다', () => {
+    const base = run(false);
+    const shielded = run(true);
+    expect(shielded.r.log.some((l) => l.includes('방벽 전개'))).toBe(true);
+    expect(shielded.loss).toBeLessThan(base.loss);
+  });
+});

@@ -451,7 +451,7 @@
       "power": 0,
       "reach": "melee",
       "targeting": "ally_all",
-      "description": "아군 전체에게 내 최대 체력 20%의 보호막 (효과 준비 중)",
+      "description": "아군 전체에게 내 최대 체력 20%의 보호막 (이번 교전 동안 피해를 먼저 흡수)",
       "stage": 2,
       "effects": [
         {
