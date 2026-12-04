@@ -261,7 +261,7 @@ describe('팩션 패시브: 늪지·제국 잔재·교단, 야생 대장', () =>
     expect(a.stat(f.members[0], 'def', 1)).toBeCloseTo(b.stat(solo.members[0], 'def', 1) * 1.1);
   });
   it('제국 잔재: 개체가 처음 맞는 피해만 줄어든다', () => {
-    const f = mk([['golem', 0, 0]]);
+    const f = mk([['imperial_legionnaire', 0, 0]]);
     const mods = new EngagementMods(idx, human(), f);
     expect(mods.monsters.firstHitMult(f.members[0])).toBe(0.8);
     expect(mods.monsters.firstHitMult(f.members[0])).toBe(1);
@@ -275,8 +275,8 @@ describe('팩션 패시브: 늪지·제국 잔재·교단, 야생 대장', () =>
     const p = mk([['high_priest', 1, 0], ['c_zealot', 0, 0]]);
     expect(new EngagementMods(idx, human(), p).monsters.summonExtra(p.members[0])).toBe(1);
   });
-  it('야생 대장 4종, 도마뱀족 족장, 고대 수호자 골렘, 대사제장이 데이터에 있다', () => {
-    for (const id of ['hydra_alpha', 'troll_king', 'giant_slime', 'wyvern_alpha', 'lizard_chief', 'ancient_golem', 'high_priest']) {
+  it('야생 대장 4종, 도마뱀족 족장, 제국 유령 장군, 대사제장이 데이터에 있다', () => {
+    for (const id of ['hydra_alpha', 'troll_king', 'giant_slime', 'wyvern_alpha', 'lizard_chief', 'imperial_ghost_general', 'high_priest']) {
       expect(idx.monster(id)?.leader).toBe(true);
     }
     expect(idx.monster('hydra_alpha')!.attack.hits).toBe(3);
