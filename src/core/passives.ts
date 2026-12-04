@@ -215,6 +215,25 @@ export class EngagementMods {
     }
   }
 
+  /** 적을 쓰러뜨렸을 때 누적 효과를 쌓는다 (처치 시 성장). 쓰러뜨린 본인에게 쌓인다. */
+  onKill(actor: MercState): void {
+    const MAX_STACKS = 10; // TODO(기획 미정): 누적 한도는 임시값
+    for (const [i, e] of this.effects(actor, 'stack_on_kill').entries()) {
+      const key = `${actor.uid}#kill${i}`;
+      const cur = this.stacks.find((k) => k.uid === actor.uid && k.key === key);
+      if (cur) cur.count = Math.min(MAX_STACKS, cur.count + 1);
+      else
+        this.stacks.push({
+          uid: actor.uid,
+          key,
+          stat: e.stat as StatKey,
+          mult: typeof e.mult === 'number' ? e.mult : undefined,
+          add: typeof e.add === 'number' ? e.add : undefined,
+          count: 1,
+        });
+    }
+  }
+
   /** 첫 공격 대상에게 거는 디버프(견제). 한 용병이 교전당 한 번만. 걸린 효과 목록을 돌려준다. */
   firstTargetDebuffs(actor: MercState): EffectDef[] {
     if (this.firstTargetUsed.has(actor.uid)) return [];

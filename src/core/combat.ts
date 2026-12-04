@@ -188,6 +188,7 @@ export function resolveEngagement(
       if (crit && skill.damageType === 'magic') mine.critMagic += 1;
       if (down) {
         mine.kills += 1;
+        mods.onKill(actor);
         statsOf(ctx, actor.uid).kills += 1;
         if (hpBefore / target.maxHp <= 0.3) mine.finishers += 1;
       }
@@ -450,6 +451,9 @@ export function resolveEngagement(
         : null;
     const power = colPierce ?? 1;
     let totalDealt = 0;
+    // 처치 시 연쇄: 쓰러뜨리면 다음 적에게 곧바로 추가 공격 (한 행동당 최대 max회, 연쇄로 쓰러뜨린 것은 새 연쇄를 만들지 않는다)
+    const chain = effOf(skill, 'chain_on_kill');
+    let chainsLeft = chain ? Math.max(0, Math.floor(num(chain.max, 1))) : 0;
     for (const t of targets) {
       for (let h = 0; h < hits; h++) {
         if (!alive(t) || !alive(actor)) break;
@@ -466,6 +470,16 @@ export function resolveEngagement(
         if (splash && t.row === 0) {
           const behind = squadOf(t).members.find((m) => alive(m) && m.row === 1 && m.col === t.col);
           if (behind) strike(actor, behind, skill, round, false, extra, { power: skill.power * num(splash.mult, 0.5), tag: `${tag}(번짐)` });
+        }
+        if (r.down && chainsLeft > 0) {
+          while (chainsLeft > 0 && alive(actor)) {
+            const next = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m)));
+            if (!next) break;
+            chainsLeft -= 1;
+            const c = strike(actor, next, skill, round, false, true, { power: skill.power, tag: `${tag}[연쇄]` });
+            totalDealt += c.dealt;
+            if (!c.down) break;
+          }
         }
         if (r.down) break;
       }

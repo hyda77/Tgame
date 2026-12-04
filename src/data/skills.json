@@ -432,7 +432,7 @@
       "reach": "melee",
       "targeting": "single",
       "damageType": "physical",
-      "description": "단일 대상에게 큰 피해. 처치하면 다음 대상에게 추가 공격 1회 (연쇄는 효과 준비 중)",
+      "description": "단일 대상에게 큰 피해. 쓰러뜨리면 다음 적에게 곧바로 추가 공격 1회",
       "stage": 2,
       "effects": [
         {
@@ -472,7 +472,7 @@
       "reach": "infiltrate",
       "targeting": "single",
       "damageType": "physical",
-      "description": "체력 비율이 낮은 적부터 공격. 처치하면 다음 적에게 추가 공격 1회 (연쇄는 효과 준비 중)",
+      "description": "적에게 피해. 쓰러뜨리면 다음 적에게 곧바로 추가 공격 1회",
       "stage": 2,
       "effects": [
         {

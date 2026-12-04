@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { resolveEngagement } from '../src/core/combat';
+import { EngagementMods } from '../src/core/passives';
+import { ctx, idx, squad } from './helpers';
+
+const mk = (side: 'player' | 'enemy', id: string, members: { merc: string; row: number; col: number }[]) => squad(side, id, { members });
+
+describe('유니크 효과: 처치 시 연쇄 (참철일섬)', () => {
+  it('쓰러뜨리면 다음 적에게 곧바로 추가 공격을 한다', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_thug', row: 0, col: 2 }]);
+    a.members[0].actives = ['ss_skill'];
+    a.members[0].spd = 99; // 먼저 움직인다
+    for (const m of d.members) m.hp = 1;
+    const r = resolveEngagement(ctx(1), a, d);
+    expect(r.log.some((l) => l.includes('[연쇄]'))).toBe(true);
+  });
+
+  it('한 행동에 연쇄는 1회만 (연쇄로 쓰러뜨려도 또 이어지지 않는다)', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }, { merc: 'e_thug', row: 0, col: 2 }]);
+    a.members[0].actives = ['ss_skill'];
+    a.members[0].spd = 99;
+    for (const m of d.members) m.hp = 1;
+    const r = resolveEngagement(ctx(1), a, d);
+    const firstActions = r.events.filter((e) => e.type === 'attack' && e.actor === a.members[0].uid && e.round === 1);
+    // 1라운드: 처음 공격 1회 + 연쇄 1회 = 2번 (3명을 모두 쓰러뜨리지 못한다)
+    expect(firstActions.length).toBe(2);
+  });
+
+  it('쓰러뜨리지 못하면 연쇄하지 않는다', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 0 }, { merc: 'e_thug', row: 0, col: 1 }]);
+    a.members[0].actives = ['ss_skill'];
+    a.members[0].atk = 1;
+    for (const m of d.members) m.hp = 9999;
+    const r = resolveEngagement(ctx(1), a, d);
+    expect(r.log.some((l) => l.includes('[연쇄]'))).toBe(false);
+  });
+});
+
+describe('유니크 효과: 처치 시 성장 (검성 2단계 패시브)', () => {
+  it('쓰러뜨릴 때마다 공격 +10%가 쌓인다', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    a.members[0].passives = ['ss_p2'];
+    const m = new EngagementMods(idx, a, d);
+    const base = a.members[0].atk;
+    expect(m.stat(a.members[0], 'atk', 1)).toBeCloseTo(base, 5);
+    m.onKill(a.members[0]);
+    expect(m.stat(a.members[0], 'atk', 1)).toBeCloseTo(base * 1.1, 5);
+    m.onKill(a.members[0]);
+    expect(m.stat(a.members[0], 'atk', 1)).toBeCloseTo(base * 1.21, 5);
+  });
+
+  it('성장 패시브가 없으면 쌓이지 않는다', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const m = new EngagementMods(idx, a, d);
+    m.onKill(a.members[0]);
+    expect(m.stat(a.members[0], 'atk', 1)).toBeCloseTo(a.members[0].atk, 5);
+  });
+});
