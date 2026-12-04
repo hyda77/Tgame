@@ -1,6 +1,6 @@
 // 전투 진행: 턴, 이동, 교전, 전장 명령, 승패. 화면(Phaser)을 모른다.
 import { planAiAction } from './ai';
-import { emptyStats, resolveEngagement, type CombatContext } from './combat';
+import { emptyStats, resolveEngagement, type AwakenTrack, type CombatContext } from './combat';
 import { indexData, type DataIndex } from './dataIndex';
 import { buildSquad } from './formation';
 import { adjacentEnemies, key, livingSquads, reachable, squadAlive } from './grid';
@@ -36,6 +36,10 @@ export class Battle {
   private rng: Rng;
   /** 이미 아군이 얻은 유니크 직업 (한 판에 클래스당 1명) */
   private uniqueTaken: Set<string>;
+  /** 유니크 각성 사전 행동 기록 (전투 전체 누적) */
+  private awakenTracks = new Map<string, AwakenTrack>();
+  /** 시뮬레이션 분석용 각성 사전 행동 기록 (용병 uid → 교전 중 최댓값) */
+  readonly awakenProgress: NonNullable<CombatContext['progress']> = {};
 
   constructor(data: GameData, stageId: string, playerSetups: SquadSetup[], seed = 1, records?: Record<string, MercRecord>) {
     this.idx = indexData(data);
@@ -121,7 +125,7 @@ export class Battle {
   private terrainAt = (p: Pos): string => this.state.terrain[p.y][p.x];
 
   private ctx(): CombatContext {
-    return { idx: this.idx, terrainAt: this.terrainAt, stats: this.state.stats, rng: this.rng, uniqueTaken: this.uniqueTaken };
+    return { idx: this.idx, terrainAt: this.terrainAt, stats: this.state.stats, rng: this.rng, uniqueTaken: this.uniqueTaken, progress: this.awakenProgress, tracks: this.awakenTracks };
   }
 
   // ───────── 행동 ─────────

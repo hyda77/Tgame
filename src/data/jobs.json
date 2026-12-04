@@ -187,8 +187,8 @@
       "stage2Active": "ss_skill",
       "unique": true,
       "awakening": {
-        "counter": "kills",
-        "min": 2
+        "counter": "attacks",
+        "min": 5
       }
     },
     {
@@ -201,8 +201,8 @@
       "stage2Active": "ag_skill",
       "unique": true,
       "awakening": {
-        "counter": "redirects",
-        "min": 2
+        "counter": "hits",
+        "min": 3
       }
     },
     {
@@ -271,8 +271,8 @@
       "stage2Active": "sr_skill",
       "unique": true,
       "awakening": {
-        "counter": "healed",
-        "min": 2
+        "counter": "supports",
+        "min": 1
       }
     }
   ]

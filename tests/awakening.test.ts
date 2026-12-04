@@ -13,7 +13,7 @@ function run(opts: { chance: number; min?: number; taken?: Set<string>; seed?: n
   const data: GameData = {
     ...gameData,
     rules: { ...gameData.rules, awakening: { chance: opts.chance } },
-    jobs: gameData.jobs.map((j) => (j.id === 'sword_saint' && opts.min !== undefined ? { ...j, awakening: { counter: 'kills' as const, min: opts.min } } : j)),
+    jobs: gameData.jobs.map((j) => (j.id === 'sword_saint' && opts.min !== undefined ? { ...j, awakening: { counter: 'attacks' as const, min: opts.min } } : j)),
   };
   const idx = indexData(data);
   const a = buildSquad(idx, 'player', 'a', 'a', { x: 0, y: 0 }, { members: [{ merc: 'rusk', row: 0, col: 1 }] });

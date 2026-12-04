@@ -7,6 +7,7 @@ import { FLYING_MELEE_EVA } from './monsters';
 import { EngagementMods, type StatKey } from './passives';
 import { canUseFromPosition, chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
+  AwakenCounter,
   JobDef,
   EngagementEvent,
   EffectDef,
@@ -18,14 +19,35 @@ import type {
   SquadState,
 } from './types';
 
+/** 유니크 각성 사전 행동 기록 (용병 한 명, 전투 전체 누적) */
+export interface AwakenTrack {
+  /** 공격한 횟수 (회피당해도 센다) */
+  attacks: number;
+  /** 아군을 돕는 스킬(치유·보호 등) 사용 횟수 */
+  supports: number;
+  hits: number;
+  kills: number;
+  dodges: number;
+  redirects: number;
+  critMagic: number;
+  finishers: number;
+  healed: number;
+  /** 같은 부대·같은 열에서 공격한 서로 다른 적 (키: 부대id:열) */
+  cols: Map<string, Set<string>>;
+}
+
 export interface CombatContext {
   idx: DataIndex;
   /** 칸 위치의 지형 id */
   terrainAt(pos: Pos): string;
   stats: Record<string, MercStats>;
   rng: Rng;
+  /** 각성 사전 행동 기록 (전투 전체 누적). 없으면 교전마다 새로 센다 */
+  tracks?: Map<string, AwakenTrack>;
   /** 이미 누군가 얻은 유니크 직업 id (한 판에 클래스당 1명). 없으면 제한 없음 */
   uniqueTaken?: Set<string>;
+  /** 시뮬레이션 분석용: 교전이 끝날 때 용병별 각성 사전 행동 기록의 최댓값을 모아 둔다 (없으면 기록 안 함) */
+  progress?: Record<string, Partial<Record<AwakenCounter, number>>>;
 }
 
 const alive = (m: MercState): boolean => m.status === 'ok';
@@ -33,7 +55,7 @@ const alive = (m: MercState): boolean => m.status === 'ok';
 const squadAlive = (s: SquadState): boolean => s.members.some((m) => alive(m) && !m.summoned);
 
 export function emptyStats(): MercStats {
-  return { damage: 0, taken: 0, healed: 0, downs: 0 };
+  return { kills: 0, damage: 0, taken: 0, healed: 0, downs: 0 };
 }
 
 function statsOf(ctx: CombatContext, uid: string): MercStats {
@@ -67,15 +89,16 @@ export function resolveEngagement(
   let reason: 'wiped' | 'rounds' = 'rounds';
 
   // 유니크 각성 사전 행동 기록: 이번 교전에서 용병마다 센다 (12-jobs.md)
-  interface Track { kills: number; dodges: number; redirects: number; critMagic: number; finishers: number; healed: number; cols: Map<number, Set<string>> }
-  const tracks = new Map<string, Track>();
-  const trk = (uid: string): Track => {
+  // 기록은 교전을 넘어 전투 전체에 누적된다 (ctx.tracks가 있으면 그것을 쓰고, 없으면 이번 교전에만)
+  const tracks = ctx.tracks ?? new Map<string, AwakenTrack>();
+  const trk = (uid: string): AwakenTrack => {
     let t = tracks.get(uid);
-    if (!t) tracks.set(uid, (t = { kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
+    if (!t) tracks.set(uid, (t = { attacks: 0, supports: 0, hits: 0, kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
     return t;
   };
   const awakenMet = (m: MercState, a: NonNullable<JobDef['awakening']>): boolean => {
     const t = trk(m.uid);
+    if (a.counter === 'battle_kills') return statsOf(ctx, m.uid).kills >= a.min;
     if (a.counter === 'healed') return t.healed >= a.min * m.maxHp;
     if (a.counter === 'column_pair') return [...t.cols.values()].some((s) => s.size >= a.min);
     return t[a.counter] >= a.min;
@@ -125,6 +148,7 @@ export function resolveEngagement(
     let down = false;
     let survived = false;
     let awakenedNow = false;
+    trk(actor.uid).attacks += 1;
     if (evaded) trk(target.uid).dodges += 1;
     if (!evaded) {
       const critBonus = num(effOf(skill, 'crit_bonus')?.add, 0);
@@ -160,12 +184,16 @@ export function resolveEngagement(
       }
       if (down) target.status = 'wounded';
       const mine = trk(actor.uid);
+      trk(target.uid).hits += 1;
       if (crit && skill.damageType === 'magic') mine.critMagic += 1;
       if (down) {
         mine.kills += 1;
+        mods.onKill(actor);
+        statsOf(ctx, actor.uid).kills += 1;
         if (hpBefore / target.maxHp <= 0.3) mine.finishers += 1;
       }
-      (mine.cols.get(target.col) ?? mine.cols.set(target.col, new Set()).get(target.col)!).add(target.uid);
+      const colKey = `${squadOf(target).id}:${target.col}`;
+      (mine.cols.get(colKey) ?? mine.cols.set(colKey, new Set()).get(colKey)!).add(target.uid);
       statsOf(ctx, actor.uid).damage += dealt;
       statsOf(ctx, target.uid).taken += dealt;
       if (down) statsOf(ctx, target.uid).downs += 1;
@@ -370,6 +398,7 @@ export function resolveEngagement(
     if (skill.kind === 'damage' && mine.orderEffects.focusFire && (skill.targeting ?? 'single') === 'single') {
       target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
     }
+    if (skill.kind === 'heal' || skill.kind === 'buff') trk(actor.uid).supports += 1;
     let tag = extra ? '(추가)' : '';
     // 대신 맞기·도발: 단일 대상 공격의 대상이 바뀐다
     if (skill.kind === 'damage' && (skill.targeting ?? 'single') === 'single') {
@@ -422,6 +451,9 @@ export function resolveEngagement(
         : null;
     const power = colPierce ?? 1;
     let totalDealt = 0;
+    // 처치 시 연쇄: 쓰러뜨리면 다음 적에게 곧바로 추가 공격 (한 행동당 최대 max회, 연쇄로 쓰러뜨린 것은 새 연쇄를 만들지 않는다)
+    const chain = effOf(skill, 'chain_on_kill');
+    let chainsLeft = chain ? Math.max(0, Math.floor(num(chain.max, 1))) : 0;
     for (const t of targets) {
       for (let h = 0; h < hits; h++) {
         if (!alive(t) || !alive(actor)) break;
@@ -438,6 +470,16 @@ export function resolveEngagement(
         if (splash && t.row === 0) {
           const behind = squadOf(t).members.find((m) => alive(m) && m.row === 1 && m.col === t.col);
           if (behind) strike(actor, behind, skill, round, false, extra, { power: skill.power * num(splash.mult, 0.5), tag: `${tag}(번짐)` });
+        }
+        if (r.down && chainsLeft > 0) {
+          while (chainsLeft > 0 && alive(actor)) {
+            const next = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m)));
+            if (!next) break;
+            chainsLeft -= 1;
+            const c = strike(actor, next, skill, round, false, true, { power: skill.power, tag: `${tag}[연쇄]` });
+            totalDealt += c.dealt;
+            if (!c.down) break;
+          }
         }
         if (r.down) break;
       }
@@ -505,6 +547,14 @@ export function resolveEngagement(
     }
   }
 
+  if (ctx.progress) {
+    for (const [uid, t] of tracks) {
+      const p = (ctx.progress[uid] ??= {});
+      const colPair = Math.max(0, ...[...t.cols.values()].map((x) => x.size));
+      const now: Record<AwakenCounter, number> = { kills: t.kills, dodges: t.dodges, redirects: t.redirects, critMagic: t.critMagic, finishers: t.finishers, healed: t.healed / (all.find((m) => m.uid === uid)?.maxHp ?? 1), column_pair: colPair, hits: t.hits, attacks: t.attacks, supports: t.supports, battle_kills: statsOf(ctx, uid).kills };
+      for (const k of Object.keys(now) as AwakenCounter[]) p[k] = Math.max(p[k] ?? 0, now[k]);
+    }
+  }
   // 소환체·분신은 교전이 끝나면 사라진다
   for (const sq of [attacker, defender]) sq.members = sq.members.filter((m) => !m.summoned);
   const winner = !squadAlive(defender) ? attacker.id : !squadAlive(attacker) ? defender.id : null;

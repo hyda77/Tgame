@@ -607,7 +607,7 @@
       "id": "ss_p2",
       "name": "처치 시 성장",
       "stage": 2,
-      "description": "적을 쓰러뜨릴 때마다 공격 +10% (교전 내) — 효과 준비 중",
+      "description": "적을 쓰러뜨릴 때마다 공격 +10% (교전 내, 최대 10회 쌓임)",
       "effects": [
         {
           "type": "stack_on_kill",

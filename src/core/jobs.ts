@@ -33,6 +33,8 @@ export const IMPLEMENTED_EFFECTS = new Set([
   'redirect', 'taunt',
   // 생존·반응·누적·방해·치유 묶음
   'survive_lethal', 'first_hit_reduction', 'reflect', 'counter_on_dodge', 'stack_on_attack', 'disable_tactic', 'heal_mult', 'heal_spread',
+  // 유니크 직업 묶음
+  'stack_on_kill', 'chain_on_kill',
 ]);
 
 /** 이 패시브의 효과가 모두 전투에 구현되어 있는가 */

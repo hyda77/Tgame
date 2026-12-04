@@ -125,8 +125,10 @@ describe('효과 구현 표시', () => {
       expect(passiveReady(idx.passive(j.stage2Passive)), j.stage2Passive).toBe(true);
       expect(skillReady(idx.skill(j.stage2Active)), j.stage2Active).toBe(true);
     }
-    // 유니크 직업의 아직 없는 규칙은 '효과 준비 중'으로 남는다 (보호막·대상 지정 불가·연쇄·일제 공격·일괄 부활·처치 시 성장)
-    expect(passiveReady(idx.passive('ss_p2'))).toBe(false);
+    // 유니크 직업의 아직 없는 규칙은 '효과 준비 중'으로 남는다 (보호막·대상 지정 불가·일제 공격·일괄 부활)
+    expect(passiveReady(idx.passive('ss_p2'))).toBe(true); // 처치 시 성장
+    expect(skillReady(idx.skill('ss_skill'))).toBe(true); // 처치 시 연쇄
+    expect(skillReady(idx.skill('ph_skill'))).toBe(true);
     expect(passiveReady(idx.passive('ph_p1'))).toBe(false);
     expect(skillReady(idx.skill('ag_skill'))).toBe(false);
     expect(skillReady(idx.skill('sr_skill'))).toBe(false);
