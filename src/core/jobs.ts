@@ -118,9 +118,15 @@ export function promote(idx: DataIndex, rec: MercRecord, jobId?: string): Promot
 /** 이 용병이 지금 가진 전직 능력: 패시브들과 액티브 스킬들 */
 export function abilitiesOf(idx: DataIndex, rec: MercRecord): { passives: PassiveDef[]; actives: SkillDef[] } {
   const job = jobOf(idx, rec);
-  if (!job) return { passives: [], actives: [] };
   const passives: PassiveDef[] = [];
   const actives: SkillDef[] = [];
+  // 레전더리 무기: 현재 단계의 패시브 한 개 (단계가 오르면 그 단계 것으로 바뀐다)
+  const lg = rec.weapon ? idx.data.legendaries.find((l) => l.id === rec.weapon!.id) : undefined;
+  if (lg && rec.weapon) {
+    const pid = lg.stagePassives[Math.min(lg.stagePassives.length, Math.max(1, rec.weapon.stage)) - 1];
+    if (pid) passives.push(idx.passive(pid));
+  }
+  if (!job) return { passives, actives };
   if (rec.promotionStage >= 1) passives.push(idx.passive(job.promotionPassive));
   if (rec.promotionStage >= 2) {
     passives.push(idx.passive(job.stage2Passive));

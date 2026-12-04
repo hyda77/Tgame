@@ -425,6 +425,42 @@ export interface MercRecord {
   promotionStage: number;
   /** 선택한 직업 id (전직 전에는 null) */
   jobId: string | null;
+  /** 낀 레전더리 무기 (성장 기록은 장비에 붙어, 장비를 옮기면 함께 따라간다) */
+  weapon?: LegendaryRecord;
+}
+
+/** 레전더리 장비 한 개의 성장 기록 (07-items.md) */
+export interface LegendaryRecord {
+  id: string;
+  /** 1~5단계 */
+  stage: number;
+  /** 이 장비로 쓰러뜨린 적 수 (2·3단계 해금) */
+  kills: number;
+  /** 지휘관급 처치 수 (4단계 해금) */
+  commanderKills: number;
+  /** 보스급 처치 수 (5단계 해금) */
+  bossKills: number;
+}
+
+/** 레전더리 장비 정의 (이름 있는 고정 장비, 클래스 전용) */
+export interface LegendaryDef {
+  id: string;
+  name: string;
+  classId: string;
+  slot: 'weapon';
+  skillName: string;
+  description: string;
+  /** 단계별(1~5) 패시브 id. 단계가 오르면 그 단계의 패시브로 바뀐다 */
+  stagePassives: string[];
+}
+
+export interface LegendaryRules {
+  /** [2단계, 3단계] 해금에 필요한 누적 처치 수 (TODO(기획 미정): 임시값) */
+  kills: number[];
+  /** 4단계 해금에 필요한 지휘관급 처치 수 */
+  commanderKills: number;
+  /** 5단계 해금에 필요한 보스급 처치 수 */
+  bossKills: number;
 }
 
 /** 전직으로 얻는 패시브 (교전 시작 시 발동하는 전술적 특수 능력) */
@@ -466,6 +502,9 @@ export interface GameData {
   progression: ProgressionRules;
   passives: PassiveDef[];
   jobs: JobDef[];
+  /** 레전더리 장비 (07-items.md) */
+  legendaries: LegendaryDef[];
+  legendaryRules: LegendaryRules;
   grades: GradeDef[];
   classes: ClassDef[];
   skills: SkillDef[];

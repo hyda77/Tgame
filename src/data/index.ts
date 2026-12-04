@@ -18,6 +18,7 @@ import assets from './assets.json';
 import progression from './progression.json';
 import passives from './passives.json';
 import jobs from './jobs.json';
+import legendaries from './legendaries.json';
 import world from './world.json';
 import hero from './hero.json';
 
@@ -39,6 +40,8 @@ export const gameData = {
   progression,
   passives: passives.items,
   jobs: jobs.items,
+  legendaries: legendaries.items,
+  legendaryRules: legendaries.unlock,
   world,
   hero,
 } as unknown as GameData;
