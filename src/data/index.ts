@@ -18,6 +18,7 @@ import assets from './assets.json';
 import progression from './progression.json';
 import passives from './passives.json';
 import jobs from './jobs.json';
+import world from './world.json';
 
 export const gameData = {
   rules,
@@ -37,4 +38,5 @@ export const gameData = {
   progression,
   passives: passives.items,
   jobs: jobs.items,
+  world,
 } as unknown as GameData;

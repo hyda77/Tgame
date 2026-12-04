@@ -470,6 +470,40 @@ export interface GameData {
   stages: StageDef[];
   presets: Presets;
   assets: AssetManifest;
+  /** 시작 시 랜덤 세계 설정의 이름 후보 풀 (08-world.md) */
+  world: WorldPools;
+}
+
+/** 왕국 성향: 방진 → 돌격 → 포격 → 방진 순으로 상성이 물린다 */
+export type Stance = 'phalanx' | 'charge' | 'barrage';
+
+export interface WorldPools {
+  kingdoms: string[];
+  maleNames: string[];
+  femaleNames: string[];
+  /** 성향별 칭호 후보 */
+  titles: Record<Stance, string[]>;
+  /** 수도·지역 이름 */
+  places: string[];
+}
+
+export interface WorldPerson {
+  title: string;
+  name: string;
+  female: boolean;
+}
+
+export interface WorldKingdom {
+  name: string;
+  stance: Stance;
+  capital: string;
+  lord: WorldPerson;
+  general: WorldPerson;
+}
+
+/** 한 판 동안 고정되는 세계 설정 (저장된다) */
+export interface WorldSetup {
+  kingdoms: WorldKingdom[];
 }
 
 // ───────── 전투 중 상태 ─────────
