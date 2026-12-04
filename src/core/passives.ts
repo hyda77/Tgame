@@ -32,6 +32,7 @@ export class EngagementMods {
   /** 교전 시작 때 살아 있던 용병의 패시브 효과 (uid → 효과들) */
   private effectsOf = new Map<string, EffectDef[]>();
   /** 대신 맞기·도발 효과 (교전 시작 때 살아 있던 용병의 것) */
+  private untarget: { owner: MercState; rounds: number }[] = [];
   private aggro: { owner: MercState; own: SquadState; kind: 'redirect_all' | 'redirect_front' | 'taunt'; rounds: number }[] = [];
   /** 쓰러지는 타격을 버틸 수 있는 남은 횟수 */
   private survive = new Map<string, number>();
@@ -85,6 +86,10 @@ export class EngagementMods {
         set.add(typeof e.slot === 'number' ? e.slot : 0);
         this.disabled.set(t.uid, set);
       }
+      return;
+    }
+    if (e.type === 'untargetable') {
+      this.untarget.push({ owner, rounds: typeof e.rounds === 'number' ? e.rounds : 1 });
       return;
     }
     if (e.type === 'redirect' || e.type === 'taunt') {
@@ -258,6 +263,11 @@ export class EngagementMods {
    * 우선순위: 대신 맞기(모든 공격, 불워크) > 대신 맞기(아군 전열, 방패사제) > 도발(뱅가드). 같으면 편성 순서.
    * 도발은 공격자가 그 용병을 칠 수 있을 때만 통한다 (canReach).
    */
+  /** 이 라운드에 적의 단일 대상 공격 대상이 될 수 없는가 (존재 말소) */
+  untargetable(m: MercState, round: number): boolean {
+    return this.untarget.some((u) => u.owner === m && round <= u.rounds);
+  }
+
   redirectTarget(original: MercState, round: number, canReach: (m: MercState) => boolean): MercState | null {
     const rank = { redirect_all: 0, redirect_front: 1, taunt: 2 };
     let best: { owner: MercState; r: number } | null = null;

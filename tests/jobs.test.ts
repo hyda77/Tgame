@@ -129,7 +129,7 @@ describe('효과 구현 표시', () => {
     expect(passiveReady(idx.passive('ss_p2'))).toBe(true); // 처치 시 성장
     expect(skillReady(idx.skill('ss_skill'))).toBe(true); // 처치 시 연쇄
     expect(skillReady(idx.skill('ph_skill'))).toBe(true);
-    expect(passiveReady(idx.passive('ph_p1'))).toBe(false);
+    expect(passiveReady(idx.passive('ph_p1'))).toBe(true);
     expect(skillReady(idx.skill('ag_skill'))).toBe(true);
     expect(skillReady(idx.skill('sr_skill'))).toBe(false);
     expect(passiveReady(idx.passive('ss_p1'))).toBe(true);

@@ -423,6 +423,12 @@ export function resolveEngagement(
       }
     }
 
+    // 존재 말소: 대상 지정 불가인 적은 피하고 다른 적을 노린다 (다른 적이 없으면 그대로)
+    if (skill.kind === 'damage' && (skill.targeting ?? 'single') === 'single' && mods.untargetable(target, round)) {
+      const other = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m) && !mods.untargetable(m, round)));
+      if (other) target = other;
+    }
+
     if (skill.kind === 'heal') {
       const full = mods.stat(actor, 'atk', round) * skill.power * mods.healMult(actor);
       const heal = (who: MercState, base: number, label: string): void => {
@@ -485,7 +491,7 @@ export function resolveEngagement(
         }
         if (r.down && chainsLeft > 0) {
           while (chainsLeft > 0 && alive(actor)) {
-            const next = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m)));
+            const next = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m) && !mods.untargetable(m, round)));
             if (!next) break;
             chainsLeft -= 1;
             const c = strike(actor, next, skill, round, false, true, { power: skill.power, tag: `${tag}[연쇄]` });

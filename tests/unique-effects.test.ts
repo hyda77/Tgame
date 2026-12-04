@@ -84,3 +84,27 @@ describe('유니크 효과: 보호막 (방벽 전개)', () => {
     expect(shielded.loss).toBeLessThan(base.loss);
   });
 });
+
+describe('유니크 효과: 대상 지정 불가 (존재 말소)', () => {
+  const run = (stealth: boolean) => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 0 }, { merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const [ph, other] = a.members;
+    ph.hp = ph.maxHp = 5;
+    other.hp = other.maxHp = 9999;
+    ph.passives = stealth ? ['ph_p1'] : [];
+    d.members[0].spd = 99;
+    return { r: resolveEngagement(ctx(1), a, d), ph };
+  };
+  it('1라운드에는 적의 단일 공격이 팬텀 대신 다른 아군을 노린다', () => {
+    const s = run(true);
+    const first = s.r.events.find((e) => e.type === 'attack' && e.round === 1 && e.actor !== s.ph.uid && (e as { target?: string }).target !== undefined);
+    expect(first).toBeDefined();
+    expect((first as { target: string }).target).not.toBe(s.ph.uid);
+  });
+  it('존재 말소가 없으면 같은 상황에서 팬텀이 노려진다 (비교)', () => {
+    const s = run(false);
+    const first = s.r.events.find((e) => e.type === 'attack' && e.round === 1 && e.actor !== s.ph.uid && (e as { target?: string }).target !== undefined);
+    expect((first as { target: string }).target).toBe(s.ph.uid);
+  });
+});

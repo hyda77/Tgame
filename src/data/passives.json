@@ -653,7 +653,7 @@
       "id": "ph_p1",
       "name": "존재 말소",
       "stage": 1,
-      "description": "1라운드 동안 적의 일반 공격 대상이 되지 않는다 — 효과 준비 중",
+      "description": "1라운드 동안 적의 단일 대상 공격 대상이 되지 않는다 (다른 적이 없으면 노려짐)",
       "effects": [
         {
           "type": "untargetable",
