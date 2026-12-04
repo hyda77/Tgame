@@ -19,12 +19,27 @@ import type {
   SquadState,
 } from './types';
 
+/** 유니크 각성 사전 행동 기록 (용병 한 명, 전투 전체 누적) */
+export interface AwakenTrack {
+  hits: number;
+  kills: number;
+  dodges: number;
+  redirects: number;
+  critMagic: number;
+  finishers: number;
+  healed: number;
+  /** 같은 부대·같은 열에서 공격한 서로 다른 적 (키: 부대id:열) */
+  cols: Map<string, Set<string>>;
+}
+
 export interface CombatContext {
   idx: DataIndex;
   /** 칸 위치의 지형 id */
   terrainAt(pos: Pos): string;
   stats: Record<string, MercStats>;
   rng: Rng;
+  /** 각성 사전 행동 기록 (전투 전체 누적). 없으면 교전마다 새로 센다 */
+  tracks?: Map<string, AwakenTrack>;
   /** 이미 누군가 얻은 유니크 직업 id (한 판에 클래스당 1명). 없으면 제한 없음 */
   uniqueTaken?: Set<string>;
   /** 시뮬레이션 분석용: 교전이 끝날 때 용병별 각성 사전 행동 기록의 최댓값을 모아 둔다 (없으면 기록 안 함) */
@@ -70,9 +85,9 @@ export function resolveEngagement(
   let reason: 'wiped' | 'rounds' = 'rounds';
 
   // 유니크 각성 사전 행동 기록: 이번 교전에서 용병마다 센다 (12-jobs.md)
-  interface Track { hits: number; kills: number; dodges: number; redirects: number; critMagic: number; finishers: number; healed: number; cols: Map<number, Set<string>> }
-  const tracks = new Map<string, Track>();
-  const trk = (uid: string): Track => {
+  // 기록은 교전을 넘어 전투 전체에 누적된다 (ctx.tracks가 있으면 그것을 쓰고, 없으면 이번 교전에만)
+  const tracks = ctx.tracks ?? new Map<string, AwakenTrack>();
+  const trk = (uid: string): AwakenTrack => {
     let t = tracks.get(uid);
     if (!t) tracks.set(uid, (t = { hits: 0, kills: 0, dodges: 0, redirects: 0, critMagic: 0, finishers: 0, healed: 0, cols: new Map() }));
     return t;
@@ -171,7 +186,8 @@ export function resolveEngagement(
         statsOf(ctx, actor.uid).kills += 1;
         if (hpBefore / target.maxHp <= 0.3) mine.finishers += 1;
       }
-      (mine.cols.get(target.col) ?? mine.cols.set(target.col, new Set()).get(target.col)!).add(target.uid);
+      const colKey = `${squadOf(target).id}:${target.col}`;
+      (mine.cols.get(colKey) ?? mine.cols.set(colKey, new Set()).get(colKey)!).add(target.uid);
       statsOf(ctx, actor.uid).damage += dealt;
       statsOf(ctx, target.uid).taken += dealt;
       if (down) statsOf(ctx, target.uid).downs += 1;

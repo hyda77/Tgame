@@ -17,6 +17,8 @@ const stageId = arg('stage', 'stage2');
 const levels = arg('levels', '5,10,25').split(',').map((x) => { const [a, b] = x.split(':').map((v) => parseInt(v, 10)); return { me: a, foe: b ?? a }; });
 
 // --squads 4: 아군·적 4부대, --rounds 3: 교전 3라운드로 돌린다 (데이터는 건드리지 않고 시뮬레이션에서만 바꿈)
+// --nocond: 사전 조건을 없애고 '쓰러질 위기를 맞은 판'의 비율만 본다 (조건이 문제인지, 쓰러짐 자체가 드문지 구분용)
+const nocond = process.argv.includes('--nocond');
 const squads = parseInt(arg('squads', '3'), 10);
 const rounds = parseInt(arg('rounds', '2'), 10);
 
@@ -56,6 +58,7 @@ function recordsAt(level: number): Record<string, MercRecord> {
 function measure(level: number, foeLevel: number, chance: number) {
   const data: GameData = structuredClone(gameData);
   data.rules.awakening = { chance };
+  if (nocond) data.jobs = data.jobs.map((j) => (j.unique ? { ...j, awakening: { counter: 'battle_kills' as const, min: 0 } } : j));
   data.rules.engagement.rounds = rounds;
   if (squads >= 4) {
     data.rules.squad.maxSquads = 4;
