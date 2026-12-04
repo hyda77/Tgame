@@ -127,3 +127,15 @@ describe('유니크 효과: 일괄 부활 (대기적)', () => {
     expect(dead1.hp).toBeGreaterThan(0);
   });
 });
+
+describe('유니크 효과: 아군 일제 공격 (군단관통)', () => {
+  it('아군 근접 전투원이 이어서 공격한다 (한 교전에 1회)', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 0, col: 0 }, { merc: 'rusk', row: 0, col: 1 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    a.members[0].actives = ['px_skill'];
+    a.members[0].spd = 99;
+    d.members[0].hp = d.members[0].maxHp = 99999;
+    const r = resolveEngagement(ctx(1), a, d);
+    expect(r.log.filter((l) => l.includes('[일제]')).length).toBe(1);
+  });
+});

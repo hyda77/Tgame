@@ -121,6 +121,7 @@ export function resolveEngagement(
   /** 보호막 남은 양 (용병 uid → 수치) */
   const shields = new Map<string, number>();
   const reviveUsed = new Set<string>();
+  const volleyUsed = new Set<string>();
   const counters = new Map<string, number>();
   const counterPower = new Map<string, number>();
 
@@ -513,6 +514,19 @@ export function resolveEngagement(
           }
         }
         if (r.down) break;
+      }
+    }
+    // 일제 공격 (군단관통): 아군 근접 전투원이 같은 열의 적에게 기본 공격을 한 번씩 더한다 (시전자당 한 교전 1회 — TODO(기획 미정))
+    if (effOf(skill, 'volley') && alive(actor) && !volleyUsed.has(actor.uid)) {
+      volleyUsed.add(actor.uid);
+      for (const ally of squadOf(actor).members) {
+        if (ally === actor || !alive(ally)) continue;
+        const basic = idx.skill(idx.cls(ally.classId).basicSkill);
+        if (basic.kind !== 'damage' || basic.reach !== 'melee') continue;
+        const foes = targets.filter((m) => alive(m));
+        const victim = pickEnemy('lowest_hp_enemy', foes.length > 0 ? foes : legalEnemyTargets(basic, foe).filter((m) => alive(m)));
+        if (!victim) break;
+        strike(ally, victim, basic, round, false, true, { power: basic.power, tag: '[일제]' });
       }
     }
     // 반동: 준 피해의 일부를 스스로 입는다 (쓰러지지는 않는다)

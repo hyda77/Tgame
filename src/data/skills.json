@@ -506,7 +506,7 @@
       "reach": "mid",
       "targeting": "enemy_front",
       "damageType": "physical",
-      "description": "적 전열 전체에 피해. 아군 근접 전투원 일제 공격은 효과 준비 중",
+      "description": "적 전열 전체에 피해. 아군 근접 전투원이 이어서 기본 공격 (한 교전에 1회)",
       "stage": 2,
       "effects": [
         {
