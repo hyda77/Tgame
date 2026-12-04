@@ -291,20 +291,23 @@ export class FormationScene extends Phaser.Scene {
   private drawRoster(): void {
     const y0 = 308;
     this.add_(txt(this, 12, y0, '용병 목록 (자리를 고르고 눌러서 배치)', 11, T.dim));
+    // 용병이 늘어도 안내 문구(y=562) 위에 들어오도록 줄 간격을 줄인다
+    const rows = Math.ceil(data.mercenaries.length / 2);
+    const step = Math.min(29, Math.floor((556 - (y0 + 15)) / rows));
     data.mercenaries.forEach((def, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const x = 12 + col * 174;
-      const y = y0 + 15 + row * 29;
+      const y = y0 + 15 + row * step;
       const cls = idx.cls(def.classId);
       const where = findMerc(session.formation, def.id);
-      const box = this.add_(this.add.rectangle(x, y, 170, 27, where ? C.panel : C.panel2).setOrigin(0, 0));
+      const box = this.add_(this.add.rectangle(x, y, 170, step - 2, where ? C.panel : C.panel2).setOrigin(0, 0));
       box.setStrokeStyle(1, C.line);
       box.setInteractive({ useHandCursor: true });
       box.on('pointerdown', () => this.onPickRoster(def.id));
-      this.add_(drawArt(this, data, cls.art, x + 14, y + 13, 14));
+      this.add_(drawArt(this, data, cls.art, x + 14, y + (step - 2) / 2, 14));
       this.add_(txt(this, x + 26, y + 1, `${def.isHero ? '★' : ''}${def.name} ${cls.name}`, 11, where ? T.dim : T.text));
-      this.add_(txt(this, x + 26, y + 14, `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost} · Lv${session.records[def.id].level}`, 9, T.dim));
+      this.add_(txt(this, x + 26, y + Math.min(14, step - 12), `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost} · Lv${session.records[def.id].level}`, 9, T.dim));
       if (where) this.add_(txt(this, x + 166, y + 6, `${where.squad + 1}부대`, 11, T.accent)).setOrigin(1, 0);
     });
   }
