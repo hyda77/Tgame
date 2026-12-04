@@ -524,7 +524,7 @@
       "id": "am_skill",
       "name": "유성 낙하",
       "kind": "damage",
-      "power": 2.0,
+      "power": 1.85,
       "reach": "ranged",
       "targeting": "single",
       "damageType": "magic",
