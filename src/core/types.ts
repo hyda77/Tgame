@@ -569,6 +569,8 @@ export type Stance = 'phalanx' | 'charge' | 'barrage';
 
 export interface WorldPools {
   kingdoms: string[];
+  /** 계약을 주는 도시국가 이름 후보 (랜덤 세계 설정에는 아직 안 쓴다) */
+  citystates?: string[];
   maleNames: string[];
   femaleNames: string[];
   /** 성향별 칭호 후보 */
