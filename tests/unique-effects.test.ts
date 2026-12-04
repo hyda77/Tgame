@@ -108,3 +108,22 @@ describe('유니크 효과: 대상 지정 불가 (존재 말소)', () => {
     expect((first as { target: string }).target).toBe(s.ph.uid);
   });
 });
+
+describe('유니크 효과: 일괄 부활 (대기적)', () => {
+  it('쓰러진 아군이 있으면 체력 50%로 되살린다 (한 교전에 1회)', () => {
+    const a = mk('player', 'a', [{ merc: 'rusk', row: 1, col: 0 }, { merc: 'rusk', row: 0, col: 1 }, { merc: 'rusk', row: 0, col: 2 }]);
+    const d = mk('enemy', 'd', [{ merc: 'e_thug', row: 0, col: 1 }]);
+    const [sr, dead1, dead2] = a.members;
+    sr.actives = ['sr_skill'];
+    sr.spd = 99;
+    for (const m of [dead1, dead2]) {
+      m.status = 'wounded';
+      m.hp = 0;
+    }
+    d.members[0].atk = 1;
+    const r = resolveEngagement(ctx(1), a, d);
+    expect(r.log.filter((l) => l.includes('되살아남')).length).toBe(2);
+    expect(dead1.status).toBe('ok');
+    expect(dead1.hp).toBeGreaterThan(0);
+  });
+});

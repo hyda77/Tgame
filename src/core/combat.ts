@@ -120,6 +120,7 @@ export function resolveEngagement(
   /** 받아치기 자세를 켠 용병 uid → 켠 라운드 */
   /** 보호막 남은 양 (용병 uid → 수치) */
   const shields = new Map<string, number>();
+  const reviveUsed = new Set<string>();
   const counters = new Map<string, number>();
   const counterPower = new Map<string, number>();
 
@@ -349,6 +350,18 @@ export function resolveEngagement(
         if (e.type === 'counter_on_dodge') {
           counters.set(t.uid, round);
           counterPower.set(t.uid, num(e.power, 1));
+        } else if (e.type === 'mass_revive') {
+          // 쓰러진 아군 전원을 되살린다 (시전자당 한 교전에 1회 — TODO(기획 미정))
+          if (t !== actor || reviveUsed.has(actor.uid)) continue;
+          reviveUsed.add(actor.uid);
+          for (const m of mine.members) {
+            if (m.status !== 'wounded' || m.summoned || m.monster) continue;
+            const back = Math.max(1, Math.round(m.maxHp * num(e.ratio, 0.5)));
+            m.status = 'ok';
+            m.hp = back;
+            statsOf(ctx, m.uid).downs = Math.max(0, statsOf(ctx, m.uid).downs - 1);
+            emit({ type: 'note', line: `${m.name}: 되살아남! (${actor.name}: ${skill.name}, 체력 ${back})`, round, target: m.uid, targetHp: back, amount: back, heal: true, revive: true });
+          }
         } else if (e.type === 'shield') {
           const amt = Math.round(actor.maxHp * num(e.ratio, 0));
           shields.set(t.uid, Math.max(shields.get(t.uid) ?? 0, amt));

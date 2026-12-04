@@ -131,7 +131,7 @@ describe('효과 구현 표시', () => {
     expect(skillReady(idx.skill('ph_skill'))).toBe(true);
     expect(passiveReady(idx.passive('ph_p1'))).toBe(true);
     expect(skillReady(idx.skill('ag_skill'))).toBe(true);
-    expect(skillReady(idx.skill('sr_skill'))).toBe(false);
+    expect(skillReady(idx.skill('sr_skill'))).toBe(true);
     expect(passiveReady(idx.passive('ss_p1'))).toBe(true);
     expect(skillReady(idx.skill('am_skill'))).toBe(true);
   });
