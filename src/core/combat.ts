@@ -118,6 +118,10 @@ export function resolveEngagement(
   };
 
   /** 받아치기 자세를 켠 용병 uid → 켠 라운드 */
+  /** 보호막 남은 양 (용병 uid → 수치) */
+  const shields = new Map<string, number>();
+  const reviveUsed = new Set<string>();
+  const volleyUsed = new Set<string>();
   const counters = new Map<string, number>();
   const counterPower = new Map<string, number>();
 
@@ -167,6 +171,13 @@ export function resolveEngagement(
         mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
         (crit ? rules.engagement.critMultiplier : 1);
       let damage = Math.max(1, Math.round(raw * mods.takeFirstHit(target) * mods.monsters.firstHitMult(target)));
+      // 보호막: 체력보다 먼저 피해를 흡수한다 (TODO(기획 미정): 지속은 이번 교전 동안, 겹치면 큰 쪽)
+      const sh = shields.get(target.uid) ?? 0;
+      if (sh > 0) {
+        const soak = Math.min(sh, damage);
+        shields.set(target.uid, sh - soak);
+        damage -= soak;
+      }
       // 쓰러지는 타격을 버틴다 (철옹성): 체력 1이 남는다
       if (damage >= target.hp && mods.trySurvive(target)) {
         damage = target.hp - 1;
@@ -340,6 +351,21 @@ export function resolveEngagement(
         if (e.type === 'counter_on_dodge') {
           counters.set(t.uid, round);
           counterPower.set(t.uid, num(e.power, 1));
+        } else if (e.type === 'mass_revive') {
+          // 쓰러진 아군 전원을 되살린다 (시전자당 한 교전에 1회 — TODO(기획 미정))
+          if (t !== actor || reviveUsed.has(actor.uid)) continue;
+          reviveUsed.add(actor.uid);
+          for (const m of mine.members) {
+            if (m.status !== 'wounded' || m.summoned || m.monster) continue;
+            const back = Math.max(1, Math.round(m.maxHp * num(e.ratio, 0.5)));
+            m.status = 'ok';
+            m.hp = back;
+            statsOf(ctx, m.uid).downs = Math.max(0, statsOf(ctx, m.uid).downs - 1);
+            emit({ type: 'note', line: `${m.name}: 되살아남! (${actor.name}: ${skill.name}, 체력 ${back})`, round, target: m.uid, targetHp: back, amount: back, heal: true, revive: true });
+          }
+        } else if (e.type === 'shield') {
+          const amt = Math.round(actor.maxHp * num(e.ratio, 0));
+          shields.set(t.uid, Math.max(shields.get(t.uid) ?? 0, amt));
         } else if (e.type === 'damage_taken_mult') mods.addTakenMult(t.uid, num(e.mult, 1), round, round + num(e.rounds, 1) - 1);
         else if (e.type === 'ally_stat') mods.addTempStat(t.uid, e.stat as StatKey, num(e.add, 0), round, round + num(e.rounds, 1) - 1);
         else if (e.type === 'push_back_order') {
@@ -398,6 +424,11 @@ export function resolveEngagement(
     if (skill.kind === 'damage' && mine.orderEffects.focusFire && (skill.targeting ?? 'single') === 'single') {
       target = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe)) ?? target;
     }
+    // 죽음의 행렬: 체력 비율이 가장 낮은 적을 노린다
+    if (skill.kind === 'damage' && effOf(skill, 'target_lowest_ratio')) {
+      const pool = legalEnemyTargets(skill, foe).filter((m) => alive(m) && !mods.untargetable(m, round));
+      if (pool.length > 0) target = pool.reduce((b, m) => (m.hp / m.maxHp < b.hp / b.maxHp ? m : b));
+    }
     if (skill.kind === 'heal' || skill.kind === 'buff') trk(actor.uid).supports += 1;
     let tag = extra ? '(추가)' : '';
     // 대신 맞기·도발: 단일 대상 공격의 대상이 바뀐다
@@ -409,6 +440,12 @@ export function resolveEngagement(
         trk(taker.uid).redirects += 1;
         tag += '[대신 맞기]';
       }
+    }
+
+    // 존재 말소: 대상 지정 불가인 적은 피하고 다른 적을 노린다 (다른 적이 없으면 그대로)
+    if (skill.kind === 'damage' && (skill.targeting ?? 'single') === 'single' && mods.untargetable(target, round)) {
+      const other = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m) && !mods.untargetable(m, round)));
+      if (other) target = other;
     }
 
     if (skill.kind === 'heal') {
@@ -473,7 +510,7 @@ export function resolveEngagement(
         }
         if (r.down && chainsLeft > 0) {
           while (chainsLeft > 0 && alive(actor)) {
-            const next = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m)));
+            const next = pickEnemy('lowest_hp_enemy', legalEnemyTargets(skill, foe).filter((m) => alive(m) && !mods.untargetable(m, round)));
             if (!next) break;
             chainsLeft -= 1;
             const c = strike(actor, next, skill, round, false, true, { power: skill.power, tag: `${tag}[연쇄]` });
@@ -482,6 +519,19 @@ export function resolveEngagement(
           }
         }
         if (r.down) break;
+      }
+    }
+    // 일제 공격 (군단관통): 아군 근접 전투원이 같은 열의 적에게 기본 공격을 한 번씩 더한다 (시전자당 한 교전 1회 — TODO(기획 미정))
+    if (effOf(skill, 'volley') && alive(actor) && !volleyUsed.has(actor.uid)) {
+      volleyUsed.add(actor.uid);
+      for (const ally of squadOf(actor).members) {
+        if (ally === actor || !alive(ally)) continue;
+        const basic = idx.skill(idx.cls(ally.classId).basicSkill);
+        if (basic.kind !== 'damage' || basic.reach !== 'melee') continue;
+        const foes = targets.filter((m) => alive(m));
+        const victim = pickEnemy('lowest_hp_enemy', foes.length > 0 ? foes : legalEnemyTargets(basic, foe).filter((m) => alive(m)));
+        if (!victim) break;
+        strike(ally, victim, basic, round, false, true, { power: basic.power, tag: '[일제]' });
       }
     }
     // 반동: 준 피해의 일부를 스스로 입는다 (쓰러지지는 않는다)
