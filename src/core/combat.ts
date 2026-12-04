@@ -7,6 +7,7 @@ import { FLYING_MELEE_EVA } from './monsters';
 import { EngagementMods, type StatKey } from './passives';
 import { canUseFromPosition, chooseAction, legalEnemyTargets, pickEnemy } from './tactics';
 import type {
+  AwakenCounter,
   JobDef,
   EngagementEvent,
   EffectDef,
@@ -26,6 +27,8 @@ export interface CombatContext {
   rng: Rng;
   /** 이미 누군가 얻은 유니크 직업 id (한 판에 클래스당 1명). 없으면 제한 없음 */
   uniqueTaken?: Set<string>;
+  /** 시뮬레이션 분석용: 교전이 끝날 때 용병별 각성 사전 행동 기록의 최댓값을 모아 둔다 (없으면 기록 안 함) */
+  progress?: Record<string, Partial<Record<AwakenCounter, number>>>;
 }
 
 const alive = (m: MercState): boolean => m.status === 'ok';
@@ -505,6 +508,14 @@ export function resolveEngagement(
     }
   }
 
+  if (ctx.progress) {
+    for (const [uid, t] of tracks) {
+      const p = (ctx.progress[uid] ??= {});
+      const colPair = Math.max(0, ...[...t.cols.values()].map((x) => x.size));
+      const now: Record<AwakenCounter, number> = { kills: t.kills, dodges: t.dodges, redirects: t.redirects, critMagic: t.critMagic, finishers: t.finishers, healed: t.healed / (all.find((m) => m.uid === uid)?.maxHp ?? 1), column_pair: colPair };
+      for (const k of Object.keys(now) as AwakenCounter[]) p[k] = Math.max(p[k] ?? 0, now[k]);
+    }
+  }
   // 소환체·분신은 교전이 끝나면 사라진다
   for (const sq of [attacker, defender]) sq.members = sq.members.filter((m) => !m.summoned);
   const winner = !squadAlive(defender) ? attacker.id : !squadAlive(attacker) ? defender.id : null;
