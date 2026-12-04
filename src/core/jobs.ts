@@ -17,6 +17,8 @@ export const EFFECT_TYPES = new Set([
   'stack_on_attack', 'disable_tactic', 'push_back_order', 'ally_stat',
   // 치유
   'heal_mult', 'heal_spread',
+  // 유니크 직업용 (아직 구현 전이면 IMPLEMENTED_EFFECTS에 없어 '효과 준비 중'으로 표시)
+  'stack_on_kill', 'chain_on_kill', 'shield', 'untargetable', 'volley', 'mass_revive',
 ]);
 
 /**
@@ -43,9 +45,43 @@ export function skillReady(s: SkillDef): boolean {
   return (s.effects ?? []).every((e) => IMPLEMENTED_EFFECTS.has(e.type));
 }
 
-/** 한 클래스에서 고를 수 있는 직업들 */
+/** 한 클래스에서 고를 수 있는 직업들 (유니크 직업은 선택지에 없다) */
 export function jobsOfClass(data: GameData, classId: string): JobDef[] {
-  return data.jobs.filter((j) => j.classId === classId);
+  return data.jobs.filter((j) => j.classId === classId && !j.unique);
+}
+
+/** 한 클래스의 유니크 직업 (없으면 undefined) */
+export function uniqueJobOfClass(data: GameData, classId: string): JobDef | undefined {
+  return data.jobs.find((j) => j.classId === classId && j.unique);
+}
+
+export interface Awakened {
+  defId: string;
+  name: string;
+  jobId: string;
+  jobName: string;
+}
+
+/**
+ * 전투에서 유니크로 각성한 용병을 성장 기록에 반영한다 (원본은 바꾸지 않는다).
+ * 각성하면 직업의 능력 3개를 모두 얻는다(promotionStage 2). 이미 같은 유니크가 있으면 반영하지 않는다.
+ */
+export function applyAwakenings(
+  data: GameData,
+  records: Record<string, MercRecord>,
+  members: { defId: string; name: string; awakenedJob?: string }[],
+): { records: Record<string, MercRecord>; awakened: Awakened[] } {
+  const next = { ...records };
+  const awakened: Awakened[] = [];
+  for (const m of members) {
+    if (!m.awakenedJob || !next[m.defId]) continue;
+    const job = data.jobs.find((j) => j.id === m.awakenedJob);
+    if (!job?.unique) continue;
+    if (Object.values(next).some((r) => r.jobId === job.id)) continue;
+    next[m.defId] = { ...next[m.defId], promotionStage: 2, jobId: job.id };
+    awakened.push({ defId: m.defId, name: m.name, jobId: job.id, jobName: job.name });
+  }
+  return { records: next, awakened };
 }
 
 export function jobOf(idx: DataIndex, rec: MercRecord): JobDef | null {
@@ -68,6 +104,7 @@ export function promote(idx: DataIndex, rec: MercRecord, jobId?: string): Promot
     if (!jobId) return { ok: false, reason: '전직할 직업을 골라야 합니다' };
     const job = idx.job(jobId);
     const def = idx.merc(rec.defId);
+    if (job.unique) return { ok: false, reason: '유니크 직업은 전투 중 각성으로만 얻습니다' };
     if (job.classId !== def.classId) return { ok: false, reason: '다른 계열의 직업으로는 전직할 수 없습니다' };
     return { ok: true, record: { ...rec, promotionStage: 1, jobId } };
   }
@@ -113,10 +150,14 @@ export function validateJobs(data: GameData): string[] {
     if (!p2 || p2.stage !== 2) errors.push(`직업 ${j.id}: 특수 패시브 ${j.stage2Passive}가 없거나 2단계가 아님`);
     if (!act || act.stage !== 2) errors.push(`직업 ${j.id}: 액티브 ${j.stage2Active}가 없거나 2단계가 아님`);
     if (!j.name || !j.description) errors.push(`직업 ${j.id}: 이름/설명이 비어 있음`);
+    if (j.unique && !j.awakening) errors.push(`유니크 직업 ${j.id}: 각성 조건(awakening)이 없음`);
+    if (!j.unique && j.awakening) errors.push(`직업 ${j.id}: 유니크가 아닌데 각성 조건이 있음`);
   }
   for (const c of data.classes) {
-    const n = data.jobs.filter((j) => j.classId === c.id).length;
+    const n = data.jobs.filter((j) => j.classId === c.id && !j.unique).length;
     if (n < 2 || n > 3) errors.push(`클래스 ${c.id}: 직업이 ${n}개 (2~3개여야 함)`);
+    const u = data.jobs.filter((j) => j.classId === c.id && j.unique).length;
+    if (u > 1) errors.push(`클래스 ${c.id}: 유니크 직업이 ${u}개 (1개까지)`);
   }
   // 직업마다 능력이 겹치지 않아야 한다 (같은 패시브·스킬을 두 직업이 쓰면 안 됨)
   const used = new Set<string>();

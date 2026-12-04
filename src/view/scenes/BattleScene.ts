@@ -10,6 +10,7 @@ import { metEnemyIds } from '../../core/briefing';
 import { EngagementView } from '../EngagementView';
 import { battleXpAwards } from '../../core/rewards';
 import { applyAwards } from '../../state/gameState';
+import { applyAwakenings } from '../../core/jobs';
 import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { drawHpBar, makeButton, type Btn } from '../ui';
@@ -439,7 +440,9 @@ export class BattleScene extends Phaser.Scene {
     // 경험치: 나온 아군 모두에게 (승패 무관). 레벨업과 전직 대기를 기록하고 저장한다.
     const awards = battleXpAwards(data, st);
     const applied = applyAwards(data, session.records, awards);
-    session.records = applied.records;
+    // 유니크 각성: 전투 중 각성한 용병을 성장 기록에 반영한다 (다음 전투부터 유니크 능력을 쓴다)
+    const awk = applyAwakenings(data, applied.records, this.battle.squadsOf('player').flatMap((q) => q.members));
+    session.records = awk.records;
     save();
     const xpOf = new Map(awards.map((a) => [a.defId, a.xp]));
     const players = this.battle.squadsOf('player').flatMap((q) => q.members);
@@ -456,9 +459,10 @@ export class BattleScene extends Phaser.Scene {
         taken: st.stats[m.uid].taken,
         healed: st.stats[m.uid].healed,
         wounded: m.status === 'wounded',
-        level: applied.records[m.defId].level,
+        level: awk.records[m.defId].level,
         xp: xpOf.get(m.defId) ?? 0,
       })),
+      awakened: awk.awakened.map((a) => ({ name: a.name, jobName: a.jobName })),
       levelUps: applied.levelUps.map((l) => ({ name: l.name, from: l.from, to: l.to, promotion: l.promotion })),
     };
     void this.wait(500).then(() => this.scene.start('Result', res));

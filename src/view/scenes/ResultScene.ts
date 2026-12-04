@@ -31,6 +31,8 @@ export interface ResultData {
   enemyTotal: number;
   rows: ResultRow[];
   levelUps: LevelUpRow[];
+  /** 이번 전투에서 유니크로 각성한 용병 */
+  awakened?: { name: string; jobName: string }[];
 }
 
 export class ResultScene extends Phaser.Scene {
@@ -63,8 +65,9 @@ export class ResultScene extends Phaser.Scene {
       txt(this, 348, y, `+${r.xp}`, 12, T.good).setOrigin(1, 0);
     });
     const ly = y0 + 24 + res.rows.length * 22 + 10;
-    if (res.levelUps.length > 0) {
-      const lines = res.levelUps.map((l) => `${l.name} 레벨업! Lv${l.from} → Lv${l.to}${l.promotion !== null ? (l.promotion === 0 ? '  · 전직 가능' : '  · 성장 2단계 가능') : ''}`);
+    const awakeLines = (res.awakened ?? []).map((a) => `★ ${a.name}이(가) 유니크 직업 「${a.jobName}」으로 각성했습니다!`);
+    if (res.levelUps.length > 0 || awakeLines.length > 0) {
+      const lines = awakeLines.concat(res.levelUps.map((l) => `${l.name} 레벨업! Lv${l.from} → Lv${l.to}${l.promotion !== null ? (l.promotion === 0 ? '  · 전직 가능' : '  · 성장 2단계 가능') : ''}`));
       txt(this, 12, ly, lines.join('\n'), 12, T.accent, { lineSpacing: 3, wordWrap: { width: W - 24 } });
     } else {
       txt(this, 12, ly, '이번 전투에서는 레벨업이 없었습니다.', 11, T.dim);

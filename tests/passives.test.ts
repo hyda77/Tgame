@@ -188,7 +188,7 @@ describe('성장 기록에서 패시브가 붙는다', () => {
     expect(s.members[0].actives).toEqual(['smash']);
   });
   it('데이터: 적 직업 id가 맞지 않으면 검사가 잡는다는 가정 없이도 게임 데이터는 유효하다', () => {
-    expect(gameData.jobs.length).toBe(19);
+    expect(gameData.jobs.filter((j) => !j.unique).length).toBe(19);
   });
 });
 

@@ -288,6 +288,8 @@ export interface OrderDef {
 }
 
 export interface Rules {
+  /** 유니크 각성: 사전 조건을 채우고 쓰러질 위기에서 이 확률(%)로 각성 (TODO(기획 미정)) */
+  awakening?: { chance: number };
   engagement: {
     /** 한 번의 교전이 몇 라운드 진행되는지 */
     rounds: number;
@@ -326,6 +328,7 @@ export interface Rules {
 export type PassiveCondition =
   | { type: 'hp_below'; ratio: number } // 체력 비율이 ratio 이하
   | { type: 'round'; round: number } // 그 라운드에만
+  | { type: 'enemy_alive_at_least'; value: number } // 상대 부대에 살아 있는 용병이 value명 이상
   | { type: 'enemy_front_present' }; // 상대 부대 전열에 살아 있는 용병이 있을 때
 
 export interface FormationMember {
@@ -449,7 +452,14 @@ export interface JobDef {
   attackRule?: { type: 'column_pierce'; mult: number };
   /** 공격 능력이 없다 (방패사제) */
   noAttack?: boolean;
+  /** 유니크 직업: 일반 전직 목록에 나오지 않고, 전투 중 각성으로만 얻는다 (12-jobs.md) */
+  unique?: boolean;
+  /** 각성 사전 조건: 이번 교전에서 counter 값이 min 이상이어야 사망 위기 때 각성 판정을 받는다 */
+  awakening?: { counter: AwakenCounter; min: number };
 }
+
+/** 유니크 각성 사전 행동 기록 (교전마다 센다). healed는 min × 자기 최대 체력, column_pair는 같은 열의 서로 다른 적 수 */
+export type AwakenCounter = 'kills' | 'dodges' | 'redirects' | 'critMagic' | 'finishers' | 'healed' | 'column_pair';
 
 export interface GameData {
   rules: Rules;
@@ -557,6 +567,8 @@ export interface MercState {
   level: number;
   /** 전직한 직업 (없으면 null) */
   jobId: string | null;
+  /** 이번 전투에서 유니크로 각성했다면 그 직업 id (전투가 끝난 뒤 성장 기록에 반영) */
+  awakenedJob?: string;
   /** 가진 패시브 id들 (전직·성장 2단계로 얻음) */
   passives: string[];
   /** 전직 액티브 스킬 id들 */

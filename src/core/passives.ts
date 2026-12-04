@@ -136,6 +136,8 @@ export class EngagementMods {
         return round === c.round;
       case 'enemy_front_present':
         return mod.foe.members.some((x) => alive(x) && x.row === 0);
+      case 'enemy_alive_at_least':
+        return mod.foe.members.filter((x) => alive(x) && !x.summoned).length >= c.value;
     }
   }
 
@@ -284,7 +286,7 @@ export class EngagementMods {
 
   /**
    * 공격자의 조건부 피해 배율.
-   * first_attack_each_round: 매 라운드 첫 공격 / target_def_high: 방어가 높은 적 / target_back_row: 후열 대상
+   * first_attack_each_round: 매 라운드 첫 공격 / target_def_high: 방어가 높은 적 / target_back_row: 후열 대상 / target_hp_low: 체력 비율이 threshold 이하인 대상
    */
   damageMult(actor: MercState, target: MercState, round: number, firstAttackThisRound: boolean): number {
     let mult = 1;
@@ -293,6 +295,7 @@ export class EngagementMods {
       if (e.when === 'first_attack_each_round' && firstAttackThisRound) mult *= m;
       else if (e.when === 'target_def_high' && this.stat(target, 'def', round) >= (typeof e.threshold === 'number' ? e.threshold : 12)) mult *= m;
       else if (e.when === 'target_back_row' && target.row === 1) mult *= m;
+      else if (e.when === 'target_hp_low' && target.hp / target.maxHp <= (typeof e.threshold === 'number' ? e.threshold : 0.3)) mult *= m;
     }
     return mult;
   }

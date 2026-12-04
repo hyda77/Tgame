@@ -34,11 +34,18 @@ export class Battle {
   readonly state: BattleState;
   readonly bus = new EventBus<BattleEvents>();
   private rng: Rng;
+  /** 이미 아군이 얻은 유니크 직업 (한 판에 클래스당 1명) */
+  private uniqueTaken: Set<string>;
 
   constructor(data: GameData, stageId: string, playerSetups: SquadSetup[], seed = 1, records?: Record<string, MercRecord>) {
     this.idx = indexData(data);
     const stage = this.idx.stage(stageId);
     this.rng = new Rng(seed);
+    this.uniqueTaken = new Set(
+      Object.values(records ?? {})
+        .map((r) => r.jobId)
+        .filter((id): id is string => !!id && data.jobs.some((j) => j.id === id && j.unique)),
+    );
     const squads: SquadState[] = [];
     playerSetups.forEach((setup, i) => {
       const hasHero = setup.members.some((m) => this.idx.merc(m.merc).isHero);
@@ -114,7 +121,7 @@ export class Battle {
   private terrainAt = (p: Pos): string => this.state.terrain[p.y][p.x];
 
   private ctx(): CombatContext {
-    return { idx: this.idx, terrainAt: this.terrainAt, stats: this.state.stats, rng: this.rng };
+    return { idx: this.idx, terrainAt: this.terrainAt, stats: this.state.stats, rng: this.rng, uniqueTaken: this.uniqueTaken };
   }
 
   // ───────── 행동 ─────────
