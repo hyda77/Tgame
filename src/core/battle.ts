@@ -56,7 +56,13 @@ export class Battle {
       const name = hasHero ? `${i + 1}부대(주인공)` : `${i + 1}부대`;
       squads.push(buildSquad(this.idx, 'player', `p${i + 1}`, name, stage.playerStarts[i], setup, { records }));
     });
-    for (const e of stage.enemySquads) squads.push(buildSquad(this.idx, 'enemy', e.id, e.name, e.pos, e, { level: hard ? (e.level ?? 1) + (data.rules.hard?.enemyLevelAdd ?? 0) : e.level }));
+    const sm = hard ? data.rules.hard?.enemyStatMult ?? 1 : 1;
+    for (const e of stage.enemySquads) {
+      const sq = buildSquad(this.idx, 'enemy', e.id, e.name, e.pos, e, { level: hard ? (e.level ?? 1) + (data.rules.hard?.enemyLevelAdd ?? 0) : e.level });
+      // 어려운 판: 적 능력치(체력·공격·방어·마법 방어)를 배율만큼 올린다
+      if (sm !== 1) for (const m of sq.members) { m.maxHp = m.hp = Math.round(m.maxHp * sm); m.atk = Math.round(m.atk * sm); m.def = Math.round(m.def * sm); m.mdef = Math.round(m.mdef * sm); }
+      squads.push(sq);
+    }
     const stats: BattleState['stats'] = {};
     for (const s of squads) for (const m of s.members) stats[m.uid] = emptyStats();
     const orderUses: Record<string, number> = {};
