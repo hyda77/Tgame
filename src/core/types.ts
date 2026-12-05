@@ -586,7 +586,7 @@ export interface WorldPools {
   /** 수도·지역 이름 */
   places: string[];
   /** 랜덤 영웅 재료 (TODO(기획 미정) 임시 후보) */
-  heroPool?: { classes: string[]; monsters: string[]; traits: string[]; ronin: string[]; roninTitles: string[]; monsterTitles: string[] };
+  heroPool?: { classMult?: Record<string, Partial<Stats>>; classes: string[]; monsters: string[]; traits: string[]; ronin: string[]; roninTitles: string[]; monsterTitles: string[] };
 }
 
 export interface WorldPerson {

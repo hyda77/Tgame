@@ -87,6 +87,7 @@ export function indexData(data: GameData): DataIndex {
     stats: m.stats,
     tactics: [],
     ...(m.boss ? { boss: true } : {}),
+    ...(m.passives ? { passives: m.passives } : {}),
     ...(m.level ? { level: m.level } : {}),
     ...(m.potential ? { potential: m.potential } : {}),
   }));
