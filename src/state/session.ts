@@ -14,6 +14,8 @@ export interface Session {
   seen: Set<string>;
   /** 지금 고른 스테이지 (저장하지 않음, 기본 첫 스테이지) */
   stageId: string;
+  /** 어려운 판으로 싸울지 (저장하지 않음, 기본 꺼짐) */
+  hard: boolean;
   /** 이번 판의 랜덤 세계 설정 (시작 화면에서 정한다, 저장된다) */
   world: WorldSetup | null;
   /** 시작 설문에서 정한 주인공 (저장된다) */
@@ -31,6 +33,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     note,
     seen: new Set(save.seen),
     stageId: data.stages[0].id,
+    hard: false,
     world: save.world,
     hero: save.hero,
     bag: save.bag ?? [],

@@ -128,9 +128,9 @@ export class FormationScene extends Phaser.Scene {
       this,
       12,
       H - 44,
-      172,
+      124,
       36,
-      `${stg.name}\n권장 Lv${stg.recommendedLevel ?? '?'} · 적 정보 ▸`,
+      `${stg.name}\n권장 Lv${stg.recommendedLevel ?? '?'}${session.hard ? ' (+어려움)' : ''} · 적 정보 ▸`,
       () => openStageSelect(this, () => {
         this.pred = null;
         this.refresh();
@@ -139,11 +139,27 @@ export class FormationScene extends Phaser.Scene {
     );
     this.add_(stageBtn.box);
     this.add_(stageBtn.label);
+    const hardBtn = makeButton(
+      this,
+      142,
+      H - 44,
+      60,
+      36,
+      session.hard ? '어려운 판\n켜짐' : '어려운 판\n꺼짐',
+      () => {
+        session.hard = !session.hard;
+        this.pred = null;
+        this.refresh();
+      },
+      { size: 10, fill: session.hard ? C.accent : C.panel2, color: session.hard ? '#1a1208' : T.dim },
+    );
+    this.add_(hardBtn.box);
+    this.add_(hardBtn.label);
     const start = makeButton(
       this,
-      190,
+      208,
       H - 44,
-      W - 202,
+      W - 220,
       36,
       '전투 시작',
       () => {
@@ -164,7 +180,7 @@ export class FormationScene extends Phaser.Scene {
     this.message = '계산 중…';
     this.refresh();
     this.time.delayedCall(40, () => {
-      const r = runSimulation(data, session.stageId, session.formation, 20, session.nextSeed, session.records);
+      const r = runSimulation(data, session.stageId, session.formation, 20, session.nextSeed, session.records, session.hard);
       const kind = r.winRate >= 0.7 ? '비교적 쉬움' : r.winRate >= 0.4 ? '보통' : '어려움';
       this.pred = {
         key,
