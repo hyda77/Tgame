@@ -143,5 +143,52 @@
     "마리넬",
     "가르디아",
     "트리온"
-  ]
+  ],
+  "heroPool": {
+    "classes": [
+      "warrior",
+      "tank",
+      "spearman",
+      "rogue",
+      "archer",
+      "mage",
+      "healer"
+    ],
+    "monsters": [
+      "wyvern",
+      "hydra",
+      "orc_warlord",
+      "lich"
+    ],
+    "traits": [
+      "ht_ironwall",
+      "ht_gale",
+      "ht_sharp",
+      "ht_regen",
+      "ht_fury",
+      "ht_ward",
+      "ht_vital",
+      "ht_fortune"
+    ],
+    "ronin": [
+      "외눈",
+      "백발",
+      "붉은 띠",
+      "무쇠팔",
+      "달그림자",
+      "빗속의"
+    ],
+    "roninTitles": [
+      "낭인",
+      "검객",
+      "떠돌이 무사",
+      "방랑 영웅"
+    ],
+    "monsterTitles": [
+      "폭군",
+      "재앙",
+      "군림하는",
+      "피에 젖은"
+    ]
+  }
 }

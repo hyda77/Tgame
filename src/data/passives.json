@@ -1352,6 +1352,118 @@
           "mult": 1.1
         }
       ]
+    },
+    {
+      "id": "ht_ironwall",
+      "name": "철벽",
+      "stage": 1,
+      "description": "방어 +15%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "def",
+          "mult": 1.15
+        }
+      ]
+    },
+    {
+      "id": "ht_gale",
+      "name": "질풍",
+      "stage": 1,
+      "description": "속도 +3",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "spd",
+          "add": 3
+        }
+      ]
+    },
+    {
+      "id": "ht_sharp",
+      "name": "정밀",
+      "stage": 1,
+      "description": "치명타 +8",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "crit",
+          "add": 8
+        }
+      ]
+    },
+    {
+      "id": "ht_regen",
+      "name": "강인",
+      "stage": 1,
+      "description": "체력 +20%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "maxHp",
+          "mult": 1.2
+        }
+      ]
+    },
+    {
+      "id": "ht_fury",
+      "name": "분노",
+      "stage": 1,
+      "description": "공격 +15%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "mult": 1.15
+        }
+      ]
+    },
+    {
+      "id": "ht_ward",
+      "name": "마력 장막",
+      "stage": 1,
+      "description": "마법 방어 +20%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "mdef",
+          "mult": 1.2
+        }
+      ]
+    },
+    {
+      "id": "ht_vital",
+      "name": "생명력",
+      "stage": 1,
+      "description": "아군 전체 체력 +5%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "maxHp",
+          "mult": 1.05
+        }
+      ]
+    },
+    {
+      "id": "ht_fortune",
+      "name": "행운",
+      "stage": 1,
+      "description": "회피 +6",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "eva",
+          "add": 6
+        }
+      ]
     }
   ]
 }

@@ -1,7 +1,7 @@
 // 시작 시 랜덤 세계 설정 (08-world.md). 화면을 모른다. 같은 시드 = 같은 세계.
 // 상성 고리는 이름이 아니라 성향(방진 → 돌격 → 포격 → 방진)에 붙어 있어, 이름·배정이 바뀌어도 그대로다.
 import { Rng } from './rng';
-import type { Stance, WorldKingdom, WorldPerson, WorldPools, WorldSetup } from './types';
+import type { Stance, WorldHero, WorldKingdom, WorldPerson, WorldPools, WorldSetup } from './types';
 
 export const STANCES: Stance[] = ['phalanx', 'charge', 'barrage'];
 export const STANCE_NAME: Record<Stance, string> = { phalanx: '방진', charge: '돌격', barrage: '포격' };
@@ -37,7 +37,39 @@ export function rollWorld(pools: WorldPools, seed: number): WorldSetup {
     lord: person(stances[i]),
     general: person(stances[i]),
   }));
-  return { kingdoms };
+  const heroes = rollHeroes(pools, seed, used);
+  return heroes ? { kingdoms, heroes } : { kingdoms };
+}
+
+/** 랜덤 영웅 2명: 팩션 영웅(왕국 하나에 속한 직업 영웅)과, 마물 영웅 또는 재야 낭인 영웅. 왕국 뽑기와 따로 난수를 쓴다. */
+export function rollHeroes(pools: WorldPools, seed: number, usedNames: Set<string>): WorldHero[] | null {
+  const hp = pools.heroPool;
+  if (!hp) return null;
+  const rng = new Rng(seed * 7 + 13);
+  const name = (female: boolean): string => {
+    const pool = (female ? pools.femaleNames : pools.maleNames).filter((n) => !usedNames.has(n));
+    const n = pick(rng, pool, 1)[0];
+    usedNames.add(n);
+    return n;
+  };
+  const fFemale = rng.next() < 0.5;
+  const kingdom = Math.floor(rng.next() * 3);
+  const faction: WorldHero = {
+    kind: 'faction',
+    name: name(fFemale),
+    title: pick(rng, pools.titles[STANCES[Math.floor(rng.next() * 3)]], 1)[0],
+    female: fFemale,
+    classId: pick(rng, hp.classes, 1)[0],
+    kingdom,
+    trait: pick(rng, hp.traits, 1)[0],
+  };
+  const second: WorldHero = (() => {
+    const female = rng.next() < 0.5;
+    if (rng.next() < 0.5)
+      return { kind: 'monster', name: name(female), title: pick(rng, hp.monsterTitles, 1)[0], female, monsterId: pick(rng, hp.monsters, 1)[0], trait: pick(rng, hp.traits, 1)[0] };
+    return { kind: 'ronin', name: name(female), title: `${pick(rng, hp.ronin, 1)[0]} ${pick(rng, hp.roninTitles, 1)[0]}`, female, classId: pick(rng, hp.classes, 1)[0], trait: pick(rng, hp.traits, 1)[0] };
+  })();
+  return [faction, second];
 }
 
 export const lordLabel = (p: WorldPerson): string => `${p.title}왕 ${p.name}`;
@@ -51,6 +83,11 @@ export function isWorldSetup(x: unknown): x is WorldSetup {
     Array.isArray(w?.kingdoms) &&
     w!.kingdoms.length === 3 &&
     w!.kingdoms.every((k) => typeof k.name === 'string' && STANCES.includes(k.stance) && typeof k.capital === 'string' && person(k.lord) && person(k.general)) &&
-    new Set(w!.kingdoms.map((k) => k.stance)).size === 3
+    new Set(w!.kingdoms.map((k) => k.stance)).size === 3 &&
+    (w!.heroes === undefined ||
+      (Array.isArray(w!.heroes) &&
+        w!.heroes.every(
+          (h) => ['faction', 'monster', 'ronin'].includes(h.kind) && typeof h.name === 'string' && typeof h.title === 'string' && typeof h.trait === 'string',
+        )))
   );
 }
