@@ -45,7 +45,7 @@ function need<T>(m: Map<string, T>, kind: string, id: string): T {
 }
 
 /** 마물이 쓰는 기본 성장 (TODO(기획 미정): 시제품용 임시값) */
-const MONSTER_GROWTH = { maxHp: 8, atk: 1.2, def: 0.8, mdef: 0.4 };
+const MONSTER_GROWTH = { maxHp: 4, atk: 0.6, def: 0.4, mdef: 0.2 };
 
 /** 마물의 가상 클래스 id / 기본 공격 스킬 id (마물은 클래스를 쓰지 않지만 전투 코드가 클래스를 통해 기본 공격을 찾는다) */
 export const monsterClassId = (monsterId: string): string => `monster:${monsterId}`;
@@ -87,6 +87,7 @@ export function indexData(data: GameData): DataIndex {
     stats: m.stats,
     tactics: [],
     ...(m.boss ? { boss: true } : {}),
+    ...(m.passives ? { passives: m.passives } : {}),
     ...(m.level ? { level: m.level } : {}),
     ...(m.potential ? { potential: m.potential } : {}),
   }));

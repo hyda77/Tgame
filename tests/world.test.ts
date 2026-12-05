@@ -41,3 +41,34 @@ describe('랜덤 세계 설정', () => {
     expect(bad.ok && bad.save.world).toBeNull();
   });
 });
+
+describe('랜덤 영웅', () => {
+  it('같은 시드는 같은 영웅, 팩션 영웅 1명 + 마물 또는 낭인 영웅 1명', () => {
+    const a = rollWorld(gameData.world, 5).heroes!;
+    expect(a).toEqual(rollWorld(gameData.world, 5).heroes);
+    expect(a).toHaveLength(2);
+    expect(a[0].kind).toBe('faction');
+    expect(['monster', 'ronin']).toContain(a[1].kind);
+  });
+  it('재료가 실제 데이터에 있고, 이름이 겹치지 않으며, 시드가 달라지면 다양하다', () => {
+    const kinds = new Set<string>();
+    for (let s = 1; s <= 40; s++) {
+      const w = rollWorld(gameData.world, s);
+      const names = [...w.kingdoms.flatMap((k) => [k.lord.name, k.general.name]), ...w.heroes!.map((h) => h.name)];
+      expect(new Set(names).size).toBe(names.length);
+      for (const h of w.heroes!) {
+        expect(gameData.passives.some((p) => p.id === h.trait)).toBe(true);
+        if (h.classId) expect(gameData.classes.some((c) => c.id === h.classId)).toBe(true);
+        if (h.monsterId) expect(gameData.monsters.some((m) => m.id === h.monsterId)).toBe(true);
+      }
+      kinds.add(w.heroes![1].kind);
+      expect(isWorldSetup(w)).toBe(true);
+    }
+    expect(kinds.size).toBe(2);
+  });
+  it('옛 저장(영웅 없음)도 읽힌다', () => {
+    const { heroes, ...old } = rollWorld(gameData.world, 3);
+    expect(heroes).toBeDefined();
+    expect(isWorldSetup(old)).toBe(true);
+  });
+});

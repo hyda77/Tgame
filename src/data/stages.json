@@ -190,7 +190,7 @@
               "col": 1
             }
           ],
-          "level": 8
+          "level": 15
         },
         {
           "id": "e2",
@@ -226,7 +226,7 @@
               "col": 2
             }
           ],
-          "level": 7
+          "level": 14
         },
         {
           "id": "e3",
@@ -257,10 +257,10 @@
               "col": 1
             }
           ],
-          "level": 7
+          "level": 13
         }
       ],
-      "recommendedLevel": 11
+      "recommendedLevel": 22
     },
     {
       "id": "stage3",
@@ -305,7 +305,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 8,
+          "level": 15,
           "members": [
             {
               "merc": "orc_warlord",
@@ -313,7 +313,7 @@
               "col": 1
             },
             {
-              "merc": "orc",
+              "merc": "hero_boss",
               "row": 0,
               "col": 0
             },
@@ -336,7 +336,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 8,
+          "level": 15,
           "members": [
             {
               "merc": "ogre",
@@ -367,7 +367,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 8,
+          "level": 15,
           "members": [
             {
               "merc": "goblin",
@@ -397,7 +397,7 @@
           ]
         }
       ],
-      "recommendedLevel": 13
+      "recommendedLevel": 27
     },
     {
       "id": "stage4",
@@ -442,7 +442,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 7,
+          "level": 13,
           "members": [
             {
               "merc": "lich",
@@ -473,7 +473,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 6,
+          "level": 11,
           "members": [
             {
               "merc": "death_knight",
@@ -504,7 +504,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 6,
+          "level": 11,
           "members": [
             {
               "merc": "ghoul",
@@ -529,7 +529,7 @@
           ]
         }
       ],
-      "recommendedLevel": 16
+      "recommendedLevel": 31
     },
     {
       "id": "stage5",
@@ -574,7 +574,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 10,
+          "level": 19,
           "members": [
             {
               "merc": "k_commander",
@@ -606,7 +606,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 9,
+          "level": 17,
           "members": [
             {
               "merc": "k_general",
@@ -643,7 +643,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 9,
+          "level": 17,
           "members": [
             {
               "merc": "k_court_mage",
@@ -674,7 +674,7 @@
           "stance": "phalanx"
         }
       ],
-      "recommendedLevel": 14
+      "recommendedLevel": 27
     },
     {
       "id": "stage6",
@@ -719,7 +719,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 11,
+          "level": 21,
           "members": [
             {
               "merc": "k_commander",
@@ -751,7 +751,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 11,
+          "level": 21,
           "members": [
             {
               "merc": "k_lord",
@@ -783,7 +783,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 10,
+          "level": 19,
           "members": [
             {
               "merc": "k_court_mage",
@@ -814,7 +814,142 @@
           "stance": "phalanx"
         }
       ],
-      "recommendedLevel": 17
+      "recommendedLevel": 33
+    },
+    {
+      "id": "stage7",
+      "name": "팩션 영웅 결전",
+      "width": 8,
+      "height": 9,
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
+      "tiles": [
+        "..f..f..",
+        ".#....#.",
+        "...ff...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "...##...",
+        "........"
+      ],
+      "playerStarts": [
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 1,
+          "y": 7
+        },
+        {
+          "x": 6,
+          "y": 7
+        }
+      ],
+      "enemySquads": [
+        {
+          "id": "e1",
+          "name": "영웅 직속대",
+          "pos": {
+            "x": 3,
+            "y": 1
+          },
+          "level": 19,
+          "members": [
+            {
+              "merc": "hero_faction",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "k_guard",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_knight",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_priest",
+              "row": 1,
+              "col": 1
+            }
+          ],
+          "stance": "phalanx"
+        },
+        {
+          "id": "e2",
+          "name": "왕국 창병대",
+          "pos": {
+            "x": 1,
+            "y": 0
+          },
+          "level": 17,
+          "members": [
+            {
+              "merc": "k_pikeman",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_pikeman",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_archer",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "merc": "k_archer",
+              "row": 1,
+              "col": 2
+            },
+            {
+              "merc": "k_mage",
+              "row": 1,
+              "col": 1
+            }
+          ],
+          "stance": "phalanx"
+        },
+        {
+          "id": "e3",
+          "name": "왕국 호위대",
+          "pos": {
+            "x": 6,
+            "y": 0
+          },
+          "level": 17,
+          "members": [
+            {
+              "merc": "k_guard",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_knight",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_priest",
+              "row": 1,
+              "col": 1
+            }
+          ],
+          "stance": "phalanx"
+        }
+      ],
+      "recommendedLevel": 27
     }
   ]
 }

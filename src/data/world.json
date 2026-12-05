@@ -143,5 +143,96 @@
     "마리넬",
     "가르디아",
     "트리온"
-  ]
+  ],
+  "heroPool": {
+    "classes": [
+      "warrior",
+      "tank",
+      "spearman",
+      "rogue",
+      "archer",
+      "mage",
+      "healer"
+    ],
+    "monsters": [
+      "ogre",
+      "troll",
+      "hydra",
+      "wyvern"
+    ],
+    "traits": [
+      "ht_ironwall",
+      "ht_gale",
+      "ht_sharp",
+      "ht_regen",
+      "ht_fury",
+      "ht_ward",
+      "ht_vital",
+      "ht_fortune"
+    ],
+    "ronin": [
+      "외눈",
+      "백발",
+      "붉은 띠",
+      "무쇠팔",
+      "달그림자",
+      "빗속의"
+    ],
+    "roninTitles": [
+      "낭인",
+      "검객",
+      "떠돌이 무사",
+      "방랑 영웅"
+    ],
+    "monsterTitles": [
+      "폭군",
+      "재앙",
+      "군림하는",
+      "피에 젖은"
+    ],
+    "classMult": {
+      "warrior": {
+        "maxHp": 1.35,
+        "atk": 1.15,
+        "def": 1.15
+      },
+      "tank": {
+        "maxHp": 1.0,
+        "atk": 2.0,
+        "def": 1.15,
+        "spd": 0.8
+      },
+      "spearman": {
+        "maxHp": 1.1,
+        "atk": 1.35,
+        "def": 1.0
+      },
+      "rogue": {
+        "maxHp": 0.85,
+        "atk": 1.45,
+        "def": 1.0,
+        "spd": 1.3,
+        "crit": 1.5,
+        "eva": 2
+      },
+      "archer": {
+        "maxHp": 0.8,
+        "atk": 1.25,
+        "def": 1.0,
+        "mdef": 1.0
+      },
+      "mage": {
+        "maxHp": 0.8,
+        "atk": 1.2,
+        "def": 0.8,
+        "mdef": 2.5
+      },
+      "healer": {
+        "maxHp": 1.0,
+        "atk": 2.4,
+        "def": 1.0,
+        "mdef": 2
+      }
+    }
+  }
 }

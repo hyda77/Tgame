@@ -1,29 +1,29 @@
 {
-  "_todo": "TODO(기획 미정): 경험치 계수·보정 수치는 시제품용 임시값. 구조(5막, 최고 50, 막별 상한 10씩, 제곱형 곡선, 전직 직전 조금 더 오래, 적 레벨·레벨 차이 보정)는 06-progression.md 확정.",
-  "maxLevel": 50,
+  "_todo": "TODO(기획 미정): 경험치 계수·보정 수치는 시제품용 임시값. 구조(5막, 최고 50, 막별 상한 10씩, 제곱형 곡선, 전직 직전 조금 더 오래, 적 레벨·레벨 차이 보정)는 06-progression.md 확정. 2026-12-05: 레벨당 성장량 절반으로 바꾸고 레벨 번호를 2배-1로 늘림(전직 19/49, 막 상한 19/39/59/79/99, 최고 99). 곡선은 같은 강함에 같은 누적 경험치가 들도록 환산.",
+  "maxLevel": 99,
   "promotionLevels": [
-    10,
-    25
+    19,
+    49
   ],
   "xp": {
-    "base": 40,
-    "step": 6,
-    "quad": 0.7,
+    "base": 20,
+    "step": 1.5,
+    "quad": 0.0875,
     "beforePromotionMult": 1.3
   },
   "award": {
     "participation": 30,
-    "enemyLevelStep": 0.15,
+    "enemyLevelStep": 0.075,
     "minFactor": 0.1,
     "maxFactor": 2.0,
-    "catchUpStep": 0.1,
+    "catchUpStep": 0.05,
     "maxCatchUp": 1.0
   },
   "actLevelCaps": [
-    10,
-    20,
-    30,
-    40,
-    50
+    19,
+    39,
+    59,
+    79,
+    99
   ]
 }

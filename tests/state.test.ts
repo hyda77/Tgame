@@ -119,12 +119,12 @@ describe('전투 보상과 성장 반영', () => {
     expect(s.mercs.leon.level).toBe(1); // 원본은 그대로
   });
 
-  it('전직 레벨(10)에 처음 닿으면 전직 대기가 알려진다', () => {
+  it('전직 레벨(19)에 처음 닿으면 전직 대기가 알려진다', () => {
     const s = newSaveData(gameData);
-    s.mercs.leon.level = 9;
-    const need = xpToNext(gameData.progression, 9);
-    const r = applyAwards(gameData, s.mercs, [{ defId: 'leon', name: '레온', level: 9, xp: need }]);
-    expect(r.records.leon.level).toBe(10);
+    s.mercs.leon.level = 18;
+    const need = xpToNext(gameData.progression, 18);
+    const r = applyAwards(gameData, s.mercs, [{ defId: 'leon', name: '레온', level: 18, xp: need }]);
+    expect(r.records.leon.level).toBe(19);
     expect(r.levelUps[0].promotion).toBe(0);
   });
 });

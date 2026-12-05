@@ -26,10 +26,10 @@
         "t_wounded_front"
       ],
       "growth": {
-        "maxHp": 9,
-        "atk": 1.4,
-        "def": 0.9,
-        "mdef": 0.4
+        "maxHp": 4.5,
+        "atk": 0.7,
+        "def": 0.45,
+        "mdef": 0.2
       }
     },
     {
@@ -57,10 +57,10 @@
         "t_wounded_front"
       ],
       "growth": {
-        "maxHp": 12,
-        "atk": 0.8,
-        "def": 1.4,
-        "mdef": 0.4
+        "maxHp": 6.0,
+        "atk": 0.4,
+        "def": 0.7,
+        "mdef": 0.2
       }
     },
     {
@@ -88,10 +88,10 @@
         "t_wounded_front"
       ],
       "growth": {
-        "maxHp": 8,
-        "atk": 1.2,
-        "def": 1.1,
-        "mdef": 0.5
+        "maxHp": 4.0,
+        "atk": 0.6,
+        "def": 0.55,
+        "mdef": 0.25
       }
     },
     {
@@ -121,10 +121,10 @@
         "t_last_few"
       ],
       "growth": {
-        "maxHp": 5,
-        "atk": 1.2,
-        "def": 0.4,
-        "mdef": 0.4
+        "maxHp": 2.5,
+        "atk": 0.6,
+        "def": 0.2,
+        "mdef": 0.2
       }
     },
     {
@@ -153,10 +153,10 @@
         "t_last_few"
       ],
       "growth": {
-        "maxHp": 5,
-        "atk": 1.2,
-        "def": 0.4,
-        "mdef": 0.5
+        "maxHp": 2.5,
+        "atk": 0.6,
+        "def": 0.2,
+        "mdef": 0.25
       }
     },
     {
@@ -183,10 +183,10 @@
         "t_fast_weakest"
       ],
       "growth": {
-        "maxHp": 4.5,
-        "atk": 1.7,
-        "def": 0.3,
-        "mdef": 1
+        "maxHp": 2.25,
+        "atk": 0.85,
+        "def": 0.15,
+        "mdef": 0.5
       }
     },
     {
@@ -211,10 +211,10 @@
         "t_last_few"
       ],
       "growth": {
-        "maxHp": 5,
-        "atk": 0.8,
-        "def": 0.3,
-        "mdef": 1
+        "maxHp": 2.5,
+        "atk": 0.4,
+        "def": 0.15,
+        "mdef": 0.5
       }
     }
   ]

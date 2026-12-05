@@ -297,7 +297,7 @@ export interface Rules {
   /** 유니크 각성: 사전 조건을 채우고 쓰러질 위기에서 이 확률(%)로 각성 (TODO(기획 미정)) */
   awakening?: { chance: number };
   /** 어려운 판 (14-difficulty.md, TODO(기획 미정) 임시): 적 레벨 가산, 경험치 배율, 레전더리 드롭 배율 */
-  hard?: { enemyLevelAdd: number; xpMult: number; legendaryDropMult: number };
+  hard?: { enemyLevelAdd: number; enemyStatMult?: number; xpMult: number; legendaryDropMult: number };
   engagement: {
     /** 한 번의 교전이 몇 라운드 진행되는지 */
     rounds: number;
@@ -585,6 +585,8 @@ export interface WorldPools {
   titles: Record<Stance, string[]>;
   /** 수도·지역 이름 */
   places: string[];
+  /** 랜덤 영웅 재료 (TODO(기획 미정) 임시 후보) */
+  heroPool?: { classMult?: Record<string, Partial<Stats>>; classes: string[]; monsters: string[]; traits: string[]; ronin: string[]; roninTitles: string[]; monsterTitles: string[] };
 }
 
 export interface WorldPerson {
@@ -601,9 +603,28 @@ export interface WorldKingdom {
   general: WorldPerson;
 }
 
+/** 시작 때 무작위로 만든 영웅 (07-items.md: 레전더리 4·5단계 해금 보스 후보) */
+export interface WorldHero {
+  /** faction=팩션 영웅(4단계, 지휘관급), monster=마물 영웅·ronin=재야 낭인 영웅(5단계, 보스급) */
+  kind: 'faction' | 'monster' | 'ronin';
+  name: string;
+  title: string;
+  female: boolean;
+  /** 사람 영웅의 직업(클래스 id) */
+  classId?: string;
+  /** 마물 영웅의 마물 id */
+  monsterId?: string;
+  /** 팩션 영웅이 속한 왕국 (WorldSetup.kingdoms 번호) */
+  kingdom?: number;
+  /** 무작위로 붙은 특성 (패시브 id) */
+  trait: string;
+}
+
 /** 한 판 동안 고정되는 세계 설정 (저장된다) */
 export interface WorldSetup {
   kingdoms: WorldKingdom[];
+  /** 랜덤 영웅 2명: [팩션 영웅, 마물 또는 낭인 영웅]. 옛 저장에는 없다 */
+  heroes?: WorldHero[];
 }
 
 // ───────── 전투 중 상태 ─────────

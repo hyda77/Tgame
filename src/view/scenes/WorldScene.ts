@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { STANCE_BEATS, STANCE_NAME, generalLabel, lordLabel, rollWorld } from '../../core/world';
 import type { Stance } from '../../core/types';
-import { data, save, session } from '../context';
+import { data, save, session, setWorld } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
 
@@ -37,7 +37,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private begin(): void {
-    session.world = this.draft;
+    setWorld(this.draft);
     save();
     this.scene.start('Hero');
   }

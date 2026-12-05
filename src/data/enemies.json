@@ -507,6 +507,47 @@
       "faction": "kingdom",
       "commander": true,
       "boss": true
+    },
+    {
+      "id": "hero_faction",
+      "name": "팩션 영웅",
+      "classId": "warrior",
+      "grade": "champion",
+      "stats": {
+        "maxHp": 135,
+        "atk": 20,
+        "def": 13,
+        "mdef": 6,
+        "spd": 6,
+        "move": 3,
+        "crit": 7,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "faction": "kingdom",
+      "commander": true
+    },
+    {
+      "id": "hero_boss",
+      "name": "재야의 영웅",
+      "classId": "warrior",
+      "grade": "champion",
+      "stats": {
+        "maxHp": 135,
+        "atk": 20,
+        "def": 13,
+        "mdef": 6,
+        "spd": 6,
+        "move": 3,
+        "crit": 7,
+        "eva": 3
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "boss": true
     }
   ]
 }
