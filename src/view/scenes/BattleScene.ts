@@ -8,7 +8,8 @@ import { artColor } from '../art';
 import { openClassGuide } from '../ClassGuide';
 import { metEnemyIds } from '../../core/briefing';
 import { EngagementView } from '../EngagementView';
-import { battlePayroll, battleReward, settleMoney } from '../../core/money';
+import { rollGearDrops, findItem } from '../../core/equipment';
+import { battlePayroll, battleReward, settleMoney, stageNumber } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
 import { applyAwards } from '../../state/gameState';
 import { applyAwakenings } from '../../core/jobs';
@@ -458,6 +459,14 @@ export class BattleScene extends Phaser.Scene {
         dropName = legendaryOf(data, id).name;
       }
     }
+    // 장비 전리품: 이겼을 때 1개, 보스급이 있었으면 한 단계 위 1개 더 (보관함으로 들어간다)
+    const dropIds = rollGearDrops(data, new Rng(session.nextSeed + 104729), {
+      stageNo: stageNumber(data, session.stageId),
+      hard: session.hard,
+      victory: st.result === 'victory',
+      bossPresent: this.battle.squadsOf('enemy').flatMap((q) => q.members).some((m) => m.boss),
+    });
+    session.stash = [...session.stash, ...dropIds];
     // 돈: 보수를 받고, 이번 전투에 나온 용병의 급여를 낸다 (0 밑으로는 내려가지 않는다)
     const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard);
     const payroll = battlePayroll(data, this.battle.squadsOf('player').flatMap((q) => q.members).map((m) => lg.records[m.defId].level));
@@ -485,6 +494,7 @@ export class BattleScene extends Phaser.Scene {
       awakened: awk.awakened.map((a) => ({ name: a.name, jobName: a.jobName })),
       legendaryGrown: lg.grown,
       legendaryDrop: dropName,
+      gearDrops: dropIds.map((id) => findItem(data, id)?.name ?? id),
       money: { reward, payroll, paid: settled.paid, short: settled.short, total: settled.money },
       levelUps: applied.levelUps.map((l) => ({ name: l.name, from: l.from, to: l.to, promotion: l.promotion })),
     };

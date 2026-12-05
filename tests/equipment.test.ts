@@ -64,3 +64,40 @@ describe('일반 장비', () => {
     expect(r.ok && r.save.stash).toEqual([itemId('armor', null, 'nameless')]);
   });
 });
+
+import { gradeChances, rollGearDrops } from '../src/core/equipment';
+import { Rng } from '../src/core/rng';
+
+describe('장비 전리품', () => {
+  it('등급 확률: 스테이지1 80/18/2 → 스테이지7 30/45/25, 합 1, 어려운 판은 정예가 1.5배', () => {
+    const a = gradeChances(gameData, 1, false), b = gradeChances(gameData, 7, false);
+    expect(a.map((x) => Math.round(x * 100))).toEqual([80, 18, 2]);
+    expect(b.map((x) => Math.round(x * 100))).toEqual([30, 45, 25]);
+    for (const n of [1, 4, 7]) expect(gradeChances(gameData, n, false).reduce((x, y) => x + y, 0)).toBeCloseTo(1);
+    const h = gradeChances(gameData, 7, true);
+    expect(h[2]).toBeCloseTo(0.375);
+    expect(h.reduce((x, y) => x + y, 0)).toBeCloseTo(1);
+  });
+  it('패배하면 없고, 승리하면 1개, 보스급이 있으면 2개', () => {
+    const o = { stageNo: 3, hard: false };
+    expect(rollGearDrops(gameData, new Rng(1), { ...o, victory: false, bossPresent: true })).toEqual([]);
+    expect(rollGearDrops(gameData, new Rng(1), { ...o, victory: true, bossPresent: false })).toHaveLength(1);
+    expect(rollGearDrops(gameData, new Rng(1), { ...o, victory: true, bossPresent: true })).toHaveLength(2);
+  });
+  it('나온 장비는 모두 실제 장비이고, 칸 비율이 대략 40/30/30, 보스 추가분은 한 단계 위', () => {
+    const slots: Record<string, number> = { weapon: 0, offhand: 0, armor: 0 };
+    const rng = new Rng(7);
+    let up = 0;
+    for (let i = 0; i < 3000; i++) {
+      const [a, b] = rollGearDrops(gameData, rng, { stageNo: 1, hard: false, victory: true, bossPresent: true });
+      const A = findItem(gameData, a)!, B = findItem(gameData, b)!;
+      expect(A && B).toBeTruthy();
+      slots[A.slot]++;
+      if (B.bonus >= A.bonus) up++;
+    }
+    expect(slots.weapon / 3000).toBeGreaterThan(0.35);
+    expect(slots.weapon / 3000).toBeLessThan(0.45);
+    expect(slots.offhand / 3000).toBeGreaterThan(0.25);
+    expect(up).toBeGreaterThan(2000);
+  });
+});

@@ -123,3 +123,51 @@ export function sanitizeStash(data: GameData, stash: unknown): string[] {
   if (!Array.isArray(stash)) return [];
   return stash.filter((x): x is string => typeof x === 'string' && !!findItem(data, x)).slice(0, 500);
 }
+
+/** 스테이지 번호(1~7)에 따른 등급 확률 (무명/숙련/정예). 어려운 판은 정예 확률이 배율만큼 늘고 그만큼 무명이 줄어든다. */
+export function gradeChances(data: GameData, stageNo: number, hard: boolean): number[] {
+  const d = data.equipment.drop;
+  if (!d) return [1, 0, 0];
+  const t = Math.min(1, Math.max(0, (stageNo - 1) / 6));
+  let p = d.stage1.map((a, i) => a + (d.stage7[i] - a) * t);
+  if (hard) {
+    const elite = Math.min(p[2] * d.hardEliteMult, 1);
+    p = [Math.max(0, p[0] - (elite - p[2])), p[1], elite];
+  }
+  return p;
+}
+
+/**
+ * 전리품: 승리하면 장비 1개(등급은 확률), 보스급이 있었으면 한 단계 위 등급으로 1개 더.
+ * 칸은 무기 40%·보조 30%·갑옷 30%, 무기는 클래스 무작위. 패배하면 없다.
+ */
+export function rollGearDrops(
+  data: GameData,
+  rng: { next(): number },
+  opts: { stageNo: number; hard: boolean; victory: boolean; bossPresent: boolean },
+): string[] {
+  const d = data.equipment.drop;
+  if (!d || !opts.victory) return [];
+  const grades = data.equipment.grades;
+  const classes = Object.keys(data.equipment.weapons);
+  const chances = gradeChances(data, opts.stageNo, opts.hard);
+  const one = (bonusGrade: number): string => {
+    let r = rng.next();
+    let g = 0;
+    for (; g < chances.length - 1; g++) {
+      if (r < chances[g]) break;
+      r -= chances[g];
+    }
+    g = Math.min(grades.length - 1, g + bonusGrade);
+    let s = rng.next();
+    const slots: EquipSlot[] = ['weapon', 'offhand', 'armor'];
+    let slot: EquipSlot = 'armor';
+    for (const k of slots) {
+      if (s < d.slotChance[k]) { slot = k; break; }
+      s -= d.slotChance[k];
+    }
+    const cls = slot === 'weapon' ? classes[Math.floor(rng.next() * classes.length)] : null;
+    return itemId(slot, cls, grades[g].id);
+  };
+  return opts.bossPresent ? [one(0), one(1)] : [one(0)];
+}

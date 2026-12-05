@@ -453,6 +453,8 @@ export interface EquipmentData {
   weapons: Record<string, string>;
   offhand: string;
   armor: string;
+  /** 전리품: 스테이지1·7의 등급 확률(무명/숙련/정예, 사이는 직선으로), 칸 확률, 어려운 판 정예 배율 (임시) */
+  drop?: { stage1: number[]; stage7: number[]; slotChance: Record<EquipSlot, number>; hardEliteMult: number };
 }
 
 /** 레전더리 장비 한 개의 성장 기록 (07-items.md) */

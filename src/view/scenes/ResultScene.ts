@@ -36,6 +36,8 @@ export interface ResultData {
   /** 이번 전투에서 단계가 오른 레전더리 장비 */
   /** 이번 전투에서 얻은 레전더리 장비 이름 */
   legendaryDrop?: string;
+  /** 이번 전투에서 얻은 일반 장비 이름 */
+  gearDrops?: string[];
   /** 이번 전투의 돈: 보수, 급여, 실제로 낸 급여, 못 낸 급여, 전투 뒤 가진 돈 */
   money?: { reward: number; payroll: number; paid: number; short: number; total: number };
   legendaryGrown?: { mercName: string; legendaryName: string; from: number; to: number }[];
@@ -72,7 +74,8 @@ export class ResultScene extends Phaser.Scene {
     });
     const ly = y0 + 24 + res.rows.length * 22 + 10;
     const awakeLines = (res.awakened ?? []).map((a) => `★ ${a.name}이(가) 유니크 직업 「${a.jobName}」으로 각성했습니다!`);
-    const dropLines = res.legendaryDrop ? [`★★ 레전더리 「${res.legendaryDrop}」을(를) 얻었습니다! (용병 정보에서 끼울 수 있습니다)`] : [];
+    const gearLines = (res.gearDrops ?? []).map((n) => `◆ 장비 「${n}」을(를) 얻었습니다! (상점 > 끼우기)`);
+    const dropLines = gearLines.concat(res.legendaryDrop ? [`★★ 레전더리 「${res.legendaryDrop}」을(를) 얻었습니다! (용병 정보에서 끼울 수 있습니다)`] : []);
     const legendLines = dropLines.concat((res.legendaryGrown ?? []).map((g) => `✦ ${g.mercName}의 「${g.legendaryName}」이(가) ${g.from}단계 → ${g.to}단계로 자랐습니다!`));
     if (res.levelUps.length > 0 || awakeLines.length > 0 || legendLines.length > 0) {
       const lines = awakeLines.concat(legendLines).concat(res.levelUps.map((l) => `${l.name} 레벨업! Lv${l.from} → Lv${l.to}${l.promotion !== null ? (l.promotion === 0 ? '  · 전직 가능' : '  · 성장 2단계 가능') : ''}`));
