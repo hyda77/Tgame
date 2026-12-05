@@ -240,6 +240,8 @@ export interface FactionDef {
     firstHitTakenMult?: number;
     /** 후퇴: 체력이 hpBelow 비율 이하면 회피 +add */
     lowHpEva?: { hpBelow: number; add: number };
+    /** 왕국 성향 변형 (TODO(기획 미정): 수치는 임시). phalanx=방어, charge=1라운드 피해, barrage=원거리 피해 */
+    stances?: { phalanx?: { defMult: number }; charge?: { firstRoundDamage: number }; barrage?: { rangedDamage: number } };
     description: string;
   };
 }
@@ -346,6 +348,8 @@ export interface FormationMember {
 
 export interface SquadSetup {
   members: FormationMember[];
+  /** 왕국군 부대의 왕국 성향 (방진·돌격·포격). 왕국 팩션 패시브가 이 성향 변형을 얹는다 (08-world.md) */
+  stance?: Stance;
 }
 
 export interface EnemySquadSetup extends SquadSetup {
@@ -622,6 +626,8 @@ export interface MercState {
   actives: string[];
   /** 소속 팩션 (마물·사람 공통, 없으면 undefined) */
   faction?: string;
+  /** 왕국군 부대의 성향 (부대 설정에서 옴) */
+  stance?: Stance;
   /** 사람 적의 지휘관 여부 */
   commander?: boolean;
   /** 보스급 여부 */

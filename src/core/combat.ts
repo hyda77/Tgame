@@ -166,7 +166,7 @@ export function resolveEngagement(
       const terrainMult = idx.terrain(ctx.terrainAt(squadOf(target).pos)).damageTakenMult;
       const orderMult = squadOf(actor).orderEffects.damageMult ?? 1;
       const takenMult = (squadOf(target).orderEffects.damageTakenMult ?? 1) * mods.takenMult(target, round) * mods.monsters.factionTakenMult(target);
-      const passiveMult = mods.damageMult(actor, target, round, firstAttackThisRound) * mods.monsters.damageMult(actor, round);
+      const passiveMult = mods.damageMult(actor, target, round, firstAttackThisRound) * mods.monsters.damageMult(actor, round, skill.reach);
       const raw =
         mods.stat(actor, 'atk', round) * opts.power * (K / (K + defense)) * terrainMult * orderMult * takenMult * passiveMult *
         (crit ? rules.engagement.critMultiplier : 1);
