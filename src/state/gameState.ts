@@ -1,14 +1,14 @@
 // 게임 상태와 저장 (03-architecture.md 3번): 용병단의 성장 기록과 편성을 하나의 객체로 관리한다.
 // 저장 데이터에는 버전 번호가 있어서, 나중에 형식을 바꿔도 옛 저장이 깨지지 않게 이어받는다.
 // 이 폴더는 Phaser를 모른다. 저장소(localStorage 등)는 Storage 모양의 객체로 바깥에서 받는다.
-import { awardXp, newRecord, pendingPromotion } from '../core/progression';
+import { awardXp, newRecord, pendingPromotion, xpToNext } from '../core/progression';
 import type { XpAward } from '../core/rewards';
 import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
 import { isWorldSetup } from '../core/world';
 import { isHeroSetup } from '../core/hero';
 
 /** 저장 형식의 버전. 형식이 바뀌면 올리고 migrate에 이어받는 방법을 추가한다. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'tgame-save';
 
 export interface SaveData {
@@ -51,9 +51,27 @@ export function serialize(save: SaveData): string {
 
 export type ParseResult = { ok: true; save: SaveData; repaired: string[] } | { ok: false; reason: string };
 
-/** 옛 버전의 저장을 현재 형식으로 이어받는다. (지금은 버전 1뿐이라 비어 있다) */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> {
-  // 예: if (raw.version === 1) { ...2로 변환...; raw.version = 2; }
+/** 버전 1(레벨당 성장량이 두 배였고 최고 50)의 레벨별 필요 경험치. 환산에만 쓴다. */
+function oldXpToNext(level: number): number {
+  const need = 40 + 6 * (level - 1) + 0.7 * (level - 1) ** 2;
+  return Math.round([10, 25].includes(level + 1) ? need * 1.3 : need);
+}
+
+/**
+ * 옛 버전의 저장을 현재 형식으로 이어받는다.
+ * 1 → 2: 레벨 체계가 바뀌어(성장량 절반, 레벨 번호 2L−1) 레벨을 환산하고, 한 레벨 안의 진행도(경험치 비율)는 유지한다.
+ */
+function migrate(raw: Record<string, unknown>, data: GameData): Record<string, unknown> {
+  if (raw.version === 1 && typeof raw.mercs === 'object' && raw.mercs !== null) {
+    const mercs: Record<string, unknown> = {};
+    for (const [id, v] of Object.entries(raw.mercs as Record<string, Record<string, unknown>>)) {
+      const old = Math.max(1, Math.floor(Number(v?.level) || 1));
+      const level = Math.min(data.progression.maxLevel, 2 * old - 1);
+      const frac = Math.min(1, Math.max(0, (Number(v?.xp) || 0) / oldXpToNext(old)));
+      mercs[id] = { ...v, level, xp: Math.round(frac * (Number.isFinite(xpToNext(data.progression, level)) ? xpToNext(data.progression, level) : 0)) };
+    }
+    return { ...raw, mercs, version: 2 };
+  }
   return raw;
 }
 
@@ -69,7 +87,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
     return { ok: false, reason: '저장 데이터를 읽을 수 없습니다' };
   }
   if (typeof raw !== 'object' || raw === null) return { ok: false, reason: '저장 데이터 형식이 이상합니다' };
-  const obj = migrate(raw as Record<string, unknown>);
+  const obj = migrate(raw as Record<string, unknown>, data);
   if (typeof obj.version !== 'number') return { ok: false, reason: '저장 버전이 없습니다' };
   if (obj.version > SAVE_VERSION) return { ok: false, reason: '더 새로운 버전의 저장입니다 (게임을 업데이트하세요)' };
 

@@ -128,3 +128,24 @@ describe('전투 보상과 성장 반영', () => {
     expect(r.levelUps[0].promotion).toBe(0);
   });
 });
+
+describe('옛 저장(버전 1) 레벨 환산', () => {
+  it('레벨을 2L−1로 바꾸고 진행도를 유지하며 버전을 올린다', () => {
+    const old = { version: 1, mercs: { leon: { defId: 'leon', level: 12, xp: 0, promotionStage: 1, jobId: null }, mira: { defId: 'mira', level: 1, xp: 20, promotionStage: 0, jobId: null } }, formation: [] };
+    const r = parseSave(JSON.stringify(old), gameData);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.save.version).toBe(SAVE_VERSION);
+    expect(r.save.mercs.leon.level).toBe(23);
+    expect(r.save.mercs.leon.promotionStage).toBe(1);
+    expect(r.save.mercs.mira.level).toBe(1);
+    expect(r.save.mercs.mira.xp).toBeGreaterThan(0);
+    // 이미 새 버전이면 건드리지 않는다
+    const again = parseSave(JSON.stringify(r.save), gameData);
+    expect(again.ok && again.save.mercs.leon.level).toBe(23);
+  });
+  it('옛 최고 레벨 50은 새 최고 레벨을 넘지 않는다', () => {
+    const r = parseSave(JSON.stringify({ version: 1, mercs: { leon: { defId: 'leon', level: 50, xp: 0, promotionStage: 2, jobId: null } }, formation: [] }), gameData);
+    expect(r.ok && r.save.mercs.leon.level).toBe(gameData.progression.maxLevel);
+  });
+});
