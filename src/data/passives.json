@@ -1399,13 +1399,13 @@
       "id": "ht_regen",
       "name": "강인",
       "stage": 1,
-      "description": "체력 +20%",
+      "description": "체력 +10%",
       "effects": [
         {
           "type": "stat",
           "who": "self",
           "stat": "maxHp",
-          "mult": 1.2
+          "mult": 1.1
         }
       ]
     },
