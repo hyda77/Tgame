@@ -1,6 +1,7 @@
 // 부대 편성: 코스트 계산, 편성 검사, 전투용 부대 만들기
 import type { DataIndex } from './dataIndex';
 import { cellErrors } from './cells';
+import { applyGear } from './equipment';
 import { abilitiesOf, jobsOfClass } from './jobs';
 import { statsAtLevel } from './progression';
 import type { MercRecord, MercState, Pos, Side, SquadSetup, SquadState } from './types';
@@ -66,7 +67,7 @@ export function buildSquad(
     const cls = idx.cls(def.classId);
     // 레벨: 저장된 성장 기록 > 부대 지정 레벨(적) > 용병 데이터의 시작 레벨 > 1
     const level = opts.records?.[def.id]?.level ?? opts.level ?? def.level ?? 1;
-    const st = statsAtLevel(idx, def, level);
+    const st = applyGear(idx.data, statsAtLevel(idx, def, level), opts.records?.[def.id]?.gear);
     // 전직 능력: 아군은 성장 기록에서, 적은 편성에 적힌 직업에서
     const rec = opts.records?.[def.id];
     // 적(부대 레벨이 지정된 경우)은 편성에 직업이 적혀 있지 않아도 전직 레벨 이상이면 직업을 얻는다:

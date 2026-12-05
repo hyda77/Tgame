@@ -439,6 +439,22 @@ export interface MercRecord {
   jobId: string | null;
   /** 낀 레전더리 무기 (성장 기록은 장비에 붙어, 장비를 옮기면 함께 따라간다) */
   weapon?: LegendaryRecord;
+  /** 낀 일반 장비 (칸 → 장비 id, 장비 id는 equipment.ts의 itemId) */
+  gear?: Partial<Record<EquipSlot, string>>;
+}
+
+/** 일반 장비 칸 (07-items.md) */
+export type EquipSlot = 'weapon' | 'offhand' | 'armor';
+
+/** 일반 장비 데이터 (시제품 임시값) */
+export interface EquipmentData {
+  grades: { id: string; name: string; prefix: string; bonus: number; price: number }[];
+  slots: Record<EquipSlot, { label: string; stats: ('atk' | 'def' | 'mdef' | 'maxHp')[] }>;
+  weapons: Record<string, string>;
+  offhand: string;
+  armor: string;
+  /** 전리품: 스테이지1·7의 등급 확률(무명/숙련/정예, 사이는 직선으로), 칸 확률, 어려운 판 정예 배율 (임시) */
+  drop?: { stage1: number[]; stage7: number[]; slotChance: Record<EquipSlot, number>; hardEliteMult: number };
 }
 
 /** 레전더리 장비 한 개의 성장 기록 (07-items.md) */
@@ -521,6 +537,8 @@ export interface GameData {
   /** 레전더리 장비 (07-items.md) */
   legendaries: LegendaryDef[];
   legendaryRules: LegendaryRules;
+  /** 일반 장비 (시제품 임시값) */
+  equipment: EquipmentData;
   grades: GradeDef[];
   classes: ClassDef[];
   skills: SkillDef[];

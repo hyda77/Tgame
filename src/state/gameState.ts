@@ -4,6 +4,7 @@
 import { awardXp, newRecord, pendingPromotion, xpToNext } from '../core/progression';
 import type { XpAward } from '../core/rewards';
 import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
+import { sanitizeGear, sanitizeStash } from '../core/equipment';
 import { moneyRules } from '../core/money';
 import { isWorldSetup } from '../core/world';
 import { isHeroSetup } from '../core/hero';
@@ -27,6 +28,8 @@ export interface SaveData {
   bag?: LegendaryRecord[];
   /** 가진 돈 (없으면 시작 돈) */
   money?: number;
+  /** 안 낀 일반 장비 */
+  stash?: string[];
 }
 
 /** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */
@@ -46,6 +49,7 @@ export function newSaveData(data: GameData): SaveData {
     hero: null,
     bag: [],
     money: moneyRules(data).start,
+    stash: [],
   };
 }
 
@@ -116,6 +120,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
       xp: Math.max(0, Math.floor(Number(r.xp) || 0)),
       promotionStage: Math.min(rules.promotionLevels.length, Math.max(0, Math.floor(Number(r.promotionStage) || 0))),
       jobId: typeof r.jobId === 'string' ? r.jobId : null,
+      ...(sanitizeGear(data, r.gear, def.classId) ? { gear: sanitizeGear(data, r.gear, def.classId)! } : {}),
       ...(sanitizeWeapon(r.weapon, data) ? { weapon: sanitizeWeapon(r.weapon, data)! } : {}),
     };
   }
@@ -131,7 +136,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
   }
   const seen = Array.isArray(obj.seen) ? (obj.seen as unknown[]).filter((x): x is string => typeof x === 'string') : [];
   const world = isWorldSetup(obj.world) ? obj.world : null;
-  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null, bag: sanitizeBag(obj.bag, data, mercs), money: typeof obj.money === 'number' && Number.isFinite(obj.money) ? Math.max(0, Math.floor(obj.money)) : moneyRules(data).start }, repaired };
+  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null, bag: sanitizeBag(obj.bag, data, mercs), stash: sanitizeStash(data, obj.stash), money: typeof obj.money === 'number' && Number.isFinite(obj.money) ? Math.max(0, Math.floor(obj.money)) : moneyRules(data).start }, repaired };
 }
 
 export function saveGame(storage: SaveStorage, save: SaveData): void {
