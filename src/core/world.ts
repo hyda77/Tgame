@@ -1,7 +1,7 @@
 // 시작 시 랜덤 세계 설정 (08-world.md). 화면을 모른다. 같은 시드 = 같은 세계.
 // 상성 고리는 이름이 아니라 성향(방진 → 돌격 → 포격 → 방진)에 붙어 있어, 이름·배정이 바뀌어도 그대로다.
 import { Rng } from './rng';
-import type { Stance, WorldHero, WorldKingdom, WorldPerson, WorldPools, WorldSetup } from './types';
+import type { GameData, Stance, WorldHero, WorldKingdom, WorldPerson, WorldPools, WorldSetup } from './types';
 
 export const STANCES: Stance[] = ['phalanx', 'charge', 'barrage'];
 export const STANCE_NAME: Record<Stance, string> = { phalanx: '방진', charge: '돌격', barrage: '포격' };
@@ -90,4 +90,15 @@ export function isWorldSetup(x: unknown): x is WorldSetup {
           (h) => ['faction', 'monster', 'ronin'].includes(h.kind) && typeof h.name === 'string' && typeof h.title === 'string' && typeof h.trait === 'string',
         )))
   );
+}
+
+const HERO_KIND: Record<WorldHero['kind'], string> = { faction: '팩션 영웅', monster: '마물 영웅', ronin: '재야 낭인 영웅' };
+
+/** 세계 설정 화면에 보일 영웅 한 줄 (종류, 이름, 소속·직업·특성) */
+export function heroLine(data: GameData, world: WorldSetup, h: WorldHero): string {
+  const cls = h.classId ? data.classes.find((c) => c.id === h.classId)?.name : undefined;
+  const mon = h.monsterId ? data.monsters.find((m) => m.id === h.monsterId)?.name : undefined;
+  const trait = data.passives.find((p) => p.id === h.trait);
+  const where = h.kind === 'faction' && h.kingdom !== undefined ? `${world.kingdoms[h.kingdom]?.name ?? ''} 소속 · ` : '';
+  return `${HERO_KIND[h.kind]}  ${h.title} ${h.name}\n${where}${cls ?? mon ?? ''} · 특성 ${trait?.name ?? ''}(${trait?.description ?? ''})`;
 }
