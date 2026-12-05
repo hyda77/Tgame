@@ -4,6 +4,7 @@ import { FormationScene } from './view/scenes/FormationScene';
 import { WorldScene } from './view/scenes/WorldScene';
 import { HeroScene } from './view/scenes/HeroScene';
 import { ShopScene } from './view/scenes/ShopScene';
+import { ArtTestScene } from './view/scenes/ArtTestScene';
 import { ResultScene } from './view/scenes/ResultScene';
 import { H, SCALE, W } from './view/theme';
 
@@ -18,7 +19,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: { activePointers: 2 },
-  scene: [WorldScene, HeroScene, FormationScene, BattleScene, ResultScene, ShopScene],
+  scene: [WorldScene, HeroScene, FormationScene, BattleScene, ResultScene, ShopScene, ArtTestScene],
 });
 
 // 개발 중에만: 브라우저 자동 점검에서 화면 상태를 읽을 수 있게 한다 (배포 빌드에는 포함되지 않는다).
