@@ -33,6 +33,14 @@
       "kind": "rect",
       "color": "#55524e"
     },
+    "tile_wall": {
+      "kind": "rect",
+      "color": "#6b6f7a"
+    },
+    "tile_road": {
+      "kind": "rect",
+      "color": "#5a5444"
+    },
     "unit_spearman": {
       "kind": "rect",
       "color": "#4fb3b3"

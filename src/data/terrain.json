@@ -1,8 +1,10 @@
 {
-  "_todo": "TODO(기획 미정): 지형 종류와 효과는 시제품용 임시값 (평지, 숲, 바위).",
+  "_todo": "TODO(기획 미정): 지형 종류와 효과는 시제품용 임시값 (평지, 숲, 바위, 성벽 위, 돌길). 성벽 위·돌길은 수도 전투용 임시값.",
   "items": [
     { "id": "plain", "name": "평지", "passable": true, "moveCost": 1, "damageTakenMult": 1.0, "art": "tile_plain" },
     { "id": "forest", "name": "숲", "passable": true, "moveCost": 2, "damageTakenMult": 0.8, "art": "tile_forest" },
-    { "id": "rock", "name": "바위", "passable": false, "moveCost": 99, "damageTakenMult": 1.0, "art": "tile_rock" }
+    { "id": "rock", "name": "바위", "passable": false, "moveCost": 99, "damageTakenMult": 1.0, "art": "tile_rock" },
+    { "id": "wall", "name": "성벽 위", "passable": true, "moveCost": 2, "damageTakenMult": 0.85, "art": "tile_wall" },
+    { "id": "road", "name": "돌길", "passable": true, "moveCost": 1, "damageTakenMult": 1.0, "art": "tile_road" }
   ]
 }
