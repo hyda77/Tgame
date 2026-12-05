@@ -1299,13 +1299,17 @@
       "id": "kc_ironwall",
       "name": "철벽 진형",
       "stage": 1,
-      "description": "아군 전체 방어 +1%",
+      "description": "아군 전체 방어 +10%, 자신이 받는 첫 피해 -50%",
       "effects": [
         {
           "type": "stat",
           "who": "allies",
           "stat": "def",
-          "mult": 1.01
+          "mult": 1.1
+        },
+        {
+          "type": "first_hit_reduction",
+          "mult": 0.5
         }
       ]
     },
@@ -1313,13 +1317,19 @@
       "id": "kc_charge",
       "name": "선제 돌격",
       "stage": 1,
-      "description": "아군 전체 속도 +1",
+      "description": "아군 전체 속도 +2, 공격 +5%",
       "effects": [
         {
           "type": "stat",
           "who": "allies",
           "stat": "spd",
-          "add": 1
+          "add": 2
+        },
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "atk",
+          "mult": 1.05
         }
       ]
     },
@@ -1327,13 +1337,19 @@
       "id": "kc_barrage",
       "name": "일제 사격",
       "stage": 1,
-      "description": "아군 전체 치명타 +1",
+      "description": "아군 전체 치명타 +4, 자신 공격 +10%",
       "effects": [
         {
           "type": "stat",
           "who": "allies",
           "stat": "crit",
-          "add": 1
+          "add": 4
+        },
+        {
+          "type": "stat",
+          "who": "self",
+          "stat": "atk",
+          "mult": 1.1
         }
       ]
     }
