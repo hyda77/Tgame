@@ -190,7 +190,7 @@
               "col": 1
             }
           ],
-          "level": 8
+          "level": 15
         },
         {
           "id": "e2",
@@ -226,7 +226,7 @@
               "col": 2
             }
           ],
-          "level": 7
+          "level": 13
         },
         {
           "id": "e3",
@@ -257,7 +257,7 @@
               "col": 1
             }
           ],
-          "level": 7
+          "level": 13
         }
       ],
       "recommendedLevel": 11
@@ -305,7 +305,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 8,
+          "level": 15,
           "members": [
             {
               "merc": "orc_warlord",
@@ -336,7 +336,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 8,
+          "level": 15,
           "members": [
             {
               "merc": "ogre",
@@ -367,7 +367,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 8,
+          "level": 15,
           "members": [
             {
               "merc": "goblin",
@@ -442,7 +442,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 7,
+          "level": 13,
           "members": [
             {
               "merc": "lich",
@@ -473,7 +473,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 6,
+          "level": 11,
           "members": [
             {
               "merc": "death_knight",
@@ -504,7 +504,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 6,
+          "level": 11,
           "members": [
             {
               "merc": "ghoul",
@@ -574,7 +574,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 10,
+          "level": 19,
           "members": [
             {
               "merc": "k_commander",
@@ -606,7 +606,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 9,
+          "level": 17,
           "members": [
             {
               "merc": "k_general",
@@ -643,7 +643,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 9,
+          "level": 17,
           "members": [
             {
               "merc": "k_court_mage",
@@ -719,7 +719,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 11,
+          "level": 21,
           "members": [
             {
               "merc": "k_commander",
@@ -751,7 +751,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 11,
+          "level": 21,
           "members": [
             {
               "merc": "k_lord",
@@ -783,7 +783,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 10,
+          "level": 19,
           "members": [
             {
               "merc": "k_court_mage",
@@ -859,7 +859,7 @@
             "x": 3,
             "y": 1
           },
-          "level": 10,
+          "level": 19,
           "members": [
             {
               "merc": "hero_faction",
@@ -891,7 +891,7 @@
             "x": 1,
             "y": 0
           },
-          "level": 9,
+          "level": 17,
           "members": [
             {
               "merc": "k_pikeman",
@@ -928,7 +928,7 @@
             "x": 6,
             "y": 0
           },
-          "level": 9,
+          "level": 17,
           "members": [
             {
               "merc": "k_guard",
