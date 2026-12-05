@@ -42,9 +42,9 @@ describe('일반 장비', () => {
   });
   it('능력치: 무기 공격, 갑옷 방어·체력, 보조 방어·마법 방어가 오른다', () => {
     const gear = { weapon: itemId('weapon', 'warrior', 'elite'), armor: itemId('armor', null, 'skilled') };
-    expect(gearMult(gameData, gear)).toEqual({ atk: 1.07, def: 1.04, maxHp: 1.04 });
+    expect(gearMult(gameData, gear)).toEqual({ atk: 1.035, def: 1.02, maxHp: 1.02 });
     const out = applyGear(gameData, { maxHp: 100, atk: 100, def: 100, mdef: 100, spd: 5, move: 3, crit: 0, eva: 0 }, gear);
-    expect(out).toMatchObject({ maxHp: 104, atk: 107, def: 104, mdef: 100, spd: 5 });
+    expect(out).toMatchObject({ maxHp: 102, atk: 103, def: 102, mdef: 100, spd: 5 });
   });
   it('전투에 반영된다 (장비를 끼운 용병이 더 세다)', () => {
     const base = newSaveData(gameData).mercs;
