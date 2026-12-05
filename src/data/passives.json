@@ -1294,6 +1294,48 @@
           "mult": 1.4
         }
       ]
+    },
+    {
+      "id": "kc_ironwall",
+      "name": "철벽 진형",
+      "stage": 1,
+      "description": "아군 전체 방어 +1%",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "def",
+          "mult": 1.01
+        }
+      ]
+    },
+    {
+      "id": "kc_charge",
+      "name": "선제 돌격",
+      "stage": 1,
+      "description": "아군 전체 속도 +1",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "spd",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "kc_barrage",
+      "name": "일제 사격",
+      "stage": 1,
+      "description": "아군 전체 치명타 +1",
+      "effects": [
+        {
+          "type": "stat",
+          "who": "allies",
+          "stat": "crit",
+          "add": 1
+        }
+      ]
     }
   ]
 }

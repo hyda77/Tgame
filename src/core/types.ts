@@ -172,6 +172,8 @@ export interface MercenaryDef {
   commander?: boolean;
   /** 보스급 적 (레전더리 5단계 해금 대상, TODO(기획 미정): 대상 목록은 임시) */
   boss?: boolean;
+  /** 이 적이 처음부터 가진 고유 패시브 id (지휘관 능력 등) */
+  passives?: string[];
 }
 
 // ───────── 마물 (13-enemies.md) ─────────

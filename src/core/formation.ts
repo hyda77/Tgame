@@ -81,6 +81,7 @@ export function buildSquad(
     const abilityRec: MercRecord | null =
       rec ?? (fm.job || autoJob ? { defId: def.id, level, xp: 0, promotionStage: jobStage, jobId: (fm.job ?? autoJob)! } : null);
     const ab = abilityRec ? abilitiesOf(idx, abilityRec) : { passives: [], actives: [] };
+    for (const pid of def.passives ?? []) ab.passives.push(idx.passive(pid));
     // 영역 같은 '체력 +N%' 패시브는 전투 내내 고정이라 체력에 바로 반영한다
     let hpMult = 1;
     for (const p of ab.passives)
