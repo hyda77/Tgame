@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { STANCE_BEATS, STANCE_NAME, generalLabel, lordLabel, rollWorld } from '../../core/world';
 import type { Stance } from '../../core/types';
 import { data, save, session, setWorld } from '../context';
+import { heroLine } from '../../core/world';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
 
@@ -55,6 +56,8 @@ export class WorldScene extends Phaser.Scene {
       add(txt(this, 22, y + 86, `장군  ${generalLabel(k.general)}`, 12));
     });
     const chain = `${STANCE_NAME.phalanx} → ${STANCE_NAME[STANCE_BEATS.phalanx]} → ${STANCE_NAME[STANCE_BEATS[STANCE_BEATS.phalanx]]} → ${STANCE_NAME.phalanx}`;
+    const heroes = this.draft.heroes ?? [];
+    heroes.forEach((h, i) => add(txt(this, 22, 504 + i * 36, heroLine(data, this.draft, h), 11, T.text, { wordWrap: { width: W - 44 }, lineSpacing: 2 })));
     add(txt(this, W / 2, 480, `상성: ${chain} (화살표는 이기는 쪽)`, 11, T.dim).setOrigin(0.5, 0));
   }
 }

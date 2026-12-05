@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../src/data';
-import { isWorldSetup, rollWorld, STANCE_BEATS } from '../src/core/world';
+import { heroLine, isWorldSetup, rollWorld, STANCE_BEATS } from '../src/core/world';
 import { newSaveData, parseSave, serialize } from '../src/state/gameState';
 
 describe('랜덤 세계 설정', () => {
@@ -70,5 +70,16 @@ describe('랜덤 영웅', () => {
     const { heroes, ...old } = rollWorld(gameData.world, 3);
     expect(heroes).toBeDefined();
     expect(isWorldSetup(old)).toBe(true);
+  });
+});
+
+describe('영웅 한 줄 표시', () => {
+  it('이름·소속·직업·특성이 들어간다', () => {
+    const w = rollWorld(gameData.world, 4);
+    const line = heroLine(gameData, w, w.heroes![0]);
+    expect(line).toContain(w.heroes![0].name);
+    expect(line).toContain('팩션 영웅');
+    expect(line).toContain(w.kingdoms[w.heroes![0].kingdom!].name);
+    expect(line).toContain('특성');
   });
 });
