@@ -1,0 +1,24 @@
+{
+  "_todo": "TODO(기획 미정): 시제품 일반 장비. 3칸(무기·보조·갑옷) × 등급 3(무명·숙련·정예), 고정 보너스(+2/+4/+7%), 가격 80/200/500은 모두 임시값. 무작위 옵션은 나중에 넣는다. 무기는 클래스별, 보조·갑옷은 공용.",
+  "grades": [
+    { "id": "nameless", "name": "무명", "prefix": "낡은", "bonus": 0.02, "price": 80 },
+    { "id": "skilled", "name": "숙련", "prefix": "튼튼한", "bonus": 0.04, "price": 200 },
+    { "id": "elite", "name": "정예", "prefix": "명장의", "bonus": 0.07, "price": 500 }
+  ],
+  "slots": {
+    "weapon": { "label": "무기", "stats": ["atk"] },
+    "offhand": { "label": "보조", "stats": ["def", "mdef"] },
+    "armor": { "label": "갑옷", "stats": ["def", "maxHp"] }
+  },
+  "weapons": {
+    "warrior": "검",
+    "tank": "방패",
+    "spearman": "창",
+    "rogue": "단검",
+    "archer": "활",
+    "mage": "지팡이",
+    "healer": "성서"
+  },
+  "offhand": "버클러",
+  "armor": "갑옷"
+}

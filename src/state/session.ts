@@ -25,6 +25,8 @@ export interface Session {
   bag: LegendaryRecord[];
   /** 가진 돈 (저장된다) */
   money: number;
+  /** 안 낀 일반 장비 (저장된다) */
+  stash: string[];
 }
 
 export function createSession(data: GameData, storage: SaveStorage | null = null): Session {
@@ -41,6 +43,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     hero: save.hero,
     bag: save.bag ?? [],
     money: save.money ?? moneyRules(data).start,
+    stash: save.stash ?? [],
   };
 }
 
@@ -48,7 +51,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
 export function persistSession(session: Session, storage: SaveStorage | null, version: number): void {
   if (!storage) return;
   try {
-    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag, money: session.money });
+    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag, money: session.money, stash: session.stash });
   } catch {
     // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
   }
