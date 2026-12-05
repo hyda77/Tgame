@@ -11,15 +11,16 @@ const def = (id: string) => idx.merc(id);
 describe('경험치 곡선', () => {
   it('필요량이 제곱형으로 늘어난다 (증가폭 자체가 커진다, 전직 직전은 예외)', () => {
     const steps: number[] = [];
-    for (let l = 1; l < 8; l++) steps.push(xpToNext(rules, l + 1) - xpToNext(rules, l));
-    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThanOrEqual(steps[i - 1]);
+    // 필요량이 정수로 반올림되므로 1 정도의 오차는 허용하고, 전직 직전(18→19)은 건너뛴다
+    for (let l = 1; l < 40; l++) if (![17, 18, 19].includes(l)) steps.push(xpToNext(rules, l + 1) - xpToNext(rules, l));
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThanOrEqual(steps[i - 1] - 1);
     expect(steps[steps.length - 1]).toBeGreaterThan(steps[0]);
   });
-  it('5막 구조: 최고 레벨 50, 막별 상한 10씩', () => {
-    expect(rules.maxLevel).toBe(50);
-    expect(rules.actLevelCaps).toEqual([10, 20, 30, 40, 50]);
-    expect(levelCapOfAct(rules, 3)).toBe(30);
-    expect(levelCapOfAct(rules, 9)).toBe(50);
+  it('5막 구조: 최고 레벨 99, 막별 상한 20씩(19/39/59/79/99)', () => {
+    expect(rules.maxLevel).toBe(99);
+    expect(rules.actLevelCaps).toEqual([19, 39, 59, 79, 99]);
+    expect(levelCapOfAct(rules, 3)).toBe(59);
+    expect(levelCapOfAct(rules, 9)).toBe(99);
   });
   it('막 상한에 닿으면 경험치를 더 쌓지 않는다', () => {
     const rec = { ...newRecord(def('leon')), level: 9 };

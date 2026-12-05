@@ -226,7 +226,7 @@
               "col": 2
             }
           ],
-          "level": 13
+          "level": 14
         },
         {
           "id": "e3",
@@ -260,7 +260,7 @@
           "level": 13
         }
       ],
-      "recommendedLevel": 11
+      "recommendedLevel": 22
     },
     {
       "id": "stage3",
@@ -397,7 +397,7 @@
           ]
         }
       ],
-      "recommendedLevel": 14
+      "recommendedLevel": 27
     },
     {
       "id": "stage4",
@@ -529,7 +529,7 @@
           ]
         }
       ],
-      "recommendedLevel": 16
+      "recommendedLevel": 31
     },
     {
       "id": "stage5",
@@ -674,7 +674,7 @@
           "stance": "phalanx"
         }
       ],
-      "recommendedLevel": 14
+      "recommendedLevel": 27
     },
     {
       "id": "stage6",
@@ -814,7 +814,7 @@
           "stance": "phalanx"
         }
       ],
-      "recommendedLevel": 17
+      "recommendedLevel": 33
     },
     {
       "id": "stage7",
@@ -949,7 +949,7 @@
           "stance": "phalanx"
         }
       ],
-      "recommendedLevel": 14
+      "recommendedLevel": 27
     }
   ]
 }
