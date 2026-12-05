@@ -1,5 +1,6 @@
 // 진행 중인 게임의 상태: 성장 기록, 편성, 전투 시드. 저장·불러오기는 gameState.ts의 함수를 쓴다.
 import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
+import { moneyRules } from '../core/money';
 import { loadGame, saveGame, type SaveStorage } from './gameState';
 
 export interface Session {
@@ -22,6 +23,8 @@ export interface Session {
   hero: HeroSetup | null;
   /** 가진 레전더리 중 아무도 끼지 않은 것 (저장된다) */
   bag: LegendaryRecord[];
+  /** 가진 돈 (저장된다) */
+  money: number;
 }
 
 export function createSession(data: GameData, storage: SaveStorage | null = null): Session {
@@ -37,6 +40,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     world: save.world,
     hero: save.hero,
     bag: save.bag ?? [],
+    money: save.money ?? moneyRules(data).start,
   };
 }
 
@@ -44,7 +48,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
 export function persistSession(session: Session, storage: SaveStorage | null, version: number): void {
   if (!storage) return;
   try {
-    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag });
+    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag, money: session.money });
   } catch {
     // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
   }
