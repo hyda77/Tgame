@@ -14,7 +14,7 @@ export interface XpAward {
  * 전투에 나온 아군 용병 모두에게 경험치를 준다 (승패와 관계없이 참여만 해도 받는다).
  * 적 레벨은 적 용병 전체의 평균 레벨을 쓰고, 파티 최고 레벨은 아군 용병 중 가장 높은 레벨이다.
  */
-export function battleXpAwards(data: GameData, state: BattleState): XpAward[] {
+export function battleXpAwards(data: GameData, state: BattleState, hard = false): XpAward[] {
   const mine = state.squads.filter((s) => s.side === 'player').flatMap((s) => s.members);
   const foes = state.squads.filter((s) => s.side === 'enemy').flatMap((s) => s.members);
   if (mine.length === 0) return [];
@@ -24,6 +24,6 @@ export function battleXpAwards(data: GameData, state: BattleState): XpAward[] {
     defId: m.defId,
     name: m.name,
     level: m.level,
-    xp: calcXp(data.progression, m.level, enemyLevel, partyMax),
+    xp: Math.round(calcXp(data.progression, m.level, enemyLevel, partyMax) * (hard ? data.rules.hard?.xpMult ?? 1 : 1)),
   }));
 }

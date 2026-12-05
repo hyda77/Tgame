@@ -51,6 +51,7 @@ export function runSimulation(
   runs: number,
   seed = 1,
   records?: Record<string, MercRecord>,
+  hard = false,
 ): SimReport {
   let wins = 0;
   let timeouts = 0;
@@ -63,7 +64,7 @@ export function runSimulation(
   const acc = new Map<string, { name: string; side: 'player' | 'enemy'; dmg: number; taken: number; heal: number; downs: number; n: number }>();
 
   for (let i = 0; i < runs; i++) {
-    const b = new Battle(data, stageId, setups, seed + i, records);
+    const b = new Battle(data, stageId, setups, seed + i, records, hard);
     while (b.state.result === 'ongoing') {
       b.autoPlaySide('player');
       if (b.state.result !== 'ongoing') break;

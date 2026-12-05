@@ -137,12 +137,13 @@ export function rollLegendaryDrop(
   rng: { next(): number },
   downed: { commander?: boolean; boss?: boolean }[],
   owned: Set<string>,
+  dropMult = 1,
 ): string | null {
   const r = data.legendaryRules;
   const pool = data.legendaries.filter((l) => !owned.has(l.id));
   if (pool.length === 0) return null;
   for (const e of downed) {
-    const pct = (e.boss || e.commander ? r.dropChance.boss : r.dropChance.normal) * r.dropMult;
+    const pct = (e.boss || e.commander ? r.dropChance.boss : r.dropChance.normal) * r.dropMult * dropMult;
     if (rng.next() * 100 < pct) return pool[Math.floor(rng.next() * pool.length)].id;
   }
   return null;

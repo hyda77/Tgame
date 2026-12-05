@@ -1,4 +1,4 @@
-// 사용법: npm run sim -- [--runs 500] [--seed 1] [--stage stage1] [--level 1] [--enemy-level 1] [--scan]
+// 사용법: npm run sim -- [--runs 500] [--seed 1] [--stage stage1] [--level 1] [--enemy-level 1] [--scan] [--hard]
 // --scan: 아군 레벨 1~최고 레벨을 차례로 돌려 승률 표를 보여주고 권장 레벨(승률 50~70% 구간)을 알려준다.
 // --level: 아군 용병 전원의 레벨 (10 이상이면 1차 전직, 25 이상이면 성장 2단계까지 했다고 가정하고
 //          클래스의 직업을 순서대로 나눠 줌). --enemy-level: 적 부대 레벨.
@@ -21,6 +21,7 @@ const seed = parseInt(arg('seed', '1'), 10);
 const stageId = arg('stage', 'stage1');
 const level = Math.max(1, parseInt(arg('level', '1'), 10));
 const enemyLevel = Math.max(1, parseInt(arg('enemy-level', '1'), 10));
+const HARD = process.argv.includes("--hard");
 
 const dataErrors = validateGameData(gameData);
 if (dataErrors.length > 0) {
@@ -62,7 +63,7 @@ if (process.argv.includes('--scan')) {
   console.log(`\n=== 레벨 스캔: ${stageId} (${st.name}), 적 레벨 ${[...new Set(st.enemySquads.map((e) => e.level ?? 1))].join('/')} , ${runs}판씩 ===`);
   const rates: number[] = [];
   for (let l = 1; l <= gameData.progression.maxLevel; l++) {
-    const rr = runSimulation(simData, stageId, setups, runs, seed, makeRecords(l));
+    const rr = runSimulation(simData, stageId, setups, runs, seed, makeRecords(l), HARD);
     rates.push(rr.winRate);
     console.log(`아군 Lv${String(l).padStart(2)} : ${(rr.winRate * 100).toFixed(1).padStart(5)}% ${'#'.repeat(Math.round(rr.winRate * 30))}`);
   }
@@ -73,7 +74,7 @@ if (process.argv.includes('--scan')) {
 
 
 const t0 = Date.now();
-const r = runSimulation(simData, stageId, setups, runs, seed, records);
+const r = runSimulation(simData, stageId, setups, runs, seed, records, HARD);
 const ms = Date.now() - t0;
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

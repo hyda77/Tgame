@@ -93,7 +93,7 @@ export class BattleScene extends Phaser.Scene {
     this.inspected = null;
     this.pending = null;
     this.busy = false;
-    this.battle = new Battle(data, session.stageId, session.formation, session.nextSeed, session.records);
+    this.battle = new Battle(data, session.stageId, session.formation, session.nextSeed, session.records, session.hard);
     this.drawMap();
     this.hl = this.add.graphics().setDepth(2);
     this.battle.state.squads.forEach((s) => {
@@ -440,7 +440,7 @@ export class BattleScene extends Phaser.Scene {
   private finishBattle(): void {
     const st = this.battle.state;
     // 경험치: 나온 아군 모두에게 (승패 무관). 레벨업과 전직 대기를 기록하고 저장한다.
-    const awards = battleXpAwards(data, st);
+    const awards = battleXpAwards(data, st, session.hard);
     const applied = applyAwards(data, session.records, awards);
     // 유니크 각성: 전투 중 각성한 용병을 성장 기록에 반영한다 (다음 전투부터 유니크 능력을 쓴다)
     const awk = applyAwakenings(data, applied.records, this.battle.squadsOf('player').flatMap((q) => q.members));
@@ -451,7 +451,7 @@ export class BattleScene extends Phaser.Scene {
     let dropName: string | undefined;
     if (st.result === 'victory') {
       const downed = this.battle.squadsOf('enemy').flatMap((q) => q.members).filter((m) => m.status === 'wounded');
-      const id = rollLegendaryDrop(data, new Rng(session.nextSeed + 7919), downed, ownedLegendaries(session.records, session.bag));
+      const id = rollLegendaryDrop(data, new Rng(session.nextSeed + 7919), downed, ownedLegendaries(session.records, session.bag), session.hard ? data.rules.hard?.legendaryDropMult ?? 1 : 1);
       if (id) {
         session.bag = [...session.bag, { id, stage: 1, kills: 0, commanderKills: 0, bossKills: 0 }];
         dropName = legendaryOf(data, id).name;
