@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../src/data';
+import type { GearState } from '../src/core/equipment';
 import { allItems, applyGear, buyItem, canUse, equipGear, findItem, gearMult, itemId, unequipGear } from '../src/core/equipment';
 import { buildSquad } from '../src/core/formation';
 import { newSaveData, parseSave, serialize } from '../src/state/gameState';
@@ -27,7 +28,7 @@ describe('일반 장비', () => {
     const rec = newSaveData(gameData).mercs.leon;
     const cls = gameData.mercenaries.find((m) => m.id === 'leon')!.classId;
     const a = itemId('weapon', cls, 'nameless'), b = itemId('weapon', cls, 'elite');
-    let st = { records: { leon: rec }, stash: [a, b] };
+    let st: GearState = { records: { leon: rec }, stash: [a, b] };
     st = equipGear(gameData, st, 'leon', a)!;
     expect(st.records.leon.gear?.weapon).toBe(a);
     expect(st.stash).toEqual([b]);
