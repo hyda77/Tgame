@@ -297,6 +297,8 @@ export interface Rules {
   /** 유니크 각성: 사전 조건을 채우고 쓰러질 위기에서 이 확률(%)로 각성 (TODO(기획 미정)) */
   awakening?: { chance: number };
   /** 어려운 판 (14-difficulty.md, TODO(기획 미정) 임시): 적 레벨 가산, 경험치 배율, 레전더리 드롭 배율 */
+  /** 돈 (04-core-loop.md, TODO(기획 미정) 임시): 시작 돈, 스테이지 번호당 보수, 패배 시 보수 비율, 레벨당 급여, 어려운 판 보수 배율 */
+  money?: { start: number; stageReward: number; defeatRatio: number; payPerLevel: number; hardMult: number };
   hard?: { enemyLevelAdd: number; enemyStatMult?: number; xpMult: number; legendaryDropMult: number };
   engagement: {
     /** 한 번의 교전이 몇 라운드 진행되는지 */

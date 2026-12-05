@@ -8,6 +8,7 @@ import { artColor } from '../art';
 import { openClassGuide } from '../ClassGuide';
 import { metEnemyIds } from '../../core/briefing';
 import { EngagementView } from '../EngagementView';
+import { battlePayroll, battleReward, settleMoney } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
 import { applyAwards } from '../../state/gameState';
 import { applyAwakenings } from '../../core/jobs';
@@ -457,6 +458,11 @@ export class BattleScene extends Phaser.Scene {
         dropName = legendaryOf(data, id).name;
       }
     }
+    // 돈: 보수를 받고, 이번 전투에 나온 용병의 급여를 낸다 (0 밑으로는 내려가지 않는다)
+    const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard);
+    const payroll = battlePayroll(data, this.battle.squadsOf('player').flatMap((q) => q.members).map((m) => lg.records[m.defId].level));
+    const settled = settleMoney(session.money, reward, payroll);
+    session.money = settled.money;
     save();
     const xpOf = new Map(awards.map((a) => [a.defId, a.xp]));
     const players = this.battle.squadsOf('player').flatMap((q) => q.members);
@@ -479,6 +485,7 @@ export class BattleScene extends Phaser.Scene {
       awakened: awk.awakened.map((a) => ({ name: a.name, jobName: a.jobName })),
       legendaryGrown: lg.grown,
       legendaryDrop: dropName,
+      money: { reward, payroll, paid: settled.paid, short: settled.short, total: settled.money },
       levelUps: applied.levelUps.map((l) => ({ name: l.name, from: l.from, to: l.to, promotion: l.promotion })),
     };
     void this.wait(500).then(() => this.scene.start('Result', res));

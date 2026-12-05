@@ -4,6 +4,7 @@
 import { awardXp, newRecord, pendingPromotion, xpToNext } from '../core/progression';
 import type { XpAward } from '../core/rewards';
 import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
+import { moneyRules } from '../core/money';
 import { isWorldSetup } from '../core/world';
 import { isHeroSetup } from '../core/hero';
 
@@ -24,6 +25,8 @@ export interface SaveData {
   hero: HeroSetup | null;
   /** 가진 레전더리 중 아무도 끼지 않은 것 (성장 기록 포함) */
   bag?: LegendaryRecord[];
+  /** 가진 돈 (없으면 시작 돈) */
+  money?: number;
 }
 
 /** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */
@@ -42,6 +45,7 @@ export function newSaveData(data: GameData): SaveData {
     world: null,
     hero: null,
     bag: [],
+    money: moneyRules(data).start,
   };
 }
 
@@ -127,7 +131,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
   }
   const seen = Array.isArray(obj.seen) ? (obj.seen as unknown[]).filter((x): x is string => typeof x === 'string') : [];
   const world = isWorldSetup(obj.world) ? obj.world : null;
-  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null, bag: sanitizeBag(obj.bag, data, mercs) }, repaired };
+  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null, bag: sanitizeBag(obj.bag, data, mercs), money: typeof obj.money === 'number' && Number.isFinite(obj.money) ? Math.max(0, Math.floor(obj.money)) : moneyRules(data).start }, repaired };
 }
 
 export function saveGame(storage: SaveStorage, save: SaveData): void {

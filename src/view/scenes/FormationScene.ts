@@ -11,6 +11,7 @@ import {
   validateFormation,
   type SlotRef,
 } from '../../core/formation';
+import { battlePayroll } from '../../core/money';
 import { statsAtLevel, pendingPromotion } from '../../core/progression';
 import { winRateRange } from '../../core/briefing';
 import { runSimulation } from '../../core/simulate';
@@ -68,7 +69,7 @@ export class FormationScene extends Phaser.Scene {
     const errors = validateFormation(idx, f);
 
     this.add_(txt(this, 12, 8, '부대 편성', 16, T.accent));
-    this.add_(txt(this, 96, 12, `코스트 상한 ${cap}`, 11, T.dim));
+    this.add_(txt(this, 96, 12, `코스트 ${cap} · ${session.money}G`, 11, T.dim));
     const guideBtn = makeButton(this, 194, 6, 52, 22, '도감', () => {
       const at = this.slotRef();
       const m = at ? memberAt(session.formation, at) : null;
@@ -121,7 +122,9 @@ export class FormationScene extends Phaser.Scene {
     // 안내와 시작 버튼
     const formKey = JSON.stringify(f);
     const predText = this.pred && this.pred.key === formKey ? this.pred.text : '';
-    const msg = this.message || predText || (errors.length > 0 ? errors[0] + (errors.length > 1 ? ` 외 ${errors.length - 1}건` : '') : '편성 완료. 전투를 시작할 수 있습니다.');
+    const payroll = battlePayroll(data, f.flatMap((s) => s.members).map((m) => session.records[m.merc]?.level ?? 1));
+    const lowMoney = session.money < payroll ? `돈이 모자랍니다: 이번 전투 급여 약 ${payroll}G, 가진 돈 ${session.money}G (모자란 급여는 못 냅니다). ` : '';
+    const msg = lowMoney + (this.message || predText || (errors.length > 0 ? errors[0] + (errors.length > 1 ? ` 외 ${errors.length - 1}건` : '') : '편성 완료. 전투를 시작할 수 있습니다.'));
     this.add_(txt(this, 12, 562, msg, 11, errors.length > 0 && !this.message ? T.bad : T.dim, { wordWrap: { width: W - 24 } }));
     const stg = idx.stage(session.stageId);
     const stageBtn = makeButton(

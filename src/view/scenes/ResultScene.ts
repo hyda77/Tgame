@@ -36,6 +36,8 @@ export interface ResultData {
   /** 이번 전투에서 단계가 오른 레전더리 장비 */
   /** 이번 전투에서 얻은 레전더리 장비 이름 */
   legendaryDrop?: string;
+  /** 이번 전투의 돈: 보수, 급여, 실제로 낸 급여, 못 낸 급여, 전투 뒤 가진 돈 */
+  money?: { reward: number; payroll: number; paid: number; short: number; total: number };
   legendaryGrown?: { mercName: string; legendaryName: string; from: number; to: number }[];
 }
 
@@ -77,6 +79,10 @@ export class ResultScene extends Phaser.Scene {
       txt(this, 12, ly, lines.join('\n'), 12, T.accent, { lineSpacing: 3, wordWrap: { width: W - 24 } });
     } else {
       txt(this, 12, ly, '이번 전투에서는 레벨업이 없었습니다.', 11, T.dim);
+    }
+    if (res.money) {
+      const m = res.money;
+      txt(this, 12, H - 136, `보수 +${m.reward}G · 급여 −${m.paid}G${m.short > 0 ? ` (${m.short}G 못 냄)` : ''} · 가진 돈 ${m.total}G`, 12, m.short > 0 ? T.bad : T.good, { wordWrap: { width: W - 24 } });
     }
     txt(this, 12, H - 112, '※ 중상 입은 용병은 시제품에서는 표시만 합니다. (사망·휴식은 2차 이후) 경험치는 승패와 관계없이 전투에 나온 용병이 받습니다.', 10, T.dim, { wordWrap: { width: W - 24 } });
 
