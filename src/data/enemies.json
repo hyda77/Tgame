@@ -485,6 +485,28 @@
       ],
       "faction": "cult",
       "commander": true
+    },
+    {
+      "id": "k_lord",
+      "name": "전사 군주",
+      "classId": "warrior",
+      "grade": "elite",
+      "stats": {
+        "maxHp": 220,
+        "atk": 24,
+        "def": 15,
+        "mdef": 8,
+        "spd": 7,
+        "move": 3,
+        "crit": 8,
+        "eva": 4
+      },
+      "tactics": [
+        "t_weakest"
+      ],
+      "faction": "kingdom",
+      "commander": true,
+      "boss": true
     }
   ]
 }

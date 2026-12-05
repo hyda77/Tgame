@@ -675,6 +675,146 @@
         }
       ],
       "recommendedLevel": 14
+    },
+    {
+      "id": "stage6",
+      "name": "왕국 수도 결전",
+      "width": 8,
+      "height": 9,
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
+      "tiles": [
+        "..f..f..",
+        ".#....#.",
+        "...ff...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "...##...",
+        "........"
+      ],
+      "playerStarts": [
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 1,
+          "y": 7
+        },
+        {
+          "x": 6,
+          "y": 7
+        }
+      ],
+      "enemySquads": [
+        {
+          "id": "e1",
+          "name": "근위대",
+          "pos": {
+            "x": 3,
+            "y": 1
+          },
+          "level": 11,
+          "members": [
+            {
+              "merc": "k_commander",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "k_guard",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_knight",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_priest",
+              "row": 1,
+              "col": 1
+            }
+          ],
+          "stance": "phalanx"
+        },
+        {
+          "id": "e2",
+          "name": "군주 직속",
+          "pos": {
+            "x": 1,
+            "y": 0
+          },
+          "level": 11,
+          "members": [
+            {
+              "merc": "k_lord",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "k_knight",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_knight",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "k_priest",
+              "row": 1,
+              "col": 1
+            }
+          ],
+          "stance": "phalanx"
+        },
+        {
+          "id": "e3",
+          "name": "궁정 포대",
+          "pos": {
+            "x": 6,
+            "y": 0
+          },
+          "level": 10,
+          "members": [
+            {
+              "merc": "k_court_mage",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "k_guard",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "k_archer",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "merc": "k_archer",
+              "row": 1,
+              "col": 2
+            },
+            {
+              "merc": "k_priest",
+              "row": 1,
+              "col": 1
+            }
+          ],
+          "stance": "phalanx"
+        }
+      ],
+      "recommendedLevel": 17
     }
   ]
 }
