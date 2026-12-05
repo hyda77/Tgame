@@ -349,7 +349,10 @@
         "t_front"
       ],
       "faction": "kingdom",
-      "commander": true
+      "commander": true,
+      "passives": [
+        "kc_ironwall"
+      ]
     },
     {
       "id": "k_general",
@@ -370,7 +373,10 @@
         "t_weakest"
       ],
       "faction": "kingdom",
-      "commander": true
+      "commander": true,
+      "passives": [
+        "kc_charge"
+      ]
     },
     {
       "id": "k_court_mage",
@@ -391,7 +397,10 @@
         "t_weakest"
       ],
       "faction": "kingdom",
-      "commander": true
+      "commander": true,
+      "passives": [
+        "kc_barrage"
+      ]
     },
     {
       "id": "c_zealot",

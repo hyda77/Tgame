@@ -102,6 +102,12 @@ export class MonsterRules {
     return (m.monster?.instincts ?? []).filter((i): i is Extract<Instinct, { type: T }> => i.type === type);
   }
 
+  /** 이 개체에게 켜진 사람 팩션 (없으면 undefined) */
+  private factionOf(m: MercState): FactionDef | undefined {
+    const fid = this.factionMember.get(m.uid);
+    return fid ? this.factions.find((f) => f.id === fid) : undefined;
+  }
+
   /** 고대 수호: 개체가 처음 맞는 피해 배율 (처음 한 번만 1보다 작다) */
   firstHitMult(m: MercState): number {
     const fid = this.factionMember.get(m.uid);
@@ -135,6 +141,8 @@ export class MonsterRules {
     const fp = this.factions.find((f) => f.id === fid)!.passive;
     let mult = (fp.statMult as Record<string, number | undefined> | undefined)?.[stat] ?? 1;
     if (stat === 'atk') mult *= this.sacrificeMult(m);
+    // 왕국 성향 방진: 방어 증가
+    if (stat === 'def' && m.stance === 'phalanx') mult *= fp.stances?.phalanx?.defMult ?? 1;
     const own = this.squadOfUid.get(m.uid);
     if (fp.leaderAliveMult && (stat === 'atk' || stat === 'def') && own?.members.some((x) => alive(x) && x.commander)) mult *= fp.leaderAliveMult[stat] ?? 1;
     return mult;
@@ -166,9 +174,14 @@ export class MonsterRules {
   }
 
   /** 돌진·강타: 1라운드 공격 피해 배율 */
-  damageMult(actor: MercState, round: number): number {
-    if (round !== 1) return 1;
-    let mult = this.instincts(actor, 'charge').reduce((n, i) => n * i.mult, 1);
+  damageMult(actor: MercState, round: number, reach?: string): number {
+    // 왕국 성향: 돌격=1라운드 피해, 포격=원거리(중거리 포함) 피해
+    let stanceMult = 1;
+    const kf = actor.stance && !actor.monster ? this.factionOf(actor)?.passive.stances : undefined;
+    if (kf && actor.stance === 'charge' && round === 1) stanceMult = kf.charge?.firstRoundDamage ?? 1;
+    if (kf && actor.stance === 'barrage' && (reach === 'ranged' || reach === 'mid')) stanceMult = kf.barrage?.rangedDamage ?? 1;
+    if (round !== 1) return stanceMult;
+    let mult = stanceMult * this.instincts(actor, 'charge').reduce((n, i) => n * i.mult, 1);
     const mine = this.members.find((x) => x.m === actor);
     if (mine && actor.monster && this.factionOn.get(mine.own.id)?.has(actor.monster.faction)) {
       mult *= this.factions.find((f) => f.id === actor.monster!.faction)!.passive.firstRoundDamage ?? 1;

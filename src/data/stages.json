@@ -596,7 +596,8 @@
               "row": 1,
               "col": 1
             }
-          ]
+          ],
+          "stance": "phalanx"
         },
         {
           "id": "e2",
@@ -632,7 +633,8 @@
               "row": 1,
               "col": 2
             }
-          ]
+          ],
+          "stance": "phalanx"
         },
         {
           "id": "e3",
@@ -668,10 +670,11 @@
               "row": 1,
               "col": 2
             }
-          ]
+          ],
+          "stance": "phalanx"
         }
       ],
-      "recommendedLevel": 13
+      "recommendedLevel": 14
     }
   ]
 }
