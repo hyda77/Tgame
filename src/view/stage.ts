@@ -84,7 +84,7 @@ const BG_KEY = 'stage:bg';
 /** 장면의 푸른 달빛에 맞춰 캐릭터 색에 곱하는 색 (밝고 따뜻한 원래 색을 차갑고 어둡게) */
 export const STAGE_TINT = 0xf2f0f6;
 export function preloadStage(scene: Phaser.Scene): void {
-  scene.load.image(BG_KEY, 'art/bg/battle_plaza.png');
+  scene.load.image(BG_KEY, 'art/bg/battle_plaza_pixel.png');
 }
 
 /** PixelLab 배경 그림 */

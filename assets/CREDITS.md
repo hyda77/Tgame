@@ -26,3 +26,4 @@
 | assets/art/pixellab/warrior_new/ | 전사(남) 시험용: 사용자가 올린 일러스트(`source_illustration_male.png`)를 PixelLab `image_to_pixelart`로 128px 도트 변환, 동작은 `animate_image`(대기)·`animate_with_skeleton_v3`(공격)로 생성 | 출시 전 TODO: 일러스트 제작 도구와 PixelLab의 상업 이용 약관 확인 |
 - 7직업 새 일러스트(사용자가 외부 도구에서 제작, `assets/art/pixellab/illust7/illustration/`)와 PixelLab `image_to_pixelart` 128px 변환본(`illust7/pixel/`). 일러스트 제작 도구와 PixelLab의 상업 이용 약관을 출시 전 확인.
 - 전투 배경 `public/art/bg/battle_plaza.png`: 사용자가 외부 도구로 만든 광장 일러스트(원본 `assets/art/user_bg/plaza_original.png`)를 640x360으로 줄여 사용. 제작 도구의 상업 이용 약관을 출시 전 확인.
+- 전투 배경 `public/art/bg/battle_plaza_pixel.png`: 위 광장 일러스트를 PixelLab `image_to_pixelart`(원본 충실 모드)로 좌우 반쪽씩 320x360 도트 변환해 이어 붙임. 사용 중. 약관 확인 항목은 위와 같음.
