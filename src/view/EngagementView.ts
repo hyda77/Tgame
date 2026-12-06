@@ -162,10 +162,6 @@ export class EngagementView {
     // 앞에 선 유닛(y가 큰 쪽)이 위로 오게 쌓고, 이름·체력 → 앞쪽 장식 순으로 위에 얹는다
     const sorted = [...this.cells.values()].sort((a, b) => a.baseY - b.baseY);
     for (const c of sorted) this.layer.bringToTop(c.box);
-    // 발밑에 옅은 안개를 깔아 땅에 서 있는 느낌을 준다
-    const mist = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    for (const c of sorted) for (let i = 0; i < 4; i++) mist.fillStyle(0xdfe6ee, 0.03).fillEllipse(c.baseX + 4, c.baseY + UNIT_H / 2 - 3, 70 - i * 12, 12 - i * 2);
-    this.layer.add(mist);
     for (const c of sorted) this.layer.bringToTop(c.lab);
     this.layer.add(stage.front);
     // 글자는 앞쪽 장식 위로
@@ -208,7 +204,17 @@ export class EngagementView {
       const { x, y } = at;
       const color = artColor(data, m.art);
       // 달빛은 왼쪽 위에서 오니, 그림자는 오른쪽 아래로 길게 눕는다
-      const shadow = s.add.ellipse(8, UNIT_H / 2 - 1, UNIT_W + 22, 9, 0x201810, 0.45);
+      // 발에 딱 붙는 도트풍 그림자: 가장자리가 또렷한 계단식 타원 두 겹(바깥 옅게, 안쪽 짙게)
+      const shadow = s.add.graphics();
+      const ring = (hw: number, hh: number, a: number) => {
+        shadow.fillStyle(0x0a0806, a);
+        for (let dy = -hh; dy <= hh; dy++) {
+          const w = Math.round(hw * Math.sqrt(1 - (dy / (hh + 0.5)) ** 2));
+          shadow.fillRect(3 - w, UNIT_H / 2 - 3 + dy, w * 2, 1);
+        }
+      };
+      ring(17, 4, 0.22);
+      ring(12, 3, 0.4);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
       const seedId = side === 'left' ? m.defId : m.uid;
       const headNo = headFor(seedId, 0, HEAD_COUNT);
