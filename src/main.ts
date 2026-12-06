@@ -12,6 +12,7 @@ const game = new Phaser.Game({
   type: location.search.includes('canvas') ? Phaser.CANVAS : Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#14110f',
+  render: { roundPixels: true },
   width: W * SCALE,
   height: H * SCALE,
   scale: {

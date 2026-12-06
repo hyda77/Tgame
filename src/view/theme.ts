@@ -31,6 +31,9 @@ export const T = {
   bad: '#f0766a',
 };
 
+/** 지금 글자를 그릴 때 쓰는 선명도 (가로 무대에서는 창 크기에 맞춰 바뀐다) */
+export const render = { scale: SCALE };
+
 const FONT = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
 
 export function txt(
@@ -46,7 +49,7 @@ export function txt(
     fontFamily: FONT,
     fontSize: `${size}px`,
     color,
-    resolution: SCALE,
+    resolution: render.scale,
     ...extra,
   });
 }

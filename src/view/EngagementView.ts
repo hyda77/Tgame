@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import type { EngagementEvent, EngagementResult, MercState, SquadState } from '../core/types';
 import { artColor } from './art';
 import { data, idx } from './context';
-import { C, H, SCALE, T, W, txt } from './theme';
+import { C, H, SCALE, T, W, render, txt } from './theme';
 import { headFor } from '../core/appearance';
 import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './modular';
 import { HEAD_VARIANTS, hasPixel, makePixelPuppet } from './pixel';
@@ -82,14 +82,32 @@ export class EngagementView {
     await this.showEnd();
   }
 
-  /** 화면을 가로 무대 크기로 바꾼다 */
+  private zoom = SCALE;
+  private onWindowResize = (): void => this.fitStage();
+
+  /** 창의 실제 화면 픽셀 크기에 맞춰 16:9 무대를 그린다 (늘리지 않아서 도트가 깨지지 않는다) */
+  private fitStage(): void {
+    const dpr = window.devicePixelRatio || 1;
+    const availW = Math.floor(window.innerWidth * dpr);
+    const availH = Math.floor(window.innerHeight * dpr);
+    const h = Math.max(SH, Math.min(availH, Math.floor((availW * SH) / SW)));
+    const w = Math.round((h * SW) / SH);
+    this.zoom = h / SH;
+    render.scale = Math.max(1, Math.ceil(this.zoom));
+    this.scene.scale.setGameSize(w, h);
+    this.scene.cameras.main.setZoom(this.zoom).setSize(w, h).centerOn(SW / 2, SH / 2);
+  }
+
+  /** 화면을 가로 무대로 바꾼다 */
   private landscape(): void {
-    this.scene.scale.setGameSize(SW * SCALE, SH * SCALE);
-    this.scene.cameras.main.setZoom(SCALE).setSize(SW * SCALE, SH * SCALE).centerOn(SW / 2, SH / 2);
+    this.fitStage();
+    window.addEventListener('resize', this.onWindowResize);
   }
 
   /** 교전이 끝나면 원래 세로 화면으로 되돌린다 */
   private portrait(): void {
+    window.removeEventListener('resize', this.onWindowResize);
+    render.scale = SCALE;
     this.scene.scale.setGameSize(W * SCALE, H * SCALE);
     this.scene.cameras.main.setZoom(SCALE).setSize(W * SCALE, H * SCALE).centerOn(W / 2, H / 2);
   }
@@ -407,7 +425,7 @@ export class EngagementView {
     } else if (e.crit && !this.skipping) {
       this.scene.cameras.main.shake(90 / this.speed, 0.005);
       const cam = this.scene.cameras.main;
-      const base = SCALE; // 겹쳐 맞아도 확대가 쌓이지 않게 기본 배율 고정
+      const base = this.zoom; // 겹쳐 맞아도 확대가 쌓이지 않게 기본 배율 고정
       cam.zoomTo(base * 1.04, 70 / this.speed, 'Sine.easeOut', true, (_c: unknown, t: number) => {
         if (t >= 1) cam.zoomTo(base, 140 / this.speed);
       });

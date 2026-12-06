@@ -2,7 +2,6 @@
 // 오른쪽을 보는 그림이고, 적(왼쪽을 보는 쪽)은 좌우 반전해서 쓴다.
 import Phaser from 'phaser';
 import data from '../data/pixel_native.json';
-import { SCALE } from './theme';
 import type { AnimInfo, ModularPuppet, PoseName } from './modular';
 
 type NativeClass = { frames: Record<string, number>; idleMs: number; attack: AnimInfo; hurtHold: number };
@@ -26,16 +25,15 @@ export function nativeAttack(classId: string): AnimInfo | undefined {
   return classes[classId]?.attack;
 }
 
-/** 키 `height`(논리 좌표)에 맞추되, 도트가 고르게 보이게 확대 배율을 도트 한 칸=정수 화면 픽셀로 맞춘다 */
-function pixelScale(height: number): number {
-  const art = 60; // 그림 속 캐릭터 키(도트)
-  const want = height / art;
-  return Math.max(1, Math.round(want * SCALE)) / SCALE;
+/** 도트 한 칸이 화면 픽셀 정수개가 되도록 배율을 맞춘다 (창이 어떤 크기여도 도트가 고르게 보인다) */
+export function snapScale(scene: Phaser.Scene, want: number): number {
+  const zoom = scene.cameras.main.zoom;
+  return Math.max(1, Math.round(want * zoom)) / zoom;
 }
 
-export function makeNativePuppet(scene: Phaser.Scene, classId: string, height: number, flip: boolean): ModularPuppet {
+export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: number, flip: boolean): ModularPuppet {
   const c = classes[classId];
-  const sc = data.scale ? Math.round(data.scale * SCALE) / SCALE : pixelScale(height);
+  const sc = snapScale(scene, data.scale);
   for (const [anim, n] of Object.entries(c.frames)) for (let i = 0; i < n; i++) scene.textures.get(key(classId, anim, i)).setFilter(Phaser.Textures.FilterMode.NEAREST);
   const body = scene.add.image(0, 0, key(classId, 'idle', 0)).setOrigin(0.5, data.feetY / data.canvas).setScale(sc).setFlipX(flip);
   const head = scene.add.image(0, 0, key(classId, 'idle', 0)).setVisible(false);

@@ -2,7 +2,7 @@
   "_todo": "TODO(기획 미정): 시험용 도트 탱커 1명 (PixelLab 생성, 남동쪽 3/4 방향). 다른 직업도 같은 형식으로 늘린다. 프레임은 84x84 캔버스.",
   "canvas": 84,
   "feetY": 72,
-  "scale": 1.5,
+  "scale": 1.4,
   "classes": {
     "tank": {
       "frames": {

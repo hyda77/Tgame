@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import data from '../data/modular.json';
 import type { ModularPuppet, PoseName } from './modular';
+import { snapScale } from './pixelNative';
 
 const ATLAS = 'pix';
 /** 한 장의 크기(도트) */
@@ -25,7 +26,7 @@ export function hasPixel(scene: Phaser.Scene, classId: string): boolean {
 export function makePixelPuppet(scene: Phaser.Scene, bodyId: string, headIdx: number, height: number, flip: boolean, variant = 0): ModularPuppet {
   const tex = scene.textures.get(ATLAS);
   tex.setFilter(Phaser.Textures.FilterMode.NEAREST); // 도트가 뭉개지지 않게
-  const sc = height / (PX * 0.95);
+  const sc = snapScale(scene, height / (PX * 0.95));
   const h = headIdx % data.heads.length;
   const v = variant % HEAD_VARIANTS;
   const key = (name: string) => `${bodyId}:${name}:${h}:${v}`;
