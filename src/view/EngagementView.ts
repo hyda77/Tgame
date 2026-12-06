@@ -297,6 +297,7 @@ export class EngagementView {
       await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 120, ease: 'Expo.easeIn' });
       gh.remove();
       this.dust(actor, -dir);
+      if (anim && actor.pup) this.swingTrail(actor, dir);
       if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, 1), [30]);
       else actor.pup?.setPose('strike');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
@@ -461,6 +462,43 @@ export class EngagementView {
     this.layer.add(g);
     this.layer.moveTo(g, Math.max(0, this.layer.getIndex(c.box)));
     this.scene.tweens.add({ targets: g, alpha: 0, x: g.x + dx, duration: 220 / this.speed, onComplete: () => g.destroy() });
+  }
+
+  /** 휘두르는 궤적: 어깨 뒤쪽 위에서 앞쪽 아래로 호를 그리며 끝이 가늘어진다 */
+  private swingTrail(c: Cell, dir: number, color = 0xffffff): void {
+    if (this.skipping) return;
+    const s = this.scene;
+    const cx = c.box.x + dir * 4;
+    const cy = c.box.y - 24;
+    const R = 40;
+    const a0 = (-140 * Math.PI) / 180;
+    const a1 = (35 * Math.PI) / 180;
+    const g = s.add.graphics();
+    this.layer.add(g);
+    const st = { p: 0 };
+    const draw = () => {
+      g.clear();
+      const steps = 18;
+      const end = a0 + (a1 - a0) * st.p;
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps;
+        const t1 = (i + 1) / steps;
+        const aa = a0 + (end - a0) * t0;
+        const bb = a0 + (end - a0) * t1;
+        g.lineStyle(1 + 7 * t1, color, 0.15 + 0.75 * t1);
+        g.lineBetween(cx + dir * Math.cos(aa) * R, cy + Math.sin(aa) * R, cx + dir * Math.cos(bb) * R, cy + Math.sin(bb) * R);
+      }
+    };
+    s.tweens.add({
+      targets: st,
+      p: 1,
+      duration: 110 / this.speed,
+      ease: 'Cubic.easeIn',
+      onUpdate: draw,
+      onComplete: () => {
+        s.tweens.add({ targets: g, alpha: 0, duration: 160 / this.speed, onComplete: () => g.destroy() });
+      },
+    });
   }
 
   /** 속도선: 달리는 쪽 뒤로 짧은 가로선 몇 개 */
