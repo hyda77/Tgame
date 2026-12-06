@@ -344,9 +344,15 @@ export class EngagementView {
     // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다 (그림 캐릭터는 웅크렸다 펴며 뒤로 젖힘)
     const melee = e.type !== 'heal' && skill.reach !== 'ranged';
     const anim = melee ? (actor.pup?.native ? nativeAttack(actor.m.classId) : animFor(actor.m.classId, 'attack')) : undefined;
+    // 도트 원화는 원거리·치유도 같은 '공격' 그림을 시전 동작으로 쓴다
+    const cast = !melee && actor.pup?.native ? nativeAttack(actor.m.classId) : undefined;
     if (anim && actor.pup) await this.playFrames(actor, anim.windup, [40, 70, 90, 200]);
+    else if (cast) await this.playFrames(actor, cast.windup, [50, 60, 60, 70, 90]);
     else await this.windup(actor, dir);
-    if (e.type === 'heal' || skill.reach === 'ranged') actor.pup?.setPose('idle');
+    if (e.type === 'heal' || skill.reach === 'ranged') {
+      if (cast) await this.playFrames(actor, cast.strike, [70, 90]);
+      else actor.pup?.setPose('idle');
+    }
 
     if (e.type === 'heal') {
       await this.projectile(actor, target, 0x6fe08a, 'orb');
@@ -355,6 +361,7 @@ export class EngagementView {
       this.drawHp(target);
       this.flash(target, 0x9af0b0);
       this.popup(target.baseX, target.baseY + target.top - 2, `+${e.amount}`, '#8fd37f', 18);
+      this.castRecover(actor, cast);
       await this.wait(260);
       return;
     }
@@ -364,6 +371,7 @@ export class EngagementView {
       await this.tween({ targets: actor.box, x: actor.baseX - dir * 6, duration: 70, yoyo: true });
       await this.projectile(actor, target, skill.damageType === 'magic' ? 0xc58aff : 0xe8d9a0, skill.damageType === 'magic' ? 'orb' : 'arrow');
       this.hit(actor, target, e);
+      this.castRecover(actor, cast);
       await this.wait(200);
     } else {
       // 근접·중거리·침투: 적 앞까지 달려가 때리고 돌아온다 (창은 떨어져서, 도적은 파고들어)
@@ -387,6 +395,11 @@ export class EngagementView {
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, duration: 170 });
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
     }
+  }
+
+  /** 시전·발사 동작을 마무리하고 서 있는 자세로 돌아온다 */
+  private castRecover(c: Cell, cast: { recover: number[] } | undefined): void {
+    if (cast) void this.playFrames(c, cast.recover, [90, 100]).then(() => c.pup?.setPose('idle'));
   }
 
   private hit(actor: Cell, target: Cell, e: Extract<EngagementEvent, { type: 'attack' }>): void {
