@@ -286,7 +286,9 @@ export class EngagementView {
       // 근접·중거리·침투: 적 앞까지 달려가 때리고 돌아온다 (창은 떨어져서, 도적은 파고들어)
       const tx = target.baseX - dir * (STRIKE_GAP[skill.reach] ?? 36);
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * 12, duration: 170, ease: 'Quad.easeOut' });
+      this.dust(actor, -dir);
       await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 170, ease: 'Quad.easeOut' });
+      this.dust(actor, -dir);
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
       this.hit(actor, target, e);
       await this.wait(170);
@@ -309,17 +311,30 @@ export class EngagementView {
       return;
     }
     this.flash(target, e.crit ? 0xffe066 : 0xffffff);
+    this.impactFx(actor, target, e.crit, idx.skill(e.skill).damageType === 'magic');
     this.popup(target.baseX, target.baseY + target.top - 2, `-${e.damage}`, e.crit ? '#ffd84a' : '#ff8a7a', e.crit ? 24 : 18);
     if (e.crit) this.popup(target.baseX, target.baseY + 6, '치명타!', '#ffd84a', 12);
     if (target.pup) void this.tween({ targets: target.pup.puppet, angle: away * (e.crit ? 18 : 11), duration: 60, yoyo: true, ease: 'Quad.easeOut' });
-    void this.tween({ targets: target.box, x: target.baseX + away * (e.crit ? 11 : 7), duration: 55, yoyo: true, repeat: 2, ease: 'Linear' }).then(() => {
-      target.box.x = target.baseX;
-    });
+    // 밀려났다가 제자리로: 크게 한 번 튕기고 떨린다
+    void this.tween({ targets: target.box, x: target.baseX + away * (e.crit ? 20 : 12), y: target.baseY - (e.crit ? 6 : 3), duration: 70, yoyo: true, ease: 'Quad.easeOut' }).then(() =>
+      this.tween({ targets: target.box, x: target.baseX + away * 3, duration: 45, yoyo: true, repeat: 1, ease: 'Linear' }).then(() => {
+        target.box.x = target.baseX;
+        target.box.y = target.baseY;
+      }),
+    );
+    this.hitStop(e.crit || e.down ? 110 : 60);
     if (e.down) {
       this.setFallen(target);
       if (!this.skipping) this.scene.cameras.main.shake(110 / this.speed, 0.006);
     } else if (e.crit && !this.skipping) {
-      this.scene.cameras.main.shake(70 / this.speed, 0.003);
+      this.scene.cameras.main.shake(90 / this.speed, 0.005);
+      const cam = this.scene.cameras.main;
+      const base = cam.zoom;
+      cam.zoomTo(base * 1.04, 70 / this.speed, 'Sine.easeOut', true, (_c: unknown, t: number) => {
+        if (t >= 1) cam.zoomTo(base, 140 / this.speed);
+      });
+    } else if (!this.skipping) {
+      this.scene.cameras.main.shake(50 / this.speed, 0.0018);
     }
   }
 
@@ -336,6 +351,60 @@ export class EngagementView {
         : s.add.circle(x0, y0, 7, color, 0.95).setStrokeStyle(2, 0xffffff, 0.6);
     this.layer.add(obj);
     return this.tween({ targets: obj, x: x1, y: y1, duration: 230, ease: 'Sine.easeIn' }).then(() => obj.destroy());
+  }
+
+  /** 맞는 순간 화면이 잠깐 멈칫한다 (연출 전체가 아주 느려졌다 돌아옴) */
+  private hitStop(ms: number): void {
+    if (this.skipping) return;
+    this.scene.tweens.timeScale = 0.06;
+    window.setTimeout(() => {
+      this.scene.tweens.timeScale = 1;
+    }, ms / this.speed);
+  }
+
+  /** 타격 효과: 근접은 베기 선, 마법은 빛 터짐, 모두 파편이 튄다 */
+  private impactFx(actor: Cell, target: Cell, crit: boolean, magic: boolean): void {
+    if (this.skipping) return;
+    const s = this.scene;
+    const dir = actor.side === 'left' ? 1 : -1;
+    const cx = target.baseX;
+    const cy = target.baseY - 8;
+    const col = magic ? 0xc58aff : crit ? 0xffe066 : 0xffffff;
+    if (!magic) {
+      const g = s.add.graphics().setPosition(cx, cy);
+      g.lineStyle(crit ? 5 : 3, col, 1);
+      g.beginPath();
+      g.arc(0, 0, crit ? 28 : 20, dir > 0 ? -1.1 : Math.PI - 0.5, dir > 0 ? 0.5 : Math.PI + 1.1, false);
+      g.strokePath();
+      g.setAngle(dir * -25);
+      this.layer.add(g);
+      s.tweens.add({ targets: g, alpha: 0, scale: 1.5, angle: dir * 25, duration: 220 / this.speed, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
+    } else {
+      const c = s.add.circle(cx, cy, 8, col, 0.9).setStrokeStyle(2, 0xffffff, 0.8);
+      this.layer.add(c);
+      s.tweens.add({ targets: c, scale: crit ? 3.4 : 2.4, alpha: 0, duration: 260 / this.speed, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
+    }
+    const n = crit ? 9 : 6;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4 + (dir > 0 ? 0.5 : -0.5);
+      const d = 16 + Math.random() * 18;
+      const p = s.add.rectangle(cx, cy, 4, 4, col).setRotation(Math.random() * 3);
+      this.layer.add(p);
+      s.tweens.add({ targets: p, x: cx + Math.cos(a) * d * dir, y: cy + Math.sin(a) * d + 10, alpha: 0, duration: 320 / this.speed, ease: 'Cubic.easeOut', onComplete: () => p.destroy() });
+    }
+  }
+
+  /** 달리기 시작·착지 때 발밑에 먼지 */
+  private dust(c: Cell, dirBack: number): void {
+    if (this.skipping) return;
+    const s = this.scene;
+    const x = c.box.x;
+    const y = c.box.y + UNIT_H / 2 - 2;
+    for (let i = 0; i < 3; i++) {
+      const d = s.add.ellipse(x + dirBack * i * 4, y, 8, 5, 0xc8b898, 0.55);
+      this.layer.add(d);
+      s.tweens.add({ targets: d, x: x + dirBack * (10 + i * 8), y: y - 4 - i * 2, alpha: 0, scaleX: 1.8, duration: 320 / this.speed, onComplete: () => d.destroy() });
+    }
   }
 
   private flash(c: Cell, color: number): void {
