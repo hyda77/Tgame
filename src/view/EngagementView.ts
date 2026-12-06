@@ -12,6 +12,7 @@ import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './
 import { HEAD_VARIANTS, hasPixel, makePixelPuppet } from './pixel';
 import { hasNative, makeNativePuppet, nativeAttack } from './pixelNative';
 import { drawHpBar, makeButton } from './ui';
+import { addBloom, buildStage } from './stage';
 
 /** 교전 무대는 가로 화면(PC 목표). 교전 중에만 화면을 가로로 바꾸고, 끝나면 세로로 되돌린다. */
 const SW = 640;
@@ -83,6 +84,7 @@ export class EngagementView {
   }
 
   private zoom = SCALE;
+  private removeBloom?: () => void;
   private onWindowResize = (): void => this.fitStage();
 
   /** 창의 실제 화면 픽셀 크기에 맞춰 16:9 무대를 그린다 (늘리지 않아서 도트가 깨지지 않는다) */
@@ -101,12 +103,14 @@ export class EngagementView {
   /** 화면을 가로 무대로 바꾼다 */
   private landscape(): void {
     this.fitStage();
+    this.removeBloom = addBloom(this.scene);
     window.addEventListener('resize', this.onWindowResize);
   }
 
   /** 교전이 끝나면 원래 세로 화면으로 되돌린다 */
   private portrait(): void {
     window.removeEventListener('resize', this.onWindowResize);
+    this.removeBloom?.();
     render.scale = SCALE;
     this.scene.scale.setGameSize(W * SCALE, H * SCALE);
     this.scene.cameras.main.setZoom(SCALE).setSize(W * SCALE, H * SCALE).centerOn(W / 2, H / 2);
@@ -114,25 +118,14 @@ export class EngagementView {
 
   // ───────── 화면 만들기 ─────────
 
-  /** 분위기: 저녁 노을 하늘, 먼 언덕, 땅의 명암, 가장자리 어둠 (옥토패스풍 연출) */
-  private atmosphere(): Phaser.GameObjects.Graphics {
+  /** 가장자리 어둠(비네트) */
+  private vignette(): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics();
-    const lerp = (a: number, b: number, t: number) => Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(a), Phaser.Display.Color.ValueToColor(b), 100, t * 100);
-    const col = (a: number, b: number, t: number) => { const c = lerp(a, b, t); return Phaser.Display.Color.GetColor(c.r, c.g, c.b); };
-    // 하늘: 위는 남색, 지평선은 따뜻한 주황
-    for (let y = 0; y < HORIZON; y += 4) g.fillStyle(col(0x1a2036, 0x8a5a3c, y / HORIZON), 1).fillRect(0, y, SW, 4);
-    // 먼 언덕 두 겹
-    g.fillStyle(0x2a2f3c, 1).fillTriangle(-20, HORIZON, 90, 64, 220, HORIZON).fillTriangle(160, HORIZON, 330, 52, 500, HORIZON).fillTriangle(440, HORIZON, 560, 70, 700, HORIZON);
-    g.fillStyle(0x232b2a, 1).fillTriangle(-40, HORIZON, 60, 84, 180, HORIZON).fillTriangle(260, HORIZON, 400, 80, 560, HORIZON).fillTriangle(520, HORIZON, 610, 90, 700, HORIZON);
-    // 땅: 멀수록 밝은 풀빛, 가까울수록 어둡게
-    for (let y = HORIZON; y < SCENE_H; y += 4) g.fillStyle(0x0c120a, 0.04 + 0.22 * ((y - HORIZON) / (SCENE_H - HORIZON))).fillRect(0, y, SW, 4);
-    // 가장자리 어둠(비네트)
     for (let i = 0; i < 8; i++) {
-      const a = 0.08 * (1 - i / 8);
+      const a = 0.09 * (1 - i / 8);
       g.fillStyle(0x000000, a).fillRect(0, 0, 10 + i * 6, SCENE_H).fillRect(SW - 10 - i * 6, 0, 10 + i * 6, SCENE_H);
+      g.fillStyle(0x000000, a * 0.8).fillRect(0, SCENE_H - 8 - i * 5, SW, 8 + i * 5);
     }
-    // 따뜻한 햇살 번짐
-    for (let i = 0; i < 5; i++) g.fillStyle(0xffc27a, 0.035).fillEllipse(SW * 0.78, HORIZON, 120 + i * 50, 40 + i * 22);
     return g;
   }
 
@@ -141,27 +134,27 @@ export class EngagementView {
     this.layer = s.add.container(0, 0).setDepth(60);
     this.layer.add(s.add.rectangle(0, 0, SW, SH, 0x0c0a08, 1).setOrigin(0, 0).setInteractive());
 
-    // 배경: 하늘, 땅, 가운데 선
+    // 배경: 하늘·원경·땅·앞쪽 장식 (stage.ts) + 가장자리 어둠
+    const stage = buildStage(s, this.layer);
     const bg = s.add.graphics();
-    bg.fillStyle(0x1b2430, 1).fillRect(0, 0, SW, SCENE_H);
-    bg.fillStyle(0x2f3b27, 1).fillRect(0, HORIZON, SW, SCENE_H - HORIZON);
-    bg.fillStyle(0x3a4830, 1).fillRect(0, HORIZON, SW, 6);
-    bg.lineStyle(1, 0xffffff, 0.05);
-    for (const y of LANE_Y) bg.lineBetween(0, y + 20, SW, y + 20);
-    bg.lineStyle(1, 0xffffff, 0.12).lineBetween(SW / 2, HORIZON + 14, SW / 2, SCENE_H - 8);
+    bg.lineStyle(1, 0xffffff, 0.1).lineBetween(SW / 2, HORIZON + 14, SW / 2, SCENE_H - 8);
     this.layer.add(bg);
-    this.layer.add(this.atmosphere());
+    this.layer.add(this.vignette());
 
     const player = this.attacker.side === 'player' ? this.attacker : this.defender;
     const enemy = this.attacker.side === 'player' ? this.defender : this.attacker;
     const atkMark = (sq: SquadState) => (sq === this.attacker ? '⚔ ' : '');
-    this.layer.add(txt(s, 10, 8, `${atkMark(player)}${player.name}`, 13, T.accent));
-    this.layer.add(txt(s, SW - 124, 8, `${atkMark(enemy)}${enemy.name}`, 13, T.bad).setOrigin(1, 0));
+    const nameL = txt(s, 10, 8, `${atkMark(player)}${player.name}`, 13, T.accent);
+    const nameR = txt(s, SW - 124, 8, `${atkMark(enemy)}${enemy.name}`, 13, T.bad).setOrigin(1, 0);
+    this.layer.add([nameL, nameR]);
     this.roundText = txt(s, SW / 2, 6, '', 16, T.text, { fontStyle: 'bold' }).setOrigin(0.5, 0);
     this.layer.add(this.roundText);
 
     this.addSquad(player, 'left');
     this.addSquad(enemy, 'right');
+    this.layer.add(stage.front);
+    // 글자는 앞쪽 장식 위로
+    for (const t of [nameL, nameR, this.roundText]) this.layer.bringToTop(t);
 
     this.logText = txt(s, SW / 2, 28, '', 10, T.dim, { wordWrap: { width: 300 }, lineSpacing: 1, align: 'center' }).setOrigin(0.5, 0);
     this.layer.add(this.logText);
