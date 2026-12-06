@@ -8,7 +8,7 @@
 | unit_warrior_idle | assets/art/unit_warrior_idle.png (원본 보관용, 게임에서는 쓰지 않음) | ChatGPT 이미지 생성 (2026-12-05) | 사용자 제작(프롬프트: docs/class-image-prompts.md) | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
 | rig_warrior (부품 10종) | assets/art/rig/warrior/*.png (게임용 아틀라스 public/art/rig/warrior.png) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작(docs/rig-parts-prompt.md) | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
 | modular 몸·머리 시험 5종 | assets/art/modular/ (게임용 축소본 public/art/modular/) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작 | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
-| modular 탱커 공격 동작 9프레임 (anim/tank_attack_*) | assets/art/modular/anim/ (게임용 public/art/modular/anim/) | 사용자가 영상 AI로 만든 GIF에서 배경 제거·정렬 | 사용자 제작 | 영상 생성 도구 약관 확인 필요 (출시 전 재확인) | 가능 (출시 전 약관 재확인) |
+| modular 탱커 공격 동작 11프레임 (anim/tank_attack2_*) | assets/art/modular/anim/ (게임용 public/art/modular/anim/) | 사용자가 영상 AI로 만든 mp4에서 배경 제거·정렬 | 사용자 제작 | 영상 생성 도구 약관 확인 필요 (출시 전 재확인) | 가능 (출시 전 약관 재확인) |
 | modular 탱커 동작 그림 3장 (준비·타격·피격) | assets/art/modular/body_tank_*.png (축소본 public/art/modular/) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작 | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
 | modular 머리 부품 10종 (head_05~14) | assets/art/modular/heads/ (축소본 public/art/modular/) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작 | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
 | modular 클래스 몸 7종 (전사·탱커·창병·도적·궁수·마법사·치유사) | assets/art/modular/body_*.png (축소본 public/art/modular/) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작 | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |

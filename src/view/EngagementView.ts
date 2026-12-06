@@ -266,7 +266,7 @@ export class EngagementView {
     // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다 (그림 캐릭터는 웅크렸다 펴며 뒤로 젖힘)
     const melee = e.type !== 'heal' && skill.reach !== 'ranged';
     const anim = melee ? animFor(actor.m.classId, 'attack') : undefined;
-    if (anim && actor.pup) await this.playFrames(actor, anim.windup, [40, 50, 60, 80, 170]);
+    if (anim && actor.pup) await this.playFrames(actor, anim.windup, [40, 70, 90, 200]);
     else await this.windup(actor, dir);
     if (e.type === 'heal' || skill.reach === 'ranged') actor.pup?.setPose('idle');
 
@@ -298,13 +298,13 @@ export class EngagementView {
       gh.remove();
       this.dust(actor, -dir);
       if (anim && actor.pup) this.swingTrail(actor, dir);
-      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, 1), [30]);
+      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, -1), [35, 35]);
       else actor.pup?.setPose('strike');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
       if (anim && actor.pup) actor.pup.setFrame('attack', anim.strike.at(-1)!);
       this.hit(actor, target, e);
       await this.wait(170);
-      if (anim && actor.pup) void this.playFrames(actor, anim.recover, [110, 130]).then(() => actor.pup?.setPose('idle'));
+      if (anim && actor.pup) void this.playFrames(actor, anim.recover, [100, 90, 90, 100]).then(() => actor.pup?.setPose('idle'));
       else actor.pup?.setPose('idle');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, duration: 170 });
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });

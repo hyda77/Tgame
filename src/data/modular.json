@@ -111,74 +111,90 @@
    "attack": {
     "frames": [
      {
-      "file": "art/modular/anim/tank_attack_0.png",
+      "file": "art/modular/anim/tank_attack2_0.png",
       "head": {
-       "dx": 8,
-       "dy": 9,
+       "dx": 3,
+       "dy": 7,
        "rot": 0
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_1.png",
+      "file": "art/modular/anim/tank_attack2_1.png",
       "head": {
-       "dx": 3,
-       "dy": 15,
-       "rot": 2
+       "dx": 34,
+       "dy": 48,
+       "rot": 6
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_2.png",
+      "file": "art/modular/anim/tank_attack2_2.png",
       "head": {
-       "dx": 11,
-       "dy": 21,
-       "rot": 4
+       "dx": 100,
+       "dy": 32,
+       "rot": 10
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_3.png",
+      "file": "art/modular/anim/tank_attack2_3.png",
       "head": {
-       "dx": 45,
-       "dy": 35,
-       "rot": 8
+       "dx": 160,
+       "dy": 23,
+       "rot": 10
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_4.png",
+      "file": "art/modular/anim/tank_attack2_4.png",
       "head": {
-       "dx": 51,
-       "dy": 33,
-       "rot": 8
+       "dx": 81,
+       "dy": 48,
+       "rot": -8
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_5.png",
+      "file": "art/modular/anim/tank_attack2_5.png",
       "head": {
-       "dx": 66,
-       "dy": 7,
-       "rot": -10
+       "dx": 50,
+       "dy": 95,
+       "rot": -16
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_6.png",
+      "file": "art/modular/anim/tank_attack2_6.png",
       "head": {
-       "dx": 19,
-       "dy": 29,
+       "dx": 113,
+       "dy": 142,
+       "rot": -18
+      }
+     },
+     {
+      "file": "art/modular/anim/tank_attack2_7.png",
+      "head": {
+       "dx": 122,
+       "dy": 149,
+       "rot": -18
+      }
+     },
+     {
+      "file": "art/modular/anim/tank_attack2_8.png",
+      "head": {
+       "dx": 69,
+       "dy": 116,
        "rot": -14
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_7.png",
+      "file": "art/modular/anim/tank_attack2_9.png",
       "head": {
-       "dx": 22,
-       "dy": 19,
+       "dx": 34,
+       "dy": 41,
        "rot": -6
       }
      },
      {
-      "file": "art/modular/anim/tank_attack_8.png",
+      "file": "art/modular/anim/tank_attack2_10.png",
       "head": {
-       "dx": 5,
-       "dy": 5,
+       "dx": -75,
+       "dy": 16,
        "rot": 0
       }
      }
@@ -187,16 +203,18 @@
      0,
      1,
      2,
-     3,
-     4
+     3
     ],
     "strike": [
+     4,
      5,
      6
     ],
     "recover": [
      7,
-     8
+     8,
+     9,
+     10
     ]
    }
   }
