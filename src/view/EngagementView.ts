@@ -20,20 +20,21 @@ const SH = 360;
 const SCENE_H = SH;
 const UNIT_W = 30;
 const UNIT_H = 36;
-/** 이름·체력 줄은 머리 위에 둔다 (칸 중심 기준, 위쪽이 음수) */
-const LAB_Y = -80;
+/** 체력 줄은 발 바로 아래에 둔다 (칸 중심 기준). 이름은 그림이 가려지지 않게 화면에 그리지 않는다 */
+const LAB_Y = 20;
 /** 그림이 있는 용병의 키(칸 중심 기준 위로 얼마나 솟는지는 SPR_TOP) */
 const SPR_H = 74;
 const SPR_TOP = -54;
 /** 도트 원화(키가 더 큼)의 머리 위 끝 */
 const NATIVE_TOP = -64;
 /** 칸별 자리 [x, 발 y]: 줄 맞추지 않고 앞뒤 깊이와 간격을 일부러 들쭉날쭉하게 둔다. 아군은 왼쪽, 적은 오른쪽(서로 다르게). */
+/** 발 위치(무대 좌표). 팀이 앞쪽을 향한 대각선 화살표 모양으로 서고, 앞뒤로 조금 겹쳐도 된다 */
 const SLOTS: Record<'left'|'right', Array<Array<[number,number]>>> = {
-  left:  [[[268,206],[236,272],[272,336]], [[124,176],[92,242],[128,308]]],
-  right: [[[640-262,212],[640-232,278],[640-268,336]], [[640-116,182],[640-88,248],[640-124,312]]],
+  left:  [[[236,214],[204,282],[258,342]], [[84,186],[48,252],[90,336]]],
+  right: [[[404,222],[438,290],[384,346]], [[556,182],[594,248],[552,338]]],
 };
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
-const STRIKE_GAP: Record<string, number> = { melee: 36, mid: 76, infiltrate: 26 };
+const STRIKE_GAP: Record<string, number> = { melee: 58, mid: 100, infiltrate: 44 };
 
 type Side = 'left' | 'right';
 
@@ -209,8 +210,8 @@ export class EngagementView {
           shadow.fillRect(3 - w, UNIT_H / 2 - 3 + dy, w * 2, 1);
         }
       };
-      ring(17, 4, 0.22);
-      ring(12, 3, 0.4);
+      ring(26, 5, 0.22);
+      ring(18, 4, 0.4);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
       const seedId = side === 'left' ? m.defId : m.uid;
       const headNo = headFor(seedId, 0, HEAD_COUNT);
@@ -227,9 +228,9 @@ export class EngagementView {
         body.setVisible(false);
       }
       const top = pup ? (pup.native ? NATIVE_TOP : SPR_TOP) : -UNIT_H / 2;
-      const name = txt(s, 0, LAB_Y, `${m.isHero ? '★' : ''}${m.name}`, 9, T.text).setOrigin(0.5, 0);
+      const name = txt(s, 0, LAB_Y, `${m.isHero ? '★' : ''}${m.name}`, 9, T.text).setOrigin(0.5, 0).setVisible(false);
       const hpG = s.add.graphics();
-      const hpText = txt(s, 21, LAB_Y + 14, '', 8, T.dim).setOrigin(0, 0.5);
+      const hpText = txt(s, 23, LAB_Y + 2, '', 8, T.dim).setOrigin(0, 0.5);
       const box = s.add.container(x, y, pup ? [shadow, body, pup.puppet] : [shadow, body]);
       const lab = s.add.container(x, y, [name, hpG, hpText]);
       this.layer.add([box, lab]);
@@ -261,7 +262,7 @@ export class EngagementView {
 
   private drawHp(c: Cell): void {
     c.hpG.clear();
-    drawHpBar(c.hpG, -18, LAB_Y + 12, 36, 4, c.hp / c.m.maxHp);
+    drawHpBar(c.hpG, -20, LAB_Y, 40, 4, c.hp / c.m.maxHp);
     c.hpText.setText(c.hp > 0 ? `${c.hp}` : '중상');
     c.hpText.setColor(c.hp > 0 ? T.dim : T.bad);
   }
