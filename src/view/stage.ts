@@ -60,21 +60,14 @@ function pine(g: Phaser.GameObjects.Graphics, x: number, y: number, h: number, c
 
 /** 빛줄기와 떠다니는 먼지 */
 function lightFx(scene: Phaser.Scene, R: () => number): Phaser.GameObjects.GameObject[] {
-  // 달빛 기둥: 위에서 땅으로 비스듬히 내려오는 차가운 빛 (더하기 합성)
   const rays = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-  for (let i = 0; i < 7; i++) {
-    const w = 18 + i * 9;
-    rays.fillStyle(0x9cc4ff, 0.02).fillTriangle(176 - w * 0.3, -6, 176 + w * 0.3, -6, 262 + w, STAGE_H - 70).fillTriangle(176 - w * 0.3, -6, 262 - w, STAGE_H - 70, 262 + w, STAGE_H - 70);
-  }
-  // 땅 위로 깔리는 옅은 안개
-  for (let i = 0; i < 8; i++) rays.fillStyle(0x7aa0d8, 0.018).fillEllipse(STAGE_W / 2, 262 + i * 6, 620 - i * 40, 40 + i * 8);
-  // 빛이 닿는 땅의 둥근 얼룩
-  for (let i = 0; i < 6; i++) rays.fillStyle(0xaed0ff, 0.03).fillEllipse(262, 296, 60 + i * 34, 14 + i * 7);
+  // 옅은 땅안개
+  for (let i = 0; i < 6; i++) rays.fillStyle(0xdfe6ee, 0.02).fillEllipse(STAGE_W / 2, 250 + i * 8, 640 - i * 40, 36 + i * 8);
 
   // 떠다니는 먼지 / 반딧불: 천천히 위아래로 흔들린다
   const motes: Phaser.GameObjects.GameObject[] = [];
   for (let i = 0; i < 28; i++) {
-    const dot = scene.add.circle(R() * STAGE_W, 40 + R() * (STAGE_H - 70), 0.8 + R() * 0.8, i % 3 === 0 ? 0xffe9a8 : 0xbcd8ff, 0.55).setBlendMode(Phaser.BlendModes.ADD);
+    const dot = scene.add.circle(R() * STAGE_W, 40 + R() * (STAGE_H - 70), 0.8 + R() * 0.8, i % 3 === 0 ? 0xffe9a8 : 0xffffff, 0.4).setBlendMode(Phaser.BlendModes.ADD);
     scene.tweens.add({ targets: dot, y: dot.y - 10 - R() * 14, x: dot.x + (R() - 0.5) * 24, alpha: 0.12, duration: 2600 + R() * 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: R() * 2000 });
     motes.push(dot);
   }
@@ -89,9 +82,9 @@ export interface Stage {
 
 const BG_KEY = 'stage:bg';
 /** 장면의 푸른 달빛에 맞춰 캐릭터 색에 곱하는 색 (밝고 따뜻한 원래 색을 차갑고 어둡게) */
-export const STAGE_TINT = 0xa9b6e6;
+export const STAGE_TINT = 0xf2f0f6;
 export function preloadStage(scene: Phaser.Scene): void {
-  scene.load.image(BG_KEY, 'art/bg/battle_night.png');
+  scene.load.image(BG_KEY, 'art/bg/battle_mist.png');
 }
 
 /** PixelLab 배경 그림 */
@@ -100,7 +93,7 @@ function paintedBackdrop(scene: Phaser.Scene, host: Phaser.GameObjects.Container
   host.add(scene.add.image(0, 0, BG_KEY).setOrigin(0, 0));
   // 땅 쪽을 살짝 어둡게 눌러 발밑 그림자와 글자가 잘 보이게
   const shade = scene.add.graphics();
-  for (let y = 230; y < STAGE_H; y += 4) shade.fillStyle(0x04060c, 0.04 + 0.16 * ((y - 230) / (STAGE_H - 230))).fillRect(0, y, STAGE_W, 4);
+  for (let y = 230; y < STAGE_H; y += 4) shade.fillStyle(0x1a1208, 0.02 + 0.08 * ((y - 230) / (STAGE_H - 230))).fillRect(0, y, STAGE_W, 4);
   host.add(shade);
 }
 
@@ -207,7 +200,7 @@ export function buildStage(scene: Phaser.Scene, host: Phaser.GameObjects.Contain
 export function addBloom(scene: Phaser.Scene): (() => void) | undefined {
   if (!isWebGL(scene)) return undefined;
   try {
-    const [fx] = Phaser.Actions.AddEffectBloom(scene.cameras.main, { blurSteps: 3, blurQuality: 1, blendAmount: 0.45, threshold: 0.8 } as never) as unknown as Array<{ parallelFilters: { destroy(): void } }>;
+    const [fx] = Phaser.Actions.AddEffectBloom(scene.cameras.main, { blurSteps: 3, blurQuality: 1, blendAmount: 0.3, threshold: 0.93 } as never) as unknown as Array<{ parallelFilters: { destroy(): void } }>;
     return () => fx.parallelFilters.destroy();
   } catch {
     return undefined; // 지원하지 않는 환경이면 효과 없이 진행

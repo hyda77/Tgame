@@ -25,13 +25,17 @@ const SPR_H = 74;
 const SPR_TOP = -54;
 /** 도트 원화(키가 더 큼)의 머리 위 끝 */
 const NATIVE_TOP = -64;
-/** 줄(앞/뒤)별 x 위치, 칸(0~2)별 y 위치. 뒷줄은 살짝 위로 올려 엇갈리게 한다. */
-const X_FRONT = 246;
-const X_BACK = 126;
-/** 세 칸은 위(뒤)에서 아래(앞)로 대각선으로 선다: 칸마다 y는 내려가고 x는 중앙 쪽으로 다가온다 */
-const LANE_Y = [238, 278, 318];
-const LANE_DX = [-46, 0, 46];
-const BACK_SHIFT = -9;
+/** 칸별 자리 [x, 발 y]: 줄 맞추지 않고 앞뒤 깊이와 간격을 일부러 들쭉날쭉하게 둔다. 아군은 왼쪽, 적은 오른쪽(서로 다르게). */
+const SLOTS: Record<'left' | 'right', Array<Array<[number, number]>>> = {
+  left: [
+    [[238, 258], [204, 298], [252, 332]],
+    [[126, 266], [92, 306], [150, 334]],
+  ],
+  right: [
+    [[640 - 230, 264], [640 - 266, 302], [640 - 214, 334]],
+    [[640 - 118, 258], [640 - 150, 300], [640 - 96, 330]],
+  ],
+};
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
 const STRIKE_GAP: Record<string, number> = { melee: 36, mid: 76, infiltrate: 26 };
 
@@ -123,6 +127,8 @@ export class EngagementView {
   /** 가장자리 어둠(비네트) */
   private vignette(): Phaser.GameObjects.Graphics {
     const g = this.scene.add.graphics();
+    // 위쪽 글자가 밝은 하늘에서도 읽히게 위를 살짝 어둡게
+    for (let i = 0; i < 30; i++) g.fillStyle(0x0a0c14, 0.018).fillRect(0, 0, SW, 8 + i * 2);
     for (let i = 0; i < 8; i++) {
       const a = 0.09 * (1 - i / 8);
       g.fillStyle(0x000000, a).fillRect(0, 0, 10 + i * 6, SCENE_H).fillRect(SW - 10 - i * 6, 0, 10 + i * 6, SCENE_H);
@@ -158,7 +164,7 @@ export class EngagementView {
     for (const c of sorted) this.layer.bringToTop(c.box);
     // 발밑에 옅은 안개를 깔아 땅에 서 있는 느낌을 준다
     const mist = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    for (const c of sorted) for (let i = 0; i < 4; i++) mist.fillStyle(0x7aa0d8, 0.045).fillEllipse(c.baseX + 4, c.baseY + UNIT_H / 2 - 3, 70 - i * 12, 12 - i * 2);
+    for (const c of sorted) for (let i = 0; i < 4; i++) mist.fillStyle(0xdfe6ee, 0.03).fillEllipse(c.baseX + 4, c.baseY + UNIT_H / 2 - 3, 70 - i * 12, 12 - i * 2);
     this.layer.add(mist);
     for (const c of sorted) this.layer.bringToTop(c.lab);
     this.layer.add(stage.front);
@@ -179,11 +185,9 @@ export class EngagementView {
   }
 
   private pos(m: MercState, side: Side, sq?: SquadState): { x: number; y: number } {
-    const front = m.row === 0;
-    const dx = front ? X_FRONT : X_BACK;
-    const sx = dx + LANE_DX[m.col];
-    let x = side === 'left' ? sx : SW - sx;
-    let y = LANE_Y[m.col] + (front ? 0 : BACK_SHIFT);
+    const [sx, feet] = SLOTS[side][m.row === 0 ? 0 : 1][m.col];
+    let x = sx;
+    let y = feet - (UNIT_H / 2 - 2);
     // 소형 두 마리가 한 칸에 서면 위아래로 살짝 어긋나게 그린다
     const mates = sq?.members.filter((o) => o.row === m.row && o.col === m.col) ?? [];
     if (mates.length > 1) {
@@ -204,7 +208,7 @@ export class EngagementView {
       const { x, y } = at;
       const color = artColor(data, m.art);
       // 달빛은 왼쪽 위에서 오니, 그림자는 오른쪽 아래로 길게 눕는다
-      const shadow = s.add.ellipse(8, UNIT_H / 2 - 1, UNIT_W + 22, 9, 0x03060f, 0.55);
+      const shadow = s.add.ellipse(8, UNIT_H / 2 - 1, UNIT_W + 22, 9, 0x201810, 0.45);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
       const seedId = side === 'left' ? m.defId : m.uid;
       const headNo = headFor(seedId, 0, HEAD_COUNT);
