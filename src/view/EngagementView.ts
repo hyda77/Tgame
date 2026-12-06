@@ -20,6 +20,8 @@ const SH = 360;
 const SCENE_H = SH;
 const UNIT_W = 30;
 const UNIT_H = 36;
+/** 이름·체력 줄은 머리 위에 둔다 (칸 중심 기준, 위쪽이 음수) */
+const LAB_Y = -80;
 /** 그림이 있는 용병의 키(칸 중심 기준 위로 얼마나 솟는지는 SPR_TOP) */
 const SPR_H = 74;
 const SPR_TOP = -54;
@@ -27,8 +29,8 @@ const SPR_TOP = -54;
 const NATIVE_TOP = -64;
 /** 칸별 자리 [x, 발 y]: 줄 맞추지 않고 앞뒤 깊이와 간격을 일부러 들쭉날쭉하게 둔다. 아군은 왼쪽, 적은 오른쪽(서로 다르게). */
 const SLOTS: Record<'left'|'right', Array<Array<[number,number]>>> = {
-  left:  [[[252,206],[220,272],[256,336]], [[108,176],[76,242],[112,308]]],
-  right: [[[640-246,212],[640-216,278],[640-252,336]], [[640-100,182],[640-72,248],[640-108,312]]],
+  left:  [[[268,206],[236,272],[272,336]], [[124,176],[92,242],[128,308]]],
+  right: [[[640-262,212],[640-232,278],[640-268,336]], [[640-116,182],[640-88,248],[640-124,312]]],
 };
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
 const STRIKE_GAP: Record<string, number> = { melee: 36, mid: 76, infiltrate: 26 };
@@ -225,9 +227,9 @@ export class EngagementView {
         body.setVisible(false);
       }
       const top = pup ? (pup.native ? NATIVE_TOP : SPR_TOP) : -UNIT_H / 2;
-      const name = txt(s, 0, UNIT_H / 2 + 3, `${m.isHero ? '★' : ''}${m.name}`, 9, T.text).setOrigin(0.5, 0);
+      const name = txt(s, 0, LAB_Y, `${m.isHero ? '★' : ''}${m.name}`, 9, T.text).setOrigin(0.5, 0);
       const hpG = s.add.graphics();
-      const hpText = txt(s, 21, UNIT_H / 2 + 19, '', 8, T.dim).setOrigin(0, 0.5);
+      const hpText = txt(s, 21, LAB_Y + 14, '', 8, T.dim).setOrigin(0, 0.5);
       const box = s.add.container(x, y, pup ? [shadow, body, pup.puppet] : [shadow, body]);
       const lab = s.add.container(x, y, [name, hpG, hpText]);
       this.layer.add([box, lab]);
@@ -259,7 +261,7 @@ export class EngagementView {
 
   private drawHp(c: Cell): void {
     c.hpG.clear();
-    drawHpBar(c.hpG, -18, UNIT_H / 2 + 17, 36, 4, c.hp / c.m.maxHp);
+    drawHpBar(c.hpG, -18, LAB_Y + 12, 36, 4, c.hp / c.m.maxHp);
     c.hpText.setText(c.hp > 0 ? `${c.hp}` : '중상');
     c.hpText.setColor(c.hp > 0 ? T.dim : T.bad);
   }
