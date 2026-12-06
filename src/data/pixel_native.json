@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 시험용 도트 탱커 1명 (PixelLab 생성, 남동쪽 3/4 방향). 다른 직업도 같은 형식으로 늘린다. 프레임은 84x84 캔버스.",
+  "_todo": "TODO(기획 미정): 시험용 도트 원화 7직업 (PixelLab 생성, 남동쪽 3/4 방향, 각 직업 1명). 프레임은 84x84 캔버스.",
   "canvas": 84,
   "feetY": 72,
   "scale": 1.4,
@@ -27,6 +27,176 @@
         ],
         "recover": [
           11,
+          12
+        ]
+      },
+      "hurtHold": 4
+    },
+    "warrior": {
+      "frames": {
+        "idle": 9,
+        "attack": 13,
+        "hurt": 9,
+        "death": 11
+      },
+      "idleMs": 150,
+      "attack": {
+        "windup": [
+          0,
+          2,
+          3,
+          4,
+          6
+        ],
+        "strike": [
+          7,
+          8
+        ],
+        "recover": [
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "hurtHold": 4
+    },
+    "spearman": {
+      "frames": {
+        "idle": 9,
+        "attack": 13,
+        "hurt": 9,
+        "death": 11
+      },
+      "idleMs": 150,
+      "attack": {
+        "windup": [
+          0,
+          2,
+          4,
+          5,
+          6
+        ],
+        "strike": [
+          7,
+          8
+        ],
+        "recover": [
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "hurtHold": 4
+    },
+    "rogue": {
+      "frames": {
+        "idle": 9,
+        "attack": 13,
+        "hurt": 9,
+        "death": 11
+      },
+      "idleMs": 150,
+      "attack": {
+        "windup": [
+          0,
+          2,
+          4,
+          6,
+          7
+        ],
+        "strike": [
+          8,
+          9
+        ],
+        "recover": [
+          10,
+          11,
+          12
+        ]
+      },
+      "hurtHold": 4
+    },
+    "archer": {
+      "frames": {
+        "idle": 9,
+        "attack": 13,
+        "hurt": 9,
+        "death": 11
+      },
+      "idleMs": 150,
+      "attack": {
+        "windup": [
+          0,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "strike": [
+          7,
+          8
+        ],
+        "recover": [
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "hurtHold": 4
+    },
+    "mage": {
+      "frames": {
+        "idle": 9,
+        "attack": 13,
+        "hurt": 9,
+        "death": 11
+      },
+      "idleMs": 150,
+      "attack": {
+        "windup": [
+          0,
+          1,
+          2,
+          4,
+          6,
+          8
+        ],
+        "strike": [
+          10,
+          11
+        ],
+        "recover": [
+          12
+        ]
+      },
+      "hurtHold": 4
+    },
+    "healer": {
+      "frames": {
+        "idle": 9,
+        "attack": 13,
+        "hurt": 9,
+        "death": 11
+      },
+      "idleMs": 150,
+      "attack": {
+        "windup": [
+          0,
+          2,
+          3,
+          5,
+          7,
+          8
+        ],
+        "strike": [
+          9,
+          11
+        ],
+        "recover": [
           12
         ]
       },

@@ -17,3 +17,5 @@
 시제품 1차는 그림 없이 네모·글자·막대만 쓴다. 전사 그림 2장은 아직 「연출 시험」 화면에서만 쓴다.
 | 도트 변환 스프라이트 (public/art/pix/*) | 기존 몸·머리·동작 그림을 tools/art/pixelize.py로 도트화한 파생물 (원본 출처·약관 동일) | 임시 |
 | 도트 탱커 원화 (public/art/pix/native/tank_*, assets/art/pixellab/tank_e/*) | PixelLab(pixellab.ai)로 사용자 구독 계정에서 생성. 약관: https://pixellab.ai/termsofservice (상업 이용 가능·생성물로 다른 AI 학습 금지, 출시 전 재확인) | 임시 |
+
+- PixelLab 생성물 추가: 전사·창병·도적·궁수·마법사·치유사 6직업 도트 원화(시험용, `assets/art/pixellab/<직업>/`). 이용 조건은 위 PixelLab 행과 동일.
