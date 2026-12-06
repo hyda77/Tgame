@@ -36,7 +36,7 @@ export function preloadRig(scene: Phaser.Scene, id: string): void {
 }
 
 /** 쉬는 자세의 기준 값 */
-const REST: Pose = { lean: 0, x: 0, y: 0, armSword: 0, sword: 38, armShield: 0, head: 0, cape: 0, scarf: 0, legFront: 0, legBack: 0 };
+const REST: Pose = { lean: 0, x: 0, y: 0, drop: 0, armSword: 0, sword: 38, armShield: 0, head: 0, cape: 0, scarf: 0, legFront: 0, legBack: 0 };
 
 export class Rig {
   /** 위치·크기·방향 (컨테이너 대신 직접 계산한다) */
@@ -115,10 +115,10 @@ export class Rig {
     const d = this.d;
     const t = time / 1000 + this.phase;
     const idle = this.idleOn ? 1 : 0;
-    const s = Math.sin(t * 2.4) * idle;
-    const s2 = Math.sin(t * 2.4 - 0.8) * idle;
+    const s = Math.sin(t * 2.6) * idle;
+    const s2 = Math.sin(t * 2.6 - 0.9) * idle;
     const P = this.pose;
-    const lean = P.lean + s * 0.8;
+    const lean = P.lean + s * 1.6;
     const fx = d.feet[0];
     const fy = d.feet[1];
     const hip = d.hip;
@@ -143,6 +143,7 @@ export class Rig {
       x += own.dx;
       y += own.dy;
       if (d.upper.includes(name)) {
+        y += P.drop;
         const a = lean * RAD;
         const vx = x - hip[0];
         const vy = y - hip[1];
@@ -159,8 +160,10 @@ export class Rig {
       const sx = R.flip ? -1 : 1;
       im.setPosition(R.x + (r.x - fx + P.x) * R.k * sx, R.y + (r.y - fy + P.y) * R.k);
       im.setRotation(r.rot * RAD * sx);
+      if (name === 'sword') im.setDepth(R.depth * 100 + (P.armSword < -5 ? d.order.length + 0.5 : d.order.indexOf('sword')));
+      if (name === 'arm_sword') im.setDepth(R.depth * 100 + d.order.indexOf('torso') + (P.armSword < -5 ? 0.5 : -0.5) + (P.armSword < -5 ? 0 : 0));
       const base = R.k / d.texScale;
-      im.setScale(base, name === 'torso' ? base * (1 + s * 0.008) : base);
+      im.setScale(base, name === 'torso' ? base * (1 + s * 0.014) : base);
     }
   }
 
@@ -169,17 +172,17 @@ export class Rig {
     const P = this.pose;
     switch (name) {
       case 'head':
-        return { dx: 0, dy: s2 * 3, rot: P.head + s2 * 0.8 };
+        return { dx: 0, dy: s2 * 6, rot: P.head + s2 * 1.6 };
       case 'arm_sword':
-        return { dx: 0, dy: 0, rot: P.armSword + s2 * 1.2 };
+        return { dx: 0, dy: 0, rot: P.armSword + s2 * 2.4 };
       case 'sword':
         return { dx: 0, dy: 0, rot: P.sword - 38 + 0 };
       case 'arm_shield':
-        return { dx: 0, dy: 0, rot: P.armShield + s * 1.2 };
+        return { dx: 0, dy: 0, rot: P.armShield + s * 2.4 };
       case 'cape':
-        return { dx: 0, dy: 0, rot: P.cape + s2 * 2.5 };
+        return { dx: 0, dy: 0, rot: P.cape + s2 * 4 };
       case 'scarf':
-        return { dx: 0, dy: 0, rot: P.scarf + s2 * 1.5 };
+        return { dx: 0, dy: 0, rot: P.scarf + s2 * 3 };
       case 'leg_front':
         return { dx: 0, dy: 0, rot: P.legFront };
       case 'leg_back':
@@ -187,6 +190,12 @@ export class Rig {
       default:
         return { dx: 0, dy: 0, rot: 0 };
     }
+  }
+
+  /** 점검용: 포즈를 바로 지정하고 숨쉬기를 끈다 */
+  debugPose(p: Pose): void {
+    this.idleOn = false;
+    Object.assign(this.pose, REST, p);
   }
 
   /** 포즈 값을 목표로 부드럽게 바꾼다 */
@@ -200,23 +209,55 @@ export class Rig {
     return new Promise((res) => this.scene.time.delayedCall(ms, () => res()));
   }
 
-  /** 공격: 뒤로 젖혔다가 앞으로 휘두르고 돌아온다. 휘두르는 순간(hit)에 콜백이 불린다 */
+  /** 공격: 몸을 낮추고 검을 머리 위로 들었다가, 크게 휘둘러 내리치고 돌아온다. 맞는 순간(hit)에 콜백이 불린다 */
   async attack(onHit?: () => void): Promise<void> {
-    const dir = this.flipped ? -1 : 1;
-    void dir;
-    await this.to({ lean: -7, x: -28, armSword: 78, sword: -130, armShield: 10, head: -3, cape: 8 }, 230, 'Sine.easeOut');
-    await this.wait(40);
-    const strike = this.to({ lean: 10, x: 40, armSword: -62, sword: 12, armShield: -14, head: 5, cape: -10 }, 120, 'Cubic.easeIn');
-    this.scene.time.delayedCall(80, () => onHit?.());
+    // 1) 준비: 몸을 낮추고 뒤로 젖히며 검을 머리 위로
+    await this.to({ lean: -9, x: -90, drop: 40, armSword: 138, sword: -150, armShield: 18, head: -6, cape: 14, legFront: 10, legBack: -8 }, 260, 'Sine.easeOut');
+    await this.wait(60);
+    // 2) 내리치기: 앞으로 튀어나가며 크게 휘두름
+    const strike = this.to({ lean: 15, x: 140, drop: 10, armSword: -34, sword: -6, armShield: -18, head: 7, cape: -26, legFront: -16, legBack: 12 }, 130, 'Cubic.easeIn');
+    this.scene.time.delayedCall(70, () => {
+      this.slash();
+      onHit?.();
+    });
     await strike;
-    await this.wait(110);
-    await this.to({ ...REST }, 340, 'Sine.easeInOut');
+    // 3) 여운: 살짝 더 나갔다가 멈칫
+    await this.to({ lean: 12, x: 160, drop: 14, armSword: -44, sword: 4, cape: -34 }, 90, 'Sine.easeOut');
+    await this.wait(120);
+    // 4) 복귀
+    await this.to({ ...REST }, 380, 'Back.easeOut');
   }
 
-  /** 맞았을 때 움찔 */
+  /** 맞았을 때 크게 움찔하며 뒤로 밀린다 */
   async hit(): Promise<void> {
-    await this.to({ lean: -10, x: -22, head: -9, cape: 12, armSword: 8, armShield: 6 }, 90, 'Sine.easeOut');
-    await this.to({ ...REST }, 260, 'Sine.easeOut');
+    await this.to({ lean: -16, x: -150, drop: 26, head: -14, cape: 20, armSword: 16, armShield: 12, legFront: 8, legBack: -6 }, 80, 'Sine.easeOut');
+    await this.wait(50);
+    await this.to({ ...REST }, 340, 'Back.easeOut');
+  }
+
+  /** 검 궤적 이펙트 (초승달 모양이 번쩍하고 사라진다) */
+  private slash(): void {
+    const R = this.root;
+    const sx = R.flip ? -1 : 1;
+    const g = this.scene.add.graphics();
+    const cx = this.d.hip[0] - this.d.feet[0] + 40;
+    const cy = this.d.hip[1] - this.d.feet[1] - 280;
+    const pts: Phaser.Math.Vector2[] = [];
+    const a0 = -118 * RAD;
+    const a1 = 38 * RAD;
+    const n = 18;
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + ((a1 - a0) * i) / n;
+      pts.push(new Phaser.Math.Vector2(R.x + (cx + Math.cos(a) * 430) * R.k * sx, R.y + (cy + Math.sin(a) * 430) * R.k));
+    }
+    for (let i = n; i >= 0; i--) {
+      const a = a0 + ((a1 - a0) * i) / n;
+      const w = 1 - Math.abs(i / n - 0.5) * 1.2;
+      pts.push(new Phaser.Math.Vector2(R.x + (cx + Math.cos(a) * (430 - 70 * w)) * R.k * sx, R.y + (cy + Math.sin(a) * (430 - 70 * w)) * R.k));
+    }
+    g.fillStyle(0xfff0c8, 0.9).fillPoints(pts, true);
+    g.setDepth(R.depth * 100 + 99);
+    this.scene.tweens.add({ targets: g, alpha: 0, duration: 230, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
   }
 
   /** 앞으로 이동(걷기 달리기) */

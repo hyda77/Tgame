@@ -35,6 +35,11 @@ export class ArtTestScene extends Phaser.Scene {
       r.tint(FOE);
       return r;
     });
+    if (import.meta.env.DEV && location.hash === '#big') {
+      const big = new Rig(this, 'warrior', W / 2 - 30, 500, 300);
+      big.setDepth(99);
+      (window as unknown as { __rig: Rig }).__rig = big;
+    }
     ally.forEach((r, i) => r.setDepth(10 - i));
     foe.forEach((r, i) => r.setDepth(10 - i));
 
@@ -55,7 +60,9 @@ export class ArtTestScene extends Phaser.Scene {
     const back = d === a ? null : d;
     await a.attack(() => {
       back?.flash(90, back.flip ? FOE : null);
-      this.cameras.main.shake(110, 0.004);
+      this.cameras.main.shake(140, 0.008);
+      this.tweens.timeScale = 0.08;
+      window.setTimeout(() => (this.tweens.timeScale = 1), 70);
       void back?.hit();
     });
     await new Promise<void>((res) => {
