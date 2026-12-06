@@ -6,23 +6,28 @@ import Phaser from 'phaser';
 import type { EngagementEvent, EngagementResult, MercState, SquadState } from '../core/types';
 import { artColor } from './art';
 import { data, idx } from './context';
-import { C, H, T, W, txt } from './theme';
+import { C, H, SCALE, T, W, txt } from './theme';
 import { headFor } from '../core/appearance';
 import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './modular';
 import { HEAD_VARIANTS, hasPixel, makePixelPuppet } from './pixel';
 import { drawHpBar, makeButton } from './ui';
 
-const SCENE_H = 372; // 장면 영역 높이 (아래는 기록)
+/** 교전 무대는 가로 화면(PC 목표). 교전 중에만 화면을 가로로 바꾸고, 끝나면 세로로 되돌린다. */
+const SW = 640;
+const SH = 360;
+const SCENE_H = SH;
+/** 지평선(하늘과 땅의 경계) 높이 */
+const HORIZON = 110;
 const UNIT_W = 30;
 const UNIT_H = 36;
 /** 그림이 있는 용병의 키(칸 중심 기준 위로 얼마나 솟는지는 SPR_TOP) */
-const SPR_H = 72;
-const SPR_TOP = -52;
+const SPR_H = 74;
+const SPR_TOP = -54;
 /** 줄(앞/뒤)별 x 위치, 칸(0~2)별 y 위치. 뒷줄은 살짝 위로 올려 엇갈리게 한다. */
-const X_FRONT = 112;
-const X_BACK = 44;
-const LANE_Y = [140, 218, 296];
-const BACK_SHIFT = -26;
+const X_FRONT = 215;
+const X_BACK = 105;
+const LANE_Y = [186, 254, 322];
+const BACK_SHIFT = -22;
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
 const STRIKE_GAP: Record<string, number> = { melee: 36, mid: 76, infiltrate: 26 };
 
@@ -63,6 +68,7 @@ export class EngagementView {
 
   /** 재생이 끝나고 사용자가 '확인'을 누르면 끝나는 약속 */
   async play(): Promise<void> {
+    this.landscape();
     this.build();
     this.say(`${this.attacker.name} → ${this.defender.name} 교전 시작`);
     await this.wait(400);
@@ -73,6 +79,18 @@ export class EngagementView {
     await this.showEnd();
   }
 
+  /** 화면을 가로 무대 크기로 바꾼다 */
+  private landscape(): void {
+    this.scene.scale.setGameSize(SW * SCALE, SH * SCALE);
+    this.scene.cameras.main.setZoom(SCALE).setSize(SW * SCALE, SH * SCALE).centerOn(SW / 2, SH / 2);
+  }
+
+  /** 교전이 끝나면 원래 세로 화면으로 되돌린다 */
+  private portrait(): void {
+    this.scene.scale.setGameSize(W * SCALE, H * SCALE);
+    this.scene.cameras.main.setZoom(SCALE).setSize(W * SCALE, H * SCALE).centerOn(W / 2, H / 2);
+  }
+
   // ───────── 화면 만들기 ─────────
 
   /** 분위기: 저녁 노을 하늘, 먼 언덕, 땅의 명암, 가장자리 어둠 (옥토패스풍 연출) */
@@ -81,35 +99,35 @@ export class EngagementView {
     const lerp = (a: number, b: number, t: number) => Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(a), Phaser.Display.Color.ValueToColor(b), 100, t * 100);
     const col = (a: number, b: number, t: number) => { const c = lerp(a, b, t); return Phaser.Display.Color.GetColor(c.r, c.g, c.b); };
     // 하늘: 위는 남색, 지평선은 따뜻한 주황
-    for (let y = 0; y < 96; y += 4) g.fillStyle(col(0x1a2036, 0x8a5a3c, y / 96), 1).fillRect(0, y, W, 4);
+    for (let y = 0; y < HORIZON; y += 4) g.fillStyle(col(0x1a2036, 0x8a5a3c, y / HORIZON), 1).fillRect(0, y, SW, 4);
     // 먼 언덕 두 겹
-    g.fillStyle(0x2a2f3c, 1).fillTriangle(-20, 96, 70, 66, 160, 96).fillTriangle(120, 96, 230, 58, 340, 96).fillTriangle(280, 96, 350, 72, 400, 96);
-    g.fillStyle(0x232b2a, 1).fillTriangle(-40, 96, 40, 80, 120, 96).fillTriangle(180, 96, 270, 78, 360, 96);
+    g.fillStyle(0x2a2f3c, 1).fillTriangle(-20, HORIZON, 90, 64, 220, HORIZON).fillTriangle(160, HORIZON, 330, 52, 500, HORIZON).fillTriangle(440, HORIZON, 560, 70, 700, HORIZON);
+    g.fillStyle(0x232b2a, 1).fillTriangle(-40, HORIZON, 60, 84, 180, HORIZON).fillTriangle(260, HORIZON, 400, 80, 560, HORIZON).fillTriangle(520, HORIZON, 610, 90, 700, HORIZON);
     // 땅: 멀수록 밝은 풀빛, 가까울수록 어둡게
-    for (let y = 96; y < SCENE_H; y += 4) g.fillStyle(0x0c120a, 0.04 + 0.22 * ((y - 96) / (SCENE_H - 96))).fillRect(0, y, W, 4);
+    for (let y = HORIZON; y < SCENE_H; y += 4) g.fillStyle(0x0c120a, 0.04 + 0.22 * ((y - HORIZON) / (SCENE_H - HORIZON))).fillRect(0, y, SW, 4);
     // 가장자리 어둠(비네트)
     for (let i = 0; i < 8; i++) {
       const a = 0.08 * (1 - i / 8);
-      g.fillStyle(0x000000, a).fillRect(0, 0, 10 + i * 6, SCENE_H).fillRect(W - 10 - i * 6, 0, 10 + i * 6, SCENE_H);
+      g.fillStyle(0x000000, a).fillRect(0, 0, 10 + i * 6, SCENE_H).fillRect(SW - 10 - i * 6, 0, 10 + i * 6, SCENE_H);
     }
     // 따뜻한 햇살 번짐
-    for (let i = 0; i < 5; i++) g.fillStyle(0xffc27a, 0.035).fillEllipse(W * 0.78, 96, 120 + i * 50, 40 + i * 22);
+    for (let i = 0; i < 5; i++) g.fillStyle(0xffc27a, 0.035).fillEllipse(SW * 0.78, HORIZON, 120 + i * 50, 40 + i * 22);
     return g;
   }
 
   private build(): void {
     const s = this.scene;
     this.layer = s.add.container(0, 0).setDepth(60);
-    this.layer.add(s.add.rectangle(0, 0, W, H, 0x0c0a08, 1).setOrigin(0, 0).setInteractive());
+    this.layer.add(s.add.rectangle(0, 0, SW, SH, 0x0c0a08, 1).setOrigin(0, 0).setInteractive());
 
     // 배경: 하늘, 땅, 가운데 선
     const bg = s.add.graphics();
-    bg.fillStyle(0x1b2430, 1).fillRect(0, 0, W, SCENE_H);
-    bg.fillStyle(0x2f3b27, 1).fillRect(0, 96, W, SCENE_H - 96);
-    bg.fillStyle(0x3a4830, 1).fillRect(0, 96, W, 6);
+    bg.fillStyle(0x1b2430, 1).fillRect(0, 0, SW, SCENE_H);
+    bg.fillStyle(0x2f3b27, 1).fillRect(0, HORIZON, SW, SCENE_H - HORIZON);
+    bg.fillStyle(0x3a4830, 1).fillRect(0, HORIZON, SW, 6);
     bg.lineStyle(1, 0xffffff, 0.05);
-    for (const y of LANE_Y) bg.lineBetween(0, y + 20, W, y + 20);
-    bg.lineStyle(1, 0xffffff, 0.12).lineBetween(W / 2, 110, W / 2, SCENE_H - 8);
+    for (const y of LANE_Y) bg.lineBetween(0, y + 20, SW, y + 20);
+    bg.lineStyle(1, 0xffffff, 0.12).lineBetween(SW / 2, HORIZON + 14, SW / 2, SCENE_H - 8);
     this.layer.add(bg);
     this.layer.add(this.atmosphere());
 
@@ -117,21 +135,21 @@ export class EngagementView {
     const enemy = this.attacker.side === 'player' ? this.defender : this.attacker;
     const atkMark = (sq: SquadState) => (sq === this.attacker ? '⚔ ' : '');
     this.layer.add(txt(s, 10, 8, `${atkMark(player)}${player.name}`, 13, T.accent));
-    this.layer.add(txt(s, W - 10, 8, `${atkMark(enemy)}${enemy.name}`, 13, T.bad).setOrigin(1, 0));
-    this.roundText = txt(s, W / 2, 56, '', 16, T.text, { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    this.layer.add(txt(s, SW - 124, 8, `${atkMark(enemy)}${enemy.name}`, 13, T.bad).setOrigin(1, 0));
+    this.roundText = txt(s, SW / 2, 6, '', 16, T.text, { fontStyle: 'bold' }).setOrigin(0.5, 0);
     this.layer.add(this.roundText);
 
     this.addSquad(player, 'left');
     this.addSquad(enemy, 'right');
 
-    this.logText = txt(s, 12, SCENE_H + 12, '', 11, T.dim, { wordWrap: { width: W - 24 }, lineSpacing: 2 });
+    this.logText = txt(s, SW / 2, 28, '', 10, T.dim, { wordWrap: { width: 300 }, lineSpacing: 1, align: 'center' }).setOrigin(0.5, 0);
     this.layer.add(this.logText);
 
-    const speed = makeButton(s, 12, H - 40, 100, 30, '속도 ×1', () => {
+    const speed = makeButton(s, SW - 12 - 100, 8, 100, 26, '속도 ×1', () => {
       this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1;
       speed.setLabel(`속도 ×${this.speed}`);
     }, { size: 12 });
-    const skip = makeButton(s, 120, H - 40, 100, 30, '건너뛰기', () => {
+    const skip = makeButton(s, SW - 12 - 100, 38, 100, 26, '건너뛰기', () => {
       this.skipping = true;
     }, { size: 12 });
     this.layer.add([speed.box, speed.label, skip.box, skip.label]);
@@ -140,7 +158,7 @@ export class EngagementView {
   private pos(m: MercState, side: Side, sq?: SquadState): { x: number; y: number } {
     const front = m.row === 0;
     const dx = front ? X_FRONT : X_BACK;
-    let x = side === 'left' ? dx : W - dx;
+    let x = side === 'left' ? dx : SW - dx;
     let y = LANE_Y[m.col] + (front ? 0 : BACK_SHIFT);
     // 소형 두 마리가 한 칸에 서면 위아래로 살짝 어긋나게 그린다
     const mates = sq?.members.filter((o) => o.row === m.row && o.col === m.col) ?? [];
@@ -222,7 +240,7 @@ export class EngagementView {
 
   private say(line: string): void {
     this.logLines.push(line);
-    this.logText.setText(this.logLines.slice(-12).join('\n'));
+    this.logText.setText(this.logLines.slice(-2).join('\n'));
   }
 
   // ───────── 재생 ─────────
@@ -375,7 +393,7 @@ export class EngagementView {
     } else if (e.crit && !this.skipping) {
       this.scene.cameras.main.shake(90 / this.speed, 0.005);
       const cam = this.scene.cameras.main;
-      const base = cam.zoom;
+      const base = SCALE; // 겹쳐 맞아도 확대가 쌓이지 않게 기본 배율 고정
       cam.zoomTo(base * 1.04, 70 / this.speed, 'Sine.easeOut', true, (_c: unknown, t: number) => {
         if (t >= 1) cam.zoomTo(base, 140 / this.speed);
       });
@@ -574,9 +592,10 @@ export class EngagementView {
     return new Promise((res) => {
       const end = this.result.events.at(-1)!;
       const label = end.type === 'end' ? end.line : '';
-      this.layer.add(txt(this.scene, W / 2, 88, label, 14, T.accent, { fontStyle: 'bold', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 0));
-      const ok = makeButton(this.scene, W - 12 - 120, H - 40, 120, 30, '확인', () => {
+      this.layer.add(txt(this.scene, SW / 2, 70, label, 14, T.accent, { fontStyle: 'bold', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 0));
+      const ok = makeButton(this.scene, SW - 12 - 120, SH - 40, 120, 30, '확인', () => {
         this.layer.destroy();
+        this.portrait();
         res();
       }, { fill: C.accent, color: '#1a1208', size: 13 });
       this.layer.add([ok.box, ok.label]);
