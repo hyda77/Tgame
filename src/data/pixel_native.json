@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 새 일러스트 변환 도트(128px, 정지 그림 1장). 동작은 직업별로 추후 생성.",
+  "_todo": "TODO(기획 미정): 새 일러스트 변환 도트(128px) + PixelLab 동작(대기9·공격10·피격6·쓰러짐8·회피6). 시험용.",
   "canvas": 84,
   "feetY": 72,
   "scale": 1.1,
@@ -9,21 +9,29 @@
       "feetY": 120,
       "scale": 0.9,
       "frames": {
-        "idle": 1,
-        "attack": 1,
-        "hurt": 1,
-        "death": 1
+        "idle": 9,
+        "attack": 10,
+        "hurt": 6,
+        "death": 8,
+        "dodge": 6
       },
-      "idleMs": 1000,
+      "idleMs": 150,
       "attack": {
         "windup": [
-          0
+          0,
+          1,
+          2,
+          3
         ],
         "strike": [
-          0
+          4,
+          5,
+          6
         ],
         "recover": [
-          0
+          7,
+          8,
+          9
         ]
       },
       "hurtHold": 0
@@ -33,21 +41,29 @@
       "feetY": 123,
       "scale": 0.9,
       "frames": {
-        "idle": 1,
-        "attack": 1,
-        "hurt": 1,
-        "death": 1
+        "idle": 9,
+        "attack": 10,
+        "hurt": 6,
+        "death": 8,
+        "dodge": 6
       },
-      "idleMs": 1000,
+      "idleMs": 150,
       "attack": {
         "windup": [
-          0
+          0,
+          1,
+          2,
+          3
         ],
         "strike": [
-          0
+          4,
+          5,
+          6
         ],
         "recover": [
-          0
+          7,
+          8,
+          9
         ]
       },
       "hurtHold": 0
@@ -57,21 +73,29 @@
       "feetY": 119,
       "scale": 0.9,
       "frames": {
-        "idle": 1,
-        "attack": 1,
-        "hurt": 1,
-        "death": 1
+        "idle": 9,
+        "attack": 10,
+        "hurt": 6,
+        "death": 8,
+        "dodge": 6
       },
-      "idleMs": 1000,
+      "idleMs": 150,
       "attack": {
         "windup": [
-          0
+          0,
+          1,
+          2,
+          3
         ],
         "strike": [
-          0
+          4,
+          5,
+          6
         ],
         "recover": [
-          0
+          7,
+          8,
+          9
         ]
       },
       "hurtHold": 0
@@ -81,21 +105,29 @@
       "feetY": 117,
       "scale": 0.9,
       "frames": {
-        "idle": 1,
-        "attack": 1,
-        "hurt": 1,
-        "death": 1
+        "idle": 9,
+        "attack": 10,
+        "hurt": 6,
+        "death": 8,
+        "dodge": 6
       },
-      "idleMs": 1000,
+      "idleMs": 150,
       "attack": {
         "windup": [
-          0
+          0,
+          1,
+          2,
+          3
         ],
         "strike": [
-          0
+          4,
+          5,
+          6
         ],
         "recover": [
-          0
+          7,
+          8,
+          9
         ]
       },
       "hurtHold": 0
@@ -105,21 +137,29 @@
       "feetY": 122,
       "scale": 0.9,
       "frames": {
-        "idle": 1,
-        "attack": 1,
-        "hurt": 1,
-        "death": 1
+        "idle": 9,
+        "attack": 10,
+        "hurt": 6,
+        "death": 8,
+        "dodge": 6
       },
-      "idleMs": 1000,
+      "idleMs": 150,
       "attack": {
         "windup": [
-          0
+          0,
+          1,
+          2,
+          3
         ],
         "strike": [
-          0
+          4,
+          5,
+          6
         ],
         "recover": [
-          0
+          7,
+          8,
+          9
         ]
       },
       "hurtHold": 0
@@ -129,21 +169,29 @@
       "feetY": 123,
       "scale": 0.9,
       "frames": {
-        "idle": 1,
-        "attack": 1,
-        "hurt": 1,
-        "death": 1
+        "idle": 9,
+        "attack": 10,
+        "hurt": 6,
+        "death": 8,
+        "dodge": 6
       },
-      "idleMs": 1000,
+      "idleMs": 150,
       "attack": {
         "windup": [
-          0
+          0,
+          1,
+          2,
+          3,
+          4
         ],
         "strike": [
-          0
+          5,
+          6,
+          7
         ],
         "recover": [
-          0
+          8,
+          9
         ]
       },
       "hurtHold": 0
@@ -153,21 +201,29 @@
       "feetY": 120,
       "scale": 0.9,
       "frames": {
-        "idle": 1,
-        "attack": 1,
-        "hurt": 1,
-        "death": 1
+        "idle": 9,
+        "attack": 10,
+        "hurt": 6,
+        "death": 8,
+        "dodge": 6
       },
-      "idleMs": 1000,
+      "idleMs": 150,
       "attack": {
         "windup": [
-          0
+          0,
+          1,
+          2,
+          3,
+          4
         ],
         "strike": [
-          0
+          5,
+          6,
+          7
         ],
         "recover": [
-          0
+          8,
+          9
         ]
       },
       "hurtHold": 0

@@ -71,7 +71,7 @@ export function hasBody(classId: string): boolean {
   return classId in data.bodies;
 }
 
-export type PoseName = 'idle' | 'windup' | 'strike' | 'hit';
+export type PoseName = 'idle' | 'windup' | 'strike' | 'hit' | 'dodge';
 
 export interface ModularPuppet {
   /** 발 아래 가운데가 (0,0)인 묶음. 기울이기·늘이기는 여기에 한다 */

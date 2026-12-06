@@ -30,8 +30,8 @@ const NATIVE_TOP = -64;
 /** 칸별 자리 [x, 발 y]: 줄 맞추지 않고 앞뒤 깊이와 간격을 일부러 들쭉날쭉하게 둔다. 아군은 왼쪽, 적은 오른쪽(서로 다르게). */
 /** 발 위치(무대 좌표). 팀이 앞쪽을 향한 대각선 화살표 모양으로 서고, 앞뒤로 조금 겹쳐도 된다 */
 const SLOTS: Record<'left'|'right', Array<Array<[number,number]>>> = {
-  left:  [[[236,214],[204,282],[258,342]], [[84,186],[48,252],[90,336]]],
-  right: [[[404,222],[438,290],[384,346]], [[556,182],[594,248],[552,338]]],
+  left:  [[[246,214],[212,282],[266,342]], [[98,186],[68,252],[100,336]]],
+  right: [[[394,222],[428,290],[374,346]], [[544,182],[572,248],[540,338]]],
 };
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
 const STRIKE_GAP: Record<string, number> = { melee: 58, mid: 100, infiltrate: 44 };
@@ -424,6 +424,15 @@ export class EngagementView {
     if (e.evaded) {
       // 회피: 옆으로 슥 피한다
       this.popup(target.baseX, target.baseY + target.top - 2, '회피!', '#9ec9ff', 15);
+      if (target.pup?.native) {
+        // 도트 원화: 회피 동작 그림을 재생하며 뒤로 살짝 물러났다 돌아온다
+        target.pup.setPose('dodge');
+        void this.tween({ targets: target.box, x: target.baseX + away * 16, duration: 130, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
+          target.box.x = target.baseX;
+        });
+        this.scene.time.delayedCall(300 / this.speed, () => target.pup?.setPose('idle'));
+        return;
+      }
       void this.tween({ targets: target.box, y: target.baseY - 14, duration: 90, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
         target.box.y = target.baseY;
       });
