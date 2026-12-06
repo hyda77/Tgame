@@ -11,6 +11,7 @@ import { EngagementView } from '../EngagementView';
 import { preloadModular } from '../modular';
 import { preloadPixel } from '../pixel';
 import { preloadNative } from '../pixelNative';
+import { preloadStage } from '../stage';
 import { rollGearDrops, findItem } from '../../core/equipment';
 import { battlePayroll, battleReward, settleMoney, stageNumber } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
@@ -73,6 +74,7 @@ export class BattleScene extends Phaser.Scene {
     preloadModular(this);
     preloadPixel(this);
     preloadNative(this);
+    preloadStage(this);
   }
 
   private battle!: Battle;

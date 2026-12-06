@@ -19,3 +19,4 @@
 | 도트 탱커 원화 (public/art/pix/native/tank_*, assets/art/pixellab/tank_e/*) | PixelLab(pixellab.ai)로 사용자 구독 계정에서 생성. 약관: https://pixellab.ai/termsofservice (상업 이용 가능·생성물로 다른 AI 학습 금지, 출시 전 재확인) | 임시 |
 
 - PixelLab 생성물 추가: 전사·창병·도적·궁수·마법사·치유사 6직업 도트 원화(시험용, `assets/art/pixellab/<직업>/`). 이용 조건은 위 PixelLab 행과 동일.
+- PixelLab 생성물 추가: 전투 배경 후보 6장(`assets/art/pixellab/bg/`), 사용 중: `public/art/bg/battle_dusk.png`(c3). 이용 조건은 위 PixelLab 행과 동일.
