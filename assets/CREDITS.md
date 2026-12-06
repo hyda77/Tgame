@@ -22,3 +22,5 @@
 - PixelLab 생성물 추가: 전투 배경 후보 6장(`assets/art/pixellab/bg/`), 사용 중: `public/art/bg/battle_dusk.png`(c3). 이용 조건은 위 PixelLab 행과 동일.
 - PixelLab 생성물 추가: 밤 숲 전투 배경(`public/art/bg/battle_night.png`, 원본 조각 `assets/art/pixellab/bg/m*.png`을 이어 붙이고 달 하나를 지움). 이용 조건은 위 PixelLab 행과 동일.
 - PixelLab 생성물 추가: 안개 낀 평지 전투 배경(`public/art/bg/battle_mist.png`, 원본 조각 `assets/art/pixellab/bg/f1*.png`을 이어 붙임). 이용 조건은 위 PixelLab 행과 동일.
+
+| assets/art/pixellab/warrior_new/ | 전사(남) 시험용: 사용자가 올린 일러스트(`source_illustration_male.png`)를 PixelLab `image_to_pixelart`로 128px 도트 변환, 동작은 `animate_image`(대기)·`animate_with_skeleton_v3`(공격)로 생성 | 출시 전 TODO: 일러스트 제작 도구와 PixelLab의 상업 이용 약관 확인 |

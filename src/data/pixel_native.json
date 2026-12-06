@@ -33,33 +33,34 @@
       "hurtHold": 4
     },
     "warrior": {
+      "canvas": 128,
+      "feetY": 119,
+      "scale": 0.7,
       "frames": {
         "idle": 9,
-        "attack": 13,
-        "hurt": 9,
-        "death": 11
+        "attack": 9,
+        "hurt": 4,
+        "death": 4
       },
       "idleMs": 150,
       "attack": {
         "windup": [
           0,
+          1,
           2,
-          3,
-          4,
-          6
+          3
         ],
         "strike": [
-          7,
-          8
+          4,
+          5
         ],
         "recover": [
-          9,
-          10,
-          11,
-          12
+          6,
+          7,
+          8
         ]
       },
-      "hurtHold": 4
+      "hurtHold": 1
     },
     "spearman": {
       "frames": {
