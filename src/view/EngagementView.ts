@@ -12,7 +12,7 @@ import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './
 import { HEAD_VARIANTS, hasPixel, makePixelPuppet } from './pixel';
 import { hasNative, makeNativePuppet, nativeAttack } from './pixelNative';
 import { drawHpBar, makeButton } from './ui';
-import { addBloom, buildStage } from './stage';
+import { STAGE_TINT, addBloom, buildStage } from './stage';
 
 /** 교전 무대는 가로 화면(PC 목표). 교전 중에만 화면을 가로로 바꾸고, 끝나면 세로로 되돌린다. */
 const SW = 640;
@@ -156,6 +156,10 @@ export class EngagementView {
     // 앞에 선 유닛(y가 큰 쪽)이 위로 오게 쌓고, 이름·체력 → 앞쪽 장식 순으로 위에 얹는다
     const sorted = [...this.cells.values()].sort((a, b) => a.baseY - b.baseY);
     for (const c of sorted) this.layer.bringToTop(c.box);
+    // 발밑에 옅은 안개를 깔아 땅에 서 있는 느낌을 준다
+    const mist = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    for (const c of sorted) for (let i = 0; i < 4; i++) mist.fillStyle(0x7aa0d8, 0.045).fillEllipse(c.baseX + 4, c.baseY + UNIT_H / 2 - 3, 70 - i * 12, 12 - i * 2);
+    this.layer.add(mist);
     for (const c of sorted) this.layer.bringToTop(c.lab);
     this.layer.add(stage.front);
     // 글자는 앞쪽 장식 위로
@@ -199,7 +203,8 @@ export class EngagementView {
     {
       const { x, y } = at;
       const color = artColor(data, m.art);
-      const shadow = s.add.ellipse(0, UNIT_H / 2 - 2, UNIT_W + 8, 10, 0x000000, 0.35);
+      // 달빛은 왼쪽 위에서 오니, 그림자는 오른쪽 아래로 길게 눕는다
+      const shadow = s.add.ellipse(8, UNIT_H / 2 - 1, UNIT_W + 22, 9, 0x03060f, 0.55);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
       const seedId = side === 'left' ? m.defId : m.uid;
       const headNo = headFor(seedId, 0, HEAD_COUNT);
@@ -211,6 +216,7 @@ export class EngagementView {
           ? makePuppet(s, m.classId, headNo, SPR_H, side === 'right')
           : undefined;
       if (pup) {
+        if (pup.native) (pup.body as Phaser.GameObjects.Image).setTint(STAGE_TINT);
         pup.puppet.setPosition(0, UNIT_H / 2 - 2);
         body.setVisible(false);
       }
