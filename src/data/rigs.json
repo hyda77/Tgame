@@ -1,0 +1,163 @@
+{
+ "_todo": "TODO(기획 미정): 시험용 리그. 좌표는 원본 부품 크기(전체 1024급) 기준 캔버스 좌표이고, 실제 파일은 절반 크기다.",
+ "rigs": {
+  "warrior": {
+   "texScale": 0.5,
+   "feet": [
+    450,
+    1095
+   ],
+   "height": 1000,
+   "order": [
+    "cape",
+    "leg_back",
+    "arm_sword",
+    "torso",
+    "leg_front",
+    "sword",
+    "scarf",
+    "head",
+    "arm_shield",
+    "shield"
+   ],
+   "parts": {
+    "cape": {
+     "file": "art/rig/warrior/cape.png",
+     "pivot": [
+      290,
+      40
+     ],
+     "at": [
+      400,
+      300
+     ],
+     "rot": 0
+    },
+    "leg_back": {
+     "file": "art/rig/warrior/leg_back.png",
+     "pivot": [
+      105,
+      10
+     ],
+     "at": [
+      420,
+      715
+     ],
+     "rot": 0
+    },
+    "leg_front": {
+     "file": "art/rig/warrior/leg_front.png",
+     "pivot": [
+      105,
+      10
+     ],
+     "at": [
+      575,
+      705
+     ],
+     "rot": 0
+    },
+    "torso": {
+     "file": "art/rig/warrior/torso.png",
+     "pivot": [
+      141,
+      40
+     ],
+     "at": [
+      450,
+      310
+     ],
+     "rot": 0
+    },
+    "head": {
+     "file": "art/rig/warrior/head.png",
+     "pivot": [
+      150,
+      250
+     ],
+     "at": [
+      480,
+      330
+     ],
+     "rot": 0
+    },
+    "scarf": {
+     "file": "art/rig/warrior/scarf.png",
+     "pivot": [
+      135,
+      30
+     ],
+     "at": [
+      460,
+      305
+     ],
+     "rot": 0
+    },
+    "arm_sword": {
+     "file": "art/rig/warrior/arm_sword.png",
+     "pivot": [
+      110,
+      40
+     ],
+     "at": [
+      340,
+      330
+     ],
+     "rot": 0
+    },
+    "sword": {
+     "file": "art/rig/warrior/sword.png",
+     "pivot": [
+      60,
+      85
+     ],
+     "at": [
+      330,
+      660
+     ],
+     "rot": 38,
+     "parent": "arm_sword"
+    },
+    "arm_shield": {
+     "file": "art/rig/warrior/arm_shield.png",
+     "pivot": [
+      60,
+      40
+     ],
+     "at": [
+      540,
+      360
+     ],
+     "rot": 0
+    },
+    "shield": {
+     "file": "art/rig/warrior/shield.png",
+     "pivot": [
+      60,
+      150
+     ],
+     "at": [
+      660,
+      470
+     ],
+     "rot": 0,
+     "parent": "arm_shield"
+    }
+   },
+   "hip": [
+    450,
+    700
+   ],
+   "upper": [
+    "cape",
+    "arm_sword",
+    "torso",
+    "sword",
+    "scarf",
+    "head",
+    "arm_shield",
+    "shield"
+   ]
+  }
+ }
+}
