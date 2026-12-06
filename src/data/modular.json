@@ -1,5 +1,5 @@
 {
- "_todo": "TODO(기획 미정): 시험용 머리 4종과 몸 7종. 좌표는 원본 1254 캔버스 기준, 파일은 절반 크기. 클래스별 머리 위치 보정 없음(전부 같은 위치에 맞음).",
+ "_todo": "TODO(기획 미정): 시험용 머리 14종과 몸 7종. 좌표는 원본 1254 캔버스 기준, 파일은 절반 크기.",
  "texScale": 0.5,
  "canvas": 1254,
  "headTransform": {
@@ -32,6 +32,46 @@
   {
    "id": "head_04",
    "file": "art/modular/head_04.png"
+  },
+  {
+   "id": "head_05",
+   "file": "art/modular/head_05.png"
+  },
+  {
+   "id": "head_06",
+   "file": "art/modular/head_06.png"
+  },
+  {
+   "id": "head_07",
+   "file": "art/modular/head_07.png"
+  },
+  {
+   "id": "head_08",
+   "file": "art/modular/head_08.png"
+  },
+  {
+   "id": "head_09",
+   "file": "art/modular/head_09.png"
+  },
+  {
+   "id": "head_10",
+   "file": "art/modular/head_10.png"
+  },
+  {
+   "id": "head_11",
+   "file": "art/modular/head_11.png"
+  },
+  {
+   "id": "head_12",
+   "file": "art/modular/head_12.png"
+  },
+  {
+   "id": "head_13",
+   "file": "art/modular/head_13.png"
+  },
+  {
+   "id": "head_14",
+   "file": "art/modular/head_14.png"
   }
  ]
 }
