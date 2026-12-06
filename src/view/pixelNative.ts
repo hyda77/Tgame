@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import data from '../data/pixel_native.json';
 import type { AnimInfo, ModularPuppet, PoseName } from './modular';
 
-type NativeClass = { frames: Record<string, number>; idleMs: number; attack: AnimInfo; hurtHold: number };
+type NativeClass = { frames: Record<string, number>; idleMs: number; attack: AnimInfo; hurtHold: number; canvas?: number; feetY?: number; scale?: number };
 const classes = data.classes as Record<string, NativeClass>;
 const key = (cls: string, anim: string, i: number) => `nat:${cls}:${anim}:${i}`;
 
@@ -33,9 +33,9 @@ export function snapScale(scene: Phaser.Scene, want: number): number {
 
 export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: number, flip: boolean): ModularPuppet {
   const c = classes[classId];
-  const sc = snapScale(scene, data.scale);
+  const sc = snapScale(scene, c.scale ?? data.scale);
   for (const [anim, n] of Object.entries(c.frames)) for (let i = 0; i < n; i++) scene.textures.get(key(classId, anim, i)).setFilter(Phaser.Textures.FilterMode.NEAREST);
-  const body = scene.add.image(0, 0, key(classId, 'idle', 0)).setOrigin(0.5, data.feetY / data.canvas).setScale(sc).setFlipX(flip);
+  const body = scene.add.image(0, 0, key(classId, 'idle', 0)).setOrigin(0.5, (c.feetY ?? data.feetY) / (c.canvas ?? data.canvas)).setScale(sc).setFlipX(flip);
   const head = scene.add.image(0, 0, key(classId, 'idle', 0)).setVisible(false);
   const headBox = scene.add.container(0, 0);
   const puppet = scene.add.container(0, 0, [body]);
