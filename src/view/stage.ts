@@ -91,7 +91,7 @@ export function preloadStage(scene: Phaser.Scene): void {
 function paintedBackdrop(scene: Phaser.Scene, host: Phaser.GameObjects.Container): void {
   // 배경 그림은 캐릭터와 같은 도트 크기(1배)로 그대로 깐다. 흐림 없이 또렷하게.
   // 원경(하늘·산)은 한 장 전체를 깔고 천천히 좌우로 흔들고, 땅은 고정해서 위에 덮는다 (겹쳐 움직이는 깊이감)
-  const SPLIT = 238;
+  const SPLIT = 190;
   const far = scene.add.image(-8, 0, BG_KEY).setOrigin(0, 0).setScale(1.04, 1);
   scene.tweens.add({ targets: far, x: 0, duration: 9000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   const ground = scene.add.image(0, SPLIT, BG_KEY).setOrigin(0, 0).setCrop(0, SPLIT, STAGE_W, STAGE_H - SPLIT);
@@ -104,7 +104,7 @@ function paintedBackdrop(scene: Phaser.Scene, host: Phaser.GameObjects.Container
   host.add(fog);
   // 땅 쪽을 살짝 어둡게 눌러 발밑 그림자와 글자가 잘 보이게
   const shade = scene.add.graphics();
-  for (let y = 230; y < STAGE_H; y += 4) shade.fillStyle(0x1a1208, 0.02 + 0.08 * ((y - 230) / (STAGE_H - 230))).fillRect(0, y, STAGE_W, 4);
+  for (let y = 190; y < STAGE_H; y += 4) shade.fillStyle(0x1a1208, 0.02 + 0.08 * ((y - 190) / (STAGE_H - 190))).fillRect(0, y, STAGE_W, 4);
   host.add(shade);
 }
 
