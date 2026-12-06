@@ -7,11 +7,16 @@ import type { EngagementEvent, EngagementResult, MercState, SquadState } from '.
 import { artColor } from './art';
 import { data, idx } from './context';
 import { C, H, T, W, txt } from './theme';
+import { headFor } from '../core/appearance';
+import { HEAD_COUNT, hasBody, makePuppet, type ModularPuppet } from './modular';
 import { drawHpBar, makeButton } from './ui';
 
 const SCENE_H = 372; // 장면 영역 높이 (아래는 기록)
 const UNIT_W = 30;
 const UNIT_H = 36;
+/** 그림이 있는 용병의 키(칸 중심 기준 위로 얼마나 솟는지는 SPR_TOP) */
+const SPR_H = 72;
+const SPR_TOP = -52;
 /** 줄(앞/뒤)별 x 위치, 칸(0~2)별 y 위치. 뒷줄은 살짝 위로 올려 엇갈리게 한다. */
 const X_FRONT = 112;
 const X_BACK = 44;
@@ -27,6 +32,10 @@ interface Cell {
   side: Side;
   box: Phaser.GameObjects.Container;
   body: Phaser.GameObjects.Rectangle;
+  /** 그림(모듈식 캐릭터)이 있으면 네모 대신 이걸 움직인다 */
+  pup?: ModularPuppet;
+  /** 칸 중심에서 머리 위 끝까지(음수). 체력바·글자 위치 기준 */
+  top: number;
   hpG: Phaser.GameObjects.Graphics;
   hpText: Phaser.GameObjects.Text;
   hp: number;
@@ -130,14 +139,23 @@ export class EngagementView {
       const color = artColor(data, m.art);
       const shadow = s.add.ellipse(0, UNIT_H / 2 - 2, UNIT_W + 8, 10, 0x000000, 0.35);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
+      const pup = hasBody(m.classId)
+        ? makePuppet(s, m.classId, headFor(side === 'left' ? m.defId : m.uid, 0, HEAD_COUNT), SPR_H, side === 'right')
+        : undefined;
+      if (pup) {
+        pup.puppet.setPosition(0, UNIT_H / 2 - 2);
+        body.setVisible(false);
+      }
+      const top = pup ? SPR_TOP : -UNIT_H / 2;
       const name = txt(s, 0, UNIT_H / 2 + 5, `${m.isHero ? '★' : ''}${m.name}`, 10, T.text).setOrigin(0.5, 0);
       const hpG = s.add.graphics();
-      const hpText = txt(s, 0, -UNIT_H / 2 - 22, '', 9, T.dim).setOrigin(0.5, 0);
-      const box = s.add.container(x, y, [shadow, body, name, hpG, hpText]);
+      const hpText = txt(s, 0, top - 22, '', 9, T.dim).setOrigin(0.5, 0);
+      const box = s.add.container(x, y, pup ? [shadow, body, pup.puppet, name, hpG, hpText] : [shadow, body, name, hpG, hpText]);
       this.layer.add(box);
-      const cell: Cell = { m, side, box, body, hpG, hpText, hp, baseX: x, baseY: y, color };
+      const cell: Cell = { m, side, box, body, hpG, hpText, pup, top, hp, baseX: x, baseY: y, color };
       this.cells.set(m.uid, cell);
       this.drawHp(cell);
+      if (pup) this.startIdle(cell);
       if (cell.hp <= 0) this.setFallen(cell, true);
       return cell;
     }
@@ -161,7 +179,7 @@ export class EngagementView {
 
   private drawHp(c: Cell): void {
     c.hpG.clear();
-    drawHpBar(c.hpG, -18, -UNIT_H / 2 - 9, 36, 5, c.hp / c.m.maxHp);
+    drawHpBar(c.hpG, -18, c.top - 9, 36, 5, c.hp / c.m.maxHp);
     c.hpText.setText(c.hp > 0 ? `${c.hp}` : '중상');
     c.hpText.setColor(c.hp > 0 ? T.dim : T.bad);
   }
@@ -220,16 +238,16 @@ export class EngagementView {
         c.box.setAngle(0).setAlpha(1).setPosition(c.baseX, c.baseY);
       }
       this.flash(c, e.heal ? 0x9af0b0 : 0xffa060);
-      this.popup(c.baseX, c.baseY - UNIT_H / 2 - 8, `${e.heal ? '+' : '-'}${e.amount}`, e.heal ? '#8fd37f' : '#ffb070', 15);
+      this.popup(c.baseX, c.baseY + c.top - 2, `${e.heal ? '+' : '-'}${e.amount}`, e.heal ? '#8fd37f' : '#ffb070', 15);
       await this.wait(220);
       return;
     }
     if (e.type === 'buff') {
       // 피해 없는 스킬: 쓴 사람이 스킬 이름을 띄우고, 받은 사람이 반짝인다
       const caster = this.cells.get(e.actor)!;
-      this.popup(caster.baseX, caster.baseY - UNIT_H / 2 - 26, idx.skill(e.skill).name, T.accent, 11);
+      this.popup(caster.baseX, caster.baseY + caster.top - 20, idx.skill(e.skill).name, T.accent, 11);
       this.say(e.line);
-      await this.tween({ targets: caster.box, scaleX: 1.15, scaleY: 1.15, duration: 90, yoyo: true });
+      await this.windup(caster, caster.side === 'left' ? 1 : -1);
       for (const uid of e.targets) {
         const c = this.cells.get(uid);
         if (c) this.flash(c, 0x9ec9ff);
@@ -242,10 +260,10 @@ export class EngagementView {
     const skill = idx.skill(e.skill);
     const dir = actor.side === 'left' ? 1 : -1;
     this.layer.bringToTop(actor.box);
-    this.popup(actor.baseX, actor.baseY - UNIT_H / 2 - 26, skill.name, T.accent, 11);
+    this.popup(actor.baseX, actor.baseY + actor.top - 20, skill.name, T.accent, 11);
 
-    // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다
-    await this.tween({ targets: actor.box, scaleX: 1.15, scaleY: 1.15, duration: 90, yoyo: true });
+    // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다 (그림 캐릭터는 웅크렸다 펴며 뒤로 젖힘)
+    await this.windup(actor, dir);
 
     if (e.type === 'heal') {
       await this.projectile(actor, target, 0x6fe08a, 'orb');
@@ -253,7 +271,7 @@ export class EngagementView {
       target.hp = e.targetHp;
       this.drawHp(target);
       this.flash(target, 0x9af0b0);
-      this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, `+${e.amount}`, '#8fd37f', 18);
+      this.popup(target.baseX, target.baseY + target.top - 2, `+${e.amount}`, '#8fd37f', 18);
       await this.wait(260);
       return;
     }
@@ -267,9 +285,12 @@ export class EngagementView {
     } else {
       // 근접·중거리·침투: 적 앞까지 달려가 때리고 돌아온다 (창은 떨어져서, 도적은 파고들어)
       const tx = target.baseX - dir * (STRIKE_GAP[skill.reach] ?? 36);
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * 12, duration: 170, ease: 'Quad.easeOut' });
       await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 170, ease: 'Quad.easeOut' });
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
       this.hit(actor, target, e);
       await this.wait(170);
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, duration: 170 });
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
     }
   }
@@ -281,15 +302,16 @@ export class EngagementView {
     const away = actor.side === 'left' ? 1 : -1;
     if (e.evaded) {
       // 회피: 옆으로 슥 피한다
-      this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, '회피!', '#9ec9ff', 15);
+      this.popup(target.baseX, target.baseY + target.top - 2, '회피!', '#9ec9ff', 15);
       void this.tween({ targets: target.box, y: target.baseY - 14, duration: 90, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
         target.box.y = target.baseY;
       });
       return;
     }
     this.flash(target, e.crit ? 0xffe066 : 0xffffff);
-    this.popup(target.baseX, target.baseY - UNIT_H / 2 - 8, `-${e.damage}`, e.crit ? '#ffd84a' : '#ff8a7a', e.crit ? 24 : 18);
+    this.popup(target.baseX, target.baseY + target.top - 2, `-${e.damage}`, e.crit ? '#ffd84a' : '#ff8a7a', e.crit ? 24 : 18);
     if (e.crit) this.popup(target.baseX, target.baseY + 6, '치명타!', '#ffd84a', 12);
+    if (target.pup) void this.tween({ targets: target.pup.puppet, angle: away * (e.crit ? 18 : 11), duration: 60, yoyo: true, ease: 'Quad.easeOut' });
     void this.tween({ targets: target.box, x: target.baseX + away * (e.crit ? 11 : 7), duration: 55, yoyo: true, repeat: 2, ease: 'Linear' }).then(() => {
       target.box.x = target.baseX;
     });
@@ -317,8 +339,29 @@ export class EngagementView {
   }
 
   private flash(c: Cell, color: number): void {
+    if (c.pup) {
+      const imgs = [c.pup.body, c.pup.head];
+      imgs.forEach((i) => i.setTint(color).setTintMode(Phaser.TintModes.FILL));
+      this.scene.time.delayedCall(100 / this.speed, () => imgs.forEach((i) => i.clearTint()));
+      return;
+    }
     c.body.setFillStyle(color);
     this.scene.time.delayedCall(100 / this.speed, () => c.body.setFillStyle(c.color));
+  }
+
+  /** 가만히 있을 때: 숨쉬듯 몸이 살짝 늘었다 줄고, 머리는 조금 늦게 까딱인다 */
+  private startIdle(c: Cell): void {
+    const p = c.pup!;
+    const delay = Math.floor(Math.random() * 700);
+    const sy = p.body.scaleY;
+    this.scene.tweens.add({ targets: p.body, scaleY: sy * 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay });
+    this.scene.tweens.add({ targets: p.head, y: p.head.y + 1.6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: delay + 120 });
+  }
+
+  /** 공격 직전 준비 동작 */
+  private windup(c: Cell, dir: number): Promise<void> {
+    if (!c.pup) return this.tween({ targets: c.box, scaleX: 1.15, scaleY: 1.15, duration: 90, yoyo: true });
+    return this.tween({ targets: c.pup.puppet, scaleY: 0.9, scaleX: 1.06, angle: -dir * 7, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
   }
 
   private popup(x: number, y: number, s: string, color: string, size: number): void {

@@ -58,3 +58,30 @@ export function drawModular(scene: Phaser.Scene, bodyId: string, headIdx: number
     },
   };
 }
+
+export function hasBody(classId: string): boolean {
+  return classId in data.bodies;
+}
+
+export interface ModularPuppet {
+  /** 발 아래 가운데가 (0,0)인 묶음. 기울이기·늘이기는 여기에 한다 */
+  puppet: Phaser.GameObjects.Container;
+  head: Phaser.GameObjects.Image;
+  body: Phaser.GameObjects.Image;
+}
+
+/** 컨테이너 안에 넣어 쓰는 모듈식 캐릭터. 발 아래 가운데가 (0,0), 키는 `height`. */
+export function makePuppet(scene: Phaser.Scene, bodyId: string, headIdx: number, height: number, flip: boolean): ModularPuppet {
+  const canvas = data.canvas;
+  const k = height / (canvas * 0.95);
+  const ts = data.texScale;
+  const t = data.headTransform;
+  const sx = flip ? -1 : 1;
+  const body = scene.add.image(0, 0, `mod:body:${bodyId}`).setOrigin(0.5, 0.96).setScale(k / ts).setFlipX(flip);
+  const head = scene.add.image(0, 0, `mod:${data.heads[headIdx % data.heads.length].id}`).setOrigin(0, 0).setScale((k * t.scale) / ts).setFlipX(flip);
+  const hx = (t.x - canvas * 0.5) * k * sx;
+  const hw = canvas * t.scale * k;
+  head.setPosition(flip ? hx - hw : hx, (t.y - canvas * 0.96) * k);
+  const puppet = scene.add.container(0, 0, [head, body]);
+  return { puppet, head, body };
+}

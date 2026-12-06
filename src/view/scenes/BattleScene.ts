@@ -8,6 +8,7 @@ import { artColor } from '../art';
 import { openClassGuide } from '../ClassGuide';
 import { metEnemyIds } from '../../core/briefing';
 import { EngagementView } from '../EngagementView';
+import { preloadModular } from '../modular';
 import { rollGearDrops, findItem } from '../../core/equipment';
 import { battlePayroll, battleReward, settleMoney, stageNumber } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
@@ -66,6 +67,10 @@ class SquadToken {
 }
 
 export class BattleScene extends Phaser.Scene {
+  preload(): void {
+    preloadModular(this);
+  }
+
   private battle!: Battle;
   private tokens = new Map<string, SquadToken>();
   private hl!: Phaser.GameObjects.Graphics;
