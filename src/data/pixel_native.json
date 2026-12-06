@@ -2,7 +2,7 @@
   "_todo": "TODO(기획 미정): 시험용 도트 원화 7직업 (PixelLab 생성, 남동쪽 3/4 방향, 각 직업 1명). 프레임은 84x84 캔버스.",
   "canvas": 84,
   "feetY": 72,
-  "scale": 1.4,
+  "scale": 1.1,
   "classes": {
     "tank": {
       "frames": {

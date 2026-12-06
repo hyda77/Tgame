@@ -25,11 +25,11 @@ const UNIT_H = 36;
 const SPR_H = 74;
 const SPR_TOP = -54;
 /** 도트 원화(키가 더 큼)의 머리 위 끝 */
-const NATIVE_TOP = -80;
+const NATIVE_TOP = -64;
 /** 줄(앞/뒤)별 x 위치, 칸(0~2)별 y 위치. 뒷줄은 살짝 위로 올려 엇갈리게 한다. */
-const X_FRONT = 215;
-const X_BACK = 105;
-const LANE_Y = [186, 254, 322];
+const X_FRONT = 235;
+const X_BACK = 95;
+const LANE_Y = [168, 242, 316];
 const BACK_SHIFT = -22;
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
 const STRIKE_GAP: Record<string, number> = { melee: 36, mid: 76, infiltrate: 26 };
@@ -216,9 +216,9 @@ export class EngagementView {
         body.setVisible(false);
       }
       const top = pup ? (pup.native ? NATIVE_TOP : SPR_TOP) : -UNIT_H / 2;
-      const name = txt(s, 0, UNIT_H / 2 + 5, `${m.isHero ? '★' : ''}${m.name}`, 10, T.text).setOrigin(0.5, 0);
+      const name = txt(s, 0, UNIT_H / 2 + 3, `${m.isHero ? '★' : ''}${m.name}`, 9, T.text).setOrigin(0.5, 0);
       const hpG = s.add.graphics();
-      const hpText = txt(s, 0, top - 22, '', 9, T.dim).setOrigin(0.5, 0);
+      const hpText = txt(s, 21, UNIT_H / 2 + 19, '', 8, T.dim).setOrigin(0, 0.5);
       const box = s.add.container(x, y, pup ? [shadow, body, pup.puppet, name, hpG, hpText] : [shadow, body, name, hpG, hpText]);
       this.layer.add(box);
       const cell: Cell = { m, side, box, body, hpG, hpText, pup, top, hp, baseX: x, baseY: y, color };
@@ -248,7 +248,7 @@ export class EngagementView {
 
   private drawHp(c: Cell): void {
     c.hpG.clear();
-    drawHpBar(c.hpG, -18, c.top - 9, 36, 5, c.hp / c.m.maxHp);
+    drawHpBar(c.hpG, -18, UNIT_H / 2 + 17, 36, 4, c.hp / c.m.maxHp);
     c.hpText.setText(c.hp > 0 ? `${c.hp}` : '중상');
     c.hpText.setColor(c.hp > 0 ? T.dim : T.bad);
   }
