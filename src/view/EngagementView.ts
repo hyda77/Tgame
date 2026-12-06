@@ -8,7 +8,7 @@ import { artColor } from './art';
 import { data, idx } from './context';
 import { C, H, T, W, txt } from './theme';
 import { headFor } from '../core/appearance';
-import { HEAD_COUNT, hasBody, makePuppet, type ModularPuppet } from './modular';
+import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './modular';
 import { drawHpBar, makeButton } from './ui';
 
 const SCENE_H = 372; // 장면 영역 높이 (아래는 기록)
@@ -264,7 +264,10 @@ export class EngagementView {
     this.popup(actor.baseX, actor.baseY + actor.top - 20, skill.name, T.accent, 11);
 
     // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다 (그림 캐릭터는 웅크렸다 펴며 뒤로 젖힘)
-    await this.windup(actor, dir);
+    const melee = e.type !== 'heal' && skill.reach !== 'ranged';
+    const anim = melee ? animFor(actor.m.classId, 'attack') : undefined;
+    if (anim && actor.pup) await this.playFrames(actor, anim.windup, 75);
+    else await this.windup(actor, dir);
     if (e.type === 'heal' || skill.reach === 'ranged') actor.pup?.setPose('idle');
 
     if (e.type === 'heal') {
@@ -291,11 +294,14 @@ export class EngagementView {
       this.dust(actor, -dir);
       await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 170, ease: 'Quad.easeOut' });
       this.dust(actor, -dir);
-      actor.pup?.setPose('strike');
+      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, 1), 60);
+      else actor.pup?.setPose('strike');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
+      if (anim && actor.pup) actor.pup.setFrame('attack', anim.strike.at(-1)!);
       this.hit(actor, target, e);
       await this.wait(170);
-      actor.pup?.setPose('idle');
+      if (anim && actor.pup) void this.playFrames(actor, anim.recover, 90).then(() => actor.pup?.setPose('idle'));
+      else actor.pup?.setPose('idle');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, duration: 170 });
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
     }
@@ -433,6 +439,14 @@ export class EngagementView {
     const sy = p.body.scaleY;
     this.scene.tweens.add({ targets: p.body, scaleY: sy * 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay });
     this.scene.tweens.add({ targets: p.headBox, y: 1.6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: delay + 120 });
+  }
+
+  /** 이어진 동작 그림을 정해진 간격으로 한 장씩 보인다 */
+  private async playFrames(c: Cell, frames: number[], ms: number): Promise<void> {
+    for (const i of frames) {
+      c.pup?.setFrame('attack', i);
+      await this.wait(ms);
+    }
   }
 
   /** 공격 직전 준비 동작 */

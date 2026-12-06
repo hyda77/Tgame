@@ -2,11 +2,16 @@
 import Phaser from 'phaser';
 import data from '../data/modular.json';
 
+type AnimTable = Record<string, Record<string, { frames: { file: string; head: { dx: number; dy: number; rot: number } }[]; windup: number[]; strike: number[]; recover: number[] }>>;
+
 export const HEAD_COUNT = data.heads.length;
 
 export function preloadModular(scene: Phaser.Scene): void {
   for (const [k, f] of Object.entries(data.bodies)) scene.load.image(`mod:body:${k}`, f);
   for (const h of data.heads) scene.load.image(`mod:${h.id}`, h.file);
+  for (const [k, anims] of Object.entries(data.anims as AnimTable)) {
+    for (const [name, a] of Object.entries(anims)) a.frames.forEach((f, i) => scene.load.image(`mod:anim:${k}:${name}:${i}`, f.file));
+  }
   for (const [k, poses] of Object.entries(data.poses as Record<string, Record<string, { file: string }>>)) {
     for (const [pose, v] of Object.entries(poses)) scene.load.image(`mod:pose:${k}:${pose}`, v.file);
   }
@@ -77,6 +82,15 @@ export interface ModularPuppet {
   body: Phaser.GameObjects.Image;
   /** 동작 그림으로 바꾼다. 없는 동작이면 기본 자세 */
   setPose(pose: PoseName): void;
+  /** 이어진 동작 그림의 한 프레임을 보인다 */
+  setFrame(anim: string, i: number): void;
+}
+
+export type AnimInfo = { windup: number[]; strike: number[]; recover: number[] };
+
+/** 이 직업에 이어진 동작 그림(예: 'attack')이 있으면 단계별 프레임 번호를 돌려준다 */
+export function animFor(classId: string, name: string): AnimInfo | undefined {
+  return (data.anims as AnimTable)[classId]?.[name];
 }
 
 type PoseTable = Record<string, Record<string, { file: string; head: { dx: number; dy: number; rot: number } }>>;
@@ -109,5 +123,12 @@ export function makePuppet(scene: Phaser.Scene, bodyId: string, headIdx: number,
     if (p) place(p.head.dx, p.head.dy, p.head.rot);
     else place(0, 0, 0);
   };
-  return { puppet, headBox, head, body, setPose };
+  const anims = (data.anims as AnimTable)[bodyId] ?? {};
+  const setFrame = (anim: string, i: number) => {
+    const f = anims[anim]?.frames[i];
+    if (!f) return;
+    body.setTexture(`mod:anim:${bodyId}:${anim}:${i}`);
+    place(f.head.dx, f.head.dy, f.head.rot);
+  };
+  return { puppet, headBox, head, body, setPose, setFrame };
 }
