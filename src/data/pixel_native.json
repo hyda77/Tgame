@@ -1,205 +1,176 @@
 {
-  "_todo": "TODO(기획 미정): 시험용 도트 원화 7직업 (PixelLab 생성, 남동쪽 3/4 방향, 각 직업 1명). 프레임은 84x84 캔버스.",
+  "_todo": "TODO(기획 미정): 새 일러스트 변환 도트(128px, 정지 그림 1장). 동작은 직업별로 추후 생성.",
   "canvas": 84,
   "feetY": 72,
   "scale": 1.1,
   "classes": {
     "tank": {
+      "canvas": 128,
+      "feetY": 120,
+      "scale": 0.65,
       "frames": {
-        "idle": 9,
-        "attack": 13,
-        "hurt": 9,
-        "death": 11
+        "idle": 1,
+        "attack": 1,
+        "hurt": 1,
+        "death": 1
       },
-      "idleMs": 150,
+      "idleMs": 1000,
       "attack": {
         "windup": [
-          0,
-          2,
-          3,
-          5,
-          7,
-          8
+          0
         ],
         "strike": [
-          9,
-          10
+          0
         ],
         "recover": [
-          11,
-          12
+          0
         ]
       },
-      "hurtHold": 4
+      "hurtHold": 0
     },
     "warrior": {
       "canvas": 128,
-      "feetY": 119,
-      "scale": 0.7,
+      "feetY": 123,
+      "scale": 0.65,
       "frames": {
-        "idle": 9,
-        "attack": 9,
-        "hurt": 4,
-        "death": 4
+        "idle": 1,
+        "attack": 1,
+        "hurt": 1,
+        "death": 1
       },
-      "idleMs": 150,
+      "idleMs": 1000,
       "attack": {
         "windup": [
-          0,
-          1,
-          2,
-          3
+          0
         ],
         "strike": [
-          4,
-          5
+          0
         ],
         "recover": [
-          6,
-          7,
-          8
+          0
         ]
       },
-      "hurtHold": 1
+      "hurtHold": 0
     },
     "spearman": {
+      "canvas": 128,
+      "feetY": 119,
+      "scale": 0.65,
       "frames": {
-        "idle": 9,
-        "attack": 13,
-        "hurt": 9,
-        "death": 11
+        "idle": 1,
+        "attack": 1,
+        "hurt": 1,
+        "death": 1
       },
-      "idleMs": 150,
+      "idleMs": 1000,
       "attack": {
         "windup": [
-          0,
-          1,
-          2
+          0
         ],
         "strike": [
-          3,
-          4,
-          5
+          0
         ],
         "recover": [
-          8,
-          10,
-          12
+          0
         ]
       },
-      "hurtHold": 4
+      "hurtHold": 0
     },
     "rogue": {
+      "canvas": 128,
+      "feetY": 117,
+      "scale": 0.65,
       "frames": {
-        "idle": 9,
-        "attack": 13,
-        "hurt": 9,
-        "death": 11
+        "idle": 1,
+        "attack": 1,
+        "hurt": 1,
+        "death": 1
       },
-      "idleMs": 150,
+      "idleMs": 1000,
       "attack": {
         "windup": [
-          0,
-          2,
-          4,
-          6,
-          7
+          0
         ],
         "strike": [
-          8,
-          9
+          0
         ],
         "recover": [
-          10,
-          11,
-          12
+          0
         ]
       },
-      "hurtHold": 4
+      "hurtHold": 0
     },
     "archer": {
+      "canvas": 128,
+      "feetY": 122,
+      "scale": 0.65,
       "frames": {
-        "idle": 9,
-        "attack": 13,
-        "hurt": 9,
-        "death": 11
+        "idle": 1,
+        "attack": 1,
+        "hurt": 1,
+        "death": 1
       },
-      "idleMs": 150,
+      "idleMs": 1000,
       "attack": {
         "windup": [
-          0,
-          2,
-          3,
-          4,
-          5,
-          6
+          0
         ],
         "strike": [
-          7,
-          8
+          0
         ],
         "recover": [
-          9,
-          10,
-          11,
-          12
+          0
         ]
       },
-      "hurtHold": 4
+      "hurtHold": 0
     },
     "mage": {
+      "canvas": 128,
+      "feetY": 123,
+      "scale": 0.65,
       "frames": {
-        "idle": 9,
-        "attack": 13,
-        "hurt": 9,
-        "death": 11
+        "idle": 1,
+        "attack": 1,
+        "hurt": 1,
+        "death": 1
       },
-      "idleMs": 150,
+      "idleMs": 1000,
       "attack": {
         "windup": [
-          0,
-          1,
-          2,
-          4,
-          6,
-          8
+          0
         ],
         "strike": [
-          10,
-          11
+          0
         ],
         "recover": [
-          12
+          0
         ]
       },
-      "hurtHold": 4
+      "hurtHold": 0
     },
     "healer": {
+      "canvas": 128,
+      "feetY": 120,
+      "scale": 0.65,
       "frames": {
-        "idle": 9,
-        "attack": 13,
-        "hurt": 9,
-        "death": 11
+        "idle": 1,
+        "attack": 1,
+        "hurt": 1,
+        "death": 1
       },
-      "idleMs": 150,
+      "idleMs": 1000,
       "attack": {
         "windup": [
-          0,
-          2,
-          3,
-          5,
-          7,
-          8
+          0
         ],
         "strike": [
-          9,
-          11
+          0
         ],
         "recover": [
-          12
+          0
         ]
       },
-      "hurtHold": 4
+      "hurtHold": 0
     }
   }
 }
