@@ -9,7 +9,7 @@ import { ResultScene } from './view/scenes/ResultScene';
 import { H, SCALE, W } from './view/theme';
 
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  type: location.search.includes('canvas') ? Phaser.CANVAS : Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#14110f',
   width: W * SCALE,
