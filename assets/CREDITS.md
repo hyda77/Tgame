@@ -8,6 +8,7 @@
 | unit_warrior_idle | assets/art/unit_warrior_idle.png (원본 보관용, 게임에서는 쓰지 않음) | ChatGPT 이미지 생성 (2026-12-05) | 사용자 제작(프롬프트: docs/class-image-prompts.md) | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
 | rig_warrior (부품 10종) | assets/art/rig/warrior/*.png (게임용 아틀라스 public/art/rig/warrior.png) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작(docs/rig-parts-prompt.md) | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
 | modular 몸·머리 시험 5종 | assets/art/modular/ (게임용 축소본 public/art/modular/) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작 | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
+| modular 클래스 몸 7종 (전사·탱커·창병·도적·궁수·마법사·치유사) | assets/art/modular/body_*.png (축소본 public/art/modular/) | ChatGPT 이미지 생성 (2026-12-06) | 사용자 제작 | 생성 도구 약관에 따라 사용자 소유 | 가능 (출시 전 약관 재확인) |
 | unit_warrior_attack | assets/art/unit_warrior_attack.png (원본 보관용, 게임에서는 쓰지 않음) | ChatGPT 이미지 생성 (2026-12-05) | 사용자 제작 | 위와 같음 | 가능 (출시 전 약관 재확인) |
 
 시제품 1차는 그림 없이 네모·글자·막대만 쓴다. 전사 그림 2장은 아직 「연출 시험」 화면에서만 쓴다.

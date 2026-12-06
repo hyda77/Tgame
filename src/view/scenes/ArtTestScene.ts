@@ -5,6 +5,8 @@ import { C, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
 import { headFor } from '../../core/appearance';
 import { drawModular, HEAD_COUNT, preloadModular, type ModularChar } from '../modular';
+
+const BODIES = ['warrior', 'tank', 'spearman', 'rogue', 'archer', 'mage', 'healer'];
 import { idx, session } from '../context';
 
 export class ArtTestScene extends Phaser.Scene {
@@ -32,7 +34,7 @@ export class ArtTestScene extends Phaser.Scene {
       this.worldSeed = Math.floor(Math.random() * 1e6);
       this.build();
     }, { fill: C.accent, color: '#1a1208', size: 14 });
-    txt(this, 12, 526, `머리 부품 ${HEAD_COUNT}종, 몸 1종(전사)을 용병 id와 시드로 조합합니다. 같은 시드에서는 같은 용병이 항상 같은 얼굴입니다. 지금은 부품이 적어 겹치는 얼굴이 나옵니다.`, 10, T.dim, { wordWrap: { width: W - 24 } });
+    txt(this, 12, 526, `머리 부품 ${HEAD_COUNT}종, 몸 7종(클래스별)을 용병 id와 시드로 조합합니다. 같은 시드에서는 같은 용병이 항상 같은 얼굴입니다. 지금은 부품이 적어 겹치는 얼굴이 나옵니다.`, 10, T.dim, { wordWrap: { width: W - 24 } });
   }
 
   private build(): void {
@@ -47,14 +49,17 @@ export class ArtTestScene extends Phaser.Scene {
     list.forEach((id, i) => {
       const x = 64 + (i % 3) * 116;
       const y = 200 + Math.floor(i / 3) * 190;
-      const c = drawModular(this, 'warrior', headFor(id, this.worldSeed, HEAD_COUNT), x, y, 132);
-      this.chars.push(c);
       let name = id;
+      let body = 'warrior';
       try {
-        name = idx.merc(id).name;
+        const def = idx.merc(id);
+        name = def.name;
+        if (BODIES.includes(def.classId)) body = def.classId;
       } catch {
         // 이름을 못 찾으면 id 그대로 쓴다
       }
+      const c = drawModular(this, body, headFor(id, this.worldSeed, HEAD_COUNT), x, y, 132);
+      this.chars.push(c);
       this.labels.push(txt(this, x, y + 8, name, 11, T.text).setOrigin(0.5, 0));
     });
   }

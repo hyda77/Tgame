@@ -1,5 +1,5 @@
 {
- "_todo": "TODO(기획 미정): 시험용 머리 4종과 전사 몸 1종. 좌표는 원본 1254 캔버스 기준, 파일은 절반 크기.",
+ "_todo": "TODO(기획 미정): 시험용 머리 4종과 몸 7종. 좌표는 원본 1254 캔버스 기준, 파일은 절반 크기. 클래스별 머리 위치 보정 없음(전부 같은 위치에 맞음).",
  "texScale": 0.5,
  "canvas": 1254,
  "headTransform": {
@@ -8,7 +8,13 @@
   "y": 18
  },
  "bodies": {
-  "warrior": "art/modular/body_warrior.png"
+  "warrior": "art/modular/body_warrior.png",
+  "tank": "art/modular/body_tank.png",
+  "spearman": "art/modular/body_spearman.png",
+  "rogue": "art/modular/body_rogue.png",
+  "archer": "art/modular/body_archer.png",
+  "mage": "art/modular/body_mage.png",
+  "healer": "art/modular/body_healer.png"
  },
  "heads": [
   {
