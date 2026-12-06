@@ -1,72 +1,51 @@
 // 도트(픽셀아트) 캐릭터: 옥토패스 트래블러 같은 도트 스프라이트 방식.
-// 그림은 tools/art/pixelize.py 가 고해상도 그림에서 만든다. makePuppet과 같은 모양으로 쓸 수 있다.
+// 머리는 몸에 합쳐 한 장으로 미리 구워 둔다 (tools/art/pixelize.py → public/art/pix/atlas.*).
+// 그래서 머리가 따로 놀지 않는다. makePuppet과 같은 모양으로 쓸 수 있다.
 import Phaser from 'phaser';
 import data from '../data/modular.json';
 import type { ModularPuppet, PoseName } from './modular';
 
-/** 도트 한 칸 = 원본 캔버스 몇 칸 (1254 / 78) */
-const BODY_PX = 78;
-const UNIT = data.canvas / BODY_PX;
-const HEAD_PX = 40;
+const ATLAS = 'pix';
+/** 한 장의 크기(도트) */
+const PX = 78;
+/** 머리 색 변형 수 (원본·어두운·밝은) */
+export const HEAD_VARIANTS = 3;
 
-type Off = { dx: number; dy: number; rot: number };
-type PoseTable = Record<string, Record<string, { file: string; head: Off }>>;
-type AnimTable = Record<string, Record<string, { frames: { file: string; head: Off }[] }>>;
-
-const pix = (file: string) => file.replace('art/modular/', 'art/pix/');
+type AnimTable = Record<string, Record<string, { frames: unknown[] }>>;
 
 export function preloadPixel(scene: Phaser.Scene): void {
-  for (const [k, f] of Object.entries(data.bodies)) scene.load.image(`pix:body:${k}`, pix(f));
-  for (const h of data.heads) scene.load.image(`pix:${h.id}`, pix(h.file));
-  for (const [k, poses] of Object.entries(data.poses as PoseTable)) {
-    for (const [pose, v] of Object.entries(poses)) scene.load.image(`pix:pose:${k}:${pose}`, pix(v.file));
-  }
-  for (const [k, anims] of Object.entries(data.anims as AnimTable)) {
-    for (const [name, a] of Object.entries(anims)) a.frames.forEach((f, i) => scene.load.image(`pix:anim:${k}:${name}:${i}`, pix(f.file)));
-  }
-}
-
-/** 도트가 뭉개지지 않게 확대할 때 가장 가까운 칸 색을 쓴다 */
-function crisp(scene: Phaser.Scene, key: string): string {
-  if (scene.textures.exists(key)) scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-  return key;
+  scene.load.atlas(ATLAS, 'art/pix/atlas.png', 'art/pix/atlas.json');
 }
 
 export function hasPixel(scene: Phaser.Scene, classId: string): boolean {
-  return scene.textures.exists(`pix:body:${classId}`);
+  return scene.textures.exists(ATLAS) && scene.textures.get(ATLAS).has(`${classId}:idle:0:0`);
 }
 
-/** 발 아래 가운데가 (0,0), 키는 `height`인 도트 캐릭터 */
-export function makePixelPuppet(scene: Phaser.Scene, bodyId: string, headIdx: number, height: number, flip: boolean): ModularPuppet {
-  const sc = height / (BODY_PX * 0.95);
-  const sx = flip ? -1 : 1;
-  const t = data.headTransform;
-  const headKey = (i: number) => crisp(scene, `pix:${data.heads[i % data.heads.length].id}`);
-  const body = scene.add.image(0, 0, crisp(scene, `pix:body:${bodyId}`)).setOrigin(0.5, 0.96).setScale(sc).setFlipX(flip);
-  const head = scene.add.image(0, 0, headKey(headIdx)).setOrigin(0, 0).setScale(sc).setFlipX(flip);
-  const headBox = scene.add.container(0, 0, [head]);
-  const poses = (data.poses as PoseTable)[bodyId] ?? {};
+/** 발 아래 가운데가 (0,0), 키는 `height`인 도트 캐릭터 (머리·몸 한 장) */
+export function makePixelPuppet(scene: Phaser.Scene, bodyId: string, headIdx: number, height: number, flip: boolean, variant = 0): ModularPuppet {
+  const tex = scene.textures.get(ATLAS);
+  tex.setFilter(Phaser.Textures.FilterMode.NEAREST); // 도트가 뭉개지지 않게
+  const sc = height / (PX * 0.95);
+  const h = headIdx % data.heads.length;
+  const v = variant % HEAD_VARIANTS;
+  const key = (name: string) => `${bodyId}:${name}:${h}:${v}`;
+  const body = scene.add.image(0, 0, ATLAS, key('idle')).setOrigin(0.5, 0.96).setScale(sc).setFlipX(flip);
+  // 머리는 몸에 합쳐져 있다. 아래 둘은 makePuppet과 모양을 맞추려는 빈 자리.
+  const head = scene.add.image(0, 0, ATLAS, key('idle')).setVisible(false);
+  const headBox = scene.add.container(0, 0);
+  const puppet = scene.add.container(0, 0, [body]);
+  const show = (name: string) => {
+    if (tex.has(key(name))) body.setFrame(key(name));
+  };
   const anims = (data.anims as AnimTable)[bodyId] ?? {};
-  // 머리는 도트 한 칸 단위로만 움직인다 (기울이기 없음)
-  const place = (dx: number, dy: number) => {
-    const col = Math.round((t.x + dx) / UNIT);
-    const row = Math.round((t.y + dy) / UNIT);
-    const left = (col - BODY_PX * 0.5) * sc * sx;
-    const top = (row - BODY_PX * 0.96) * sc;
-    head.setPosition(flip ? left - HEAD_PX * sc : left, top);
+  return {
+    puppet,
+    headBox,
+    head,
+    body,
+    setPose: (pose: PoseName) => show(pose),
+    setFrame: (anim: string, i: number) => {
+      if (anims[anim]) show(`${anim}${i}`);
+    },
   };
-  place(0, 0);
-  const puppet = scene.add.container(0, 0, [headBox, body]);
-  const setPose = (pose: PoseName) => {
-    const p = pose === 'idle' ? undefined : poses[pose];
-    body.setTexture(p ? crisp(scene, `pix:pose:${bodyId}:${pose}`) : `pix:body:${bodyId}`);
-    place(p ? p.head.dx : 0, p ? p.head.dy : 0);
-  };
-  const setFrame = (anim: string, i: number) => {
-    const f = anims[anim]?.frames[i];
-    if (!f) return;
-    body.setTexture(crisp(scene, `pix:anim:${bodyId}:${anim}:${i}`));
-    place(f.head.dx, f.head.dy);
-  };
-  return { puppet, headBox, head, body, setPose, setFrame };
 }

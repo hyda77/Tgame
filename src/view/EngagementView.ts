@@ -9,7 +9,7 @@ import { data, idx } from './context';
 import { C, H, T, W, txt } from './theme';
 import { headFor } from '../core/appearance';
 import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './modular';
-import { hasPixel, makePixelPuppet } from './pixel';
+import { HEAD_VARIANTS, hasPixel, makePixelPuppet } from './pixel';
 import { drawHpBar, makeButton } from './ui';
 
 const SCENE_H = 372; // 장면 영역 높이 (아래는 기록)
@@ -75,6 +75,28 @@ export class EngagementView {
 
   // ───────── 화면 만들기 ─────────
 
+  /** 분위기: 저녁 노을 하늘, 먼 언덕, 땅의 명암, 가장자리 어둠 (옥토패스풍 연출) */
+  private atmosphere(): Phaser.GameObjects.Graphics {
+    const g = this.scene.add.graphics();
+    const lerp = (a: number, b: number, t: number) => Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(a), Phaser.Display.Color.ValueToColor(b), 100, t * 100);
+    const col = (a: number, b: number, t: number) => { const c = lerp(a, b, t); return Phaser.Display.Color.GetColor(c.r, c.g, c.b); };
+    // 하늘: 위는 남색, 지평선은 따뜻한 주황
+    for (let y = 0; y < 96; y += 4) g.fillStyle(col(0x1a2036, 0x8a5a3c, y / 96), 1).fillRect(0, y, W, 4);
+    // 먼 언덕 두 겹
+    g.fillStyle(0x2a2f3c, 1).fillTriangle(-20, 96, 70, 66, 160, 96).fillTriangle(120, 96, 230, 58, 340, 96).fillTriangle(280, 96, 350, 72, 400, 96);
+    g.fillStyle(0x232b2a, 1).fillTriangle(-40, 96, 40, 80, 120, 96).fillTriangle(180, 96, 270, 78, 360, 96);
+    // 땅: 멀수록 밝은 풀빛, 가까울수록 어둡게
+    for (let y = 96; y < SCENE_H; y += 4) g.fillStyle(0x0c120a, 0.04 + 0.22 * ((y - 96) / (SCENE_H - 96))).fillRect(0, y, W, 4);
+    // 가장자리 어둠(비네트)
+    for (let i = 0; i < 8; i++) {
+      const a = 0.08 * (1 - i / 8);
+      g.fillStyle(0x000000, a).fillRect(0, 0, 10 + i * 6, SCENE_H).fillRect(W - 10 - i * 6, 0, 10 + i * 6, SCENE_H);
+    }
+    // 따뜻한 햇살 번짐
+    for (let i = 0; i < 5; i++) g.fillStyle(0xffc27a, 0.035).fillEllipse(W * 0.78, 96, 120 + i * 50, 40 + i * 22);
+    return g;
+  }
+
   private build(): void {
     const s = this.scene;
     this.layer = s.add.container(0, 0).setDepth(60);
@@ -89,6 +111,7 @@ export class EngagementView {
     for (const y of LANE_Y) bg.lineBetween(0, y + 20, W, y + 20);
     bg.lineStyle(1, 0xffffff, 0.12).lineBetween(W / 2, 110, W / 2, SCENE_H - 8);
     this.layer.add(bg);
+    this.layer.add(this.atmosphere());
 
     const player = this.attacker.side === 'player' ? this.attacker : this.defender;
     const enemy = this.attacker.side === 'player' ? this.defender : this.attacker;
@@ -140,10 +163,13 @@ export class EngagementView {
       const color = artColor(data, m.art);
       const shadow = s.add.ellipse(0, UNIT_H / 2 - 2, UNIT_W + 8, 10, 0x000000, 0.35);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
-      const mk = hasPixel(s, m.classId) ? makePixelPuppet : makePuppet;
-      const pup = hasBody(m.classId)
-        ? mk(s, m.classId, headFor(side === 'left' ? m.defId : m.uid, 0, HEAD_COUNT), SPR_H, side === 'right')
-        : undefined;
+      const seedId = side === 'left' ? m.defId : m.uid;
+      const headNo = headFor(seedId, 0, HEAD_COUNT);
+      const pup = hasPixel(s, m.classId)
+        ? makePixelPuppet(s, m.classId, headNo, SPR_H, side === 'right', headFor(seedId, 1, HEAD_VARIANTS))
+        : hasBody(m.classId)
+          ? makePuppet(s, m.classId, headNo, SPR_H, side === 'right')
+          : undefined;
       if (pup) {
         pup.puppet.setPosition(0, UNIT_H / 2 - 2);
         body.setVisible(false);
