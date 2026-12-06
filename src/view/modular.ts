@@ -109,26 +109,34 @@ export function makePuppet(scene: Phaser.Scene, bodyId: string, headIdx: number,
   const head = scene.add.image(0, 0, `mod:${data.heads[headIdx % data.heads.length].id}`).setOrigin(flip ? 1 - px : px, py).setScale((k * t.scale) / ts).setFlipX(flip);
   const headBox = scene.add.container(0, 0, [head]);
   const poses = (data.poses as PoseTable)[bodyId] ?? {};
-  const place = (dx: number, dy: number, rot: number) => {
+  const place = (dx: number, dy: number, rot: number, smooth = false) => {
     const left = (t.x + dx - canvas * 0.5) * k * sx;
     const top = (t.y + dy - canvas * 0.96) * k;
-    head.setPosition(flip ? left - hw + (1 - px) * hw : left + px * hw, top + py * hw);
-    head.setAngle(flip ? rot : -rot);
+    const x = flip ? left - hw + (1 - px) * hw : left + px * hw;
+    const y = top + py * hw;
+    const a = flip ? rot : -rot;
+    scene.tweens.killTweensOf(head);
+    if (!smooth) {
+      head.setPosition(x, y).setAngle(a);
+      return;
+    }
+    // 머리는 몸보다 살짝 늦게 따라오며 반동(튕김)이 있다: 뻣뻣하지 않게
+    scene.tweens.add({ targets: head, x, y, angle: a, duration: 110, ease: 'Back.easeOut' });
   };
   place(0, 0, 0);
   const puppet = scene.add.container(0, 0, [headBox, body]);
   const setPose = (pose: PoseName) => {
     const p = pose === 'idle' ? undefined : poses[pose];
     body.setTexture(p ? `mod:pose:${bodyId}:${pose}` : `mod:body:${bodyId}`);
-    if (p) place(p.head.dx, p.head.dy, p.head.rot);
-    else place(0, 0, 0);
+    if (p) place(p.head.dx, p.head.dy, p.head.rot, true);
+    else place(0, 0, 0, true);
   };
   const anims = (data.anims as AnimTable)[bodyId] ?? {};
   const setFrame = (anim: string, i: number) => {
     const f = anims[anim]?.frames[i];
     if (!f) return;
     body.setTexture(`mod:anim:${bodyId}:${anim}:${i}`);
-    place(f.head.dx, f.head.dy, f.head.rot);
+    place(f.head.dx, f.head.dy, f.head.rot, true);
   };
   return { puppet, headBox, head, body, setPose, setFrame };
 }
