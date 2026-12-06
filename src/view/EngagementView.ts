@@ -266,7 +266,7 @@ export class EngagementView {
     // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다 (그림 캐릭터는 웅크렸다 펴며 뒤로 젖힘)
     const melee = e.type !== 'heal' && skill.reach !== 'ranged';
     const anim = melee ? animFor(actor.m.classId, 'attack') : undefined;
-    if (anim && actor.pup) await this.playFrames(actor, anim.windup, 75);
+    if (anim && actor.pup) await this.playFrames(actor, anim.windup, [40, 50, 60, 80, 170]);
     else await this.windup(actor, dir);
     if (e.type === 'heal' || skill.reach === 'ranged') actor.pup?.setPose('idle');
 
@@ -292,15 +292,18 @@ export class EngagementView {
       const tx = target.baseX - dir * (STRIKE_GAP[skill.reach] ?? 36);
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * 12, duration: 170, ease: 'Quad.easeOut' });
       this.dust(actor, -dir);
-      await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 170, ease: 'Quad.easeOut' });
+      this.speedLines(actor, dir);
+      const gh = this.scene.time.addEvent({ delay: 35 / this.speed, repeat: 3, callback: () => this.ghost(actor, 0xbfd8ff, -dir * 14) });
+      await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 120, ease: 'Expo.easeIn' });
+      gh.remove();
       this.dust(actor, -dir);
-      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, 1), 60);
+      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, 1), [30]);
       else actor.pup?.setPose('strike');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
       if (anim && actor.pup) actor.pup.setFrame('attack', anim.strike.at(-1)!);
       this.hit(actor, target, e);
       await this.wait(170);
-      if (anim && actor.pup) void this.playFrames(actor, anim.recover, 90).then(() => actor.pup?.setPose('idle'));
+      if (anim && actor.pup) void this.playFrames(actor, anim.recover, [110, 130]).then(() => actor.pup?.setPose('idle'));
       else actor.pup?.setPose('idle');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, duration: 170 });
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
@@ -442,10 +445,32 @@ export class EngagementView {
   }
 
   /** 이어진 동작 그림을 정해진 간격으로 한 장씩 보인다 */
-  private async playFrames(c: Cell, frames: number[], ms: number): Promise<void> {
-    for (const i of frames) {
-      c.pup?.setFrame('attack', i);
-      await this.wait(ms);
+  private async playFrames(c: Cell, frames: number[], ms: number[]): Promise<void> {
+    for (let k = 0; k < frames.length; k++) {
+      c.pup?.setFrame('attack', frames[k]);
+      await this.wait(ms[k] ?? ms.at(-1) ?? 80);
+    }
+  }
+
+  /** 잔상: 지금 모습을 복사해 두고 옅어지며 사라지게 한다 (휘두르는 궤적처럼 보임) */
+  private ghost(c: Cell, tint: number, dx: number): void {
+    if (!c.pup || this.skipping) return;
+    const b = c.pup.body;
+    const g = this.scene.add.image(c.box.x + c.pup.puppet.x, c.box.y + c.pup.puppet.y, b.texture.key).setOrigin(b.originX, b.originY).setScale(b.scaleX, b.scaleY).setFlipX(b.flipX).setAngle(c.pup.puppet.angle).setAlpha(0.45);
+    g.setTint(tint).setTintMode(Phaser.TintModes.FILL);
+    this.layer.add(g);
+    this.layer.moveTo(g, Math.max(0, this.layer.getIndex(c.box)));
+    this.scene.tweens.add({ targets: g, alpha: 0, x: g.x + dx, duration: 220 / this.speed, onComplete: () => g.destroy() });
+  }
+
+  /** 속도선: 달리는 쪽 뒤로 짧은 가로선 몇 개 */
+  private speedLines(c: Cell, dir: number): void {
+    if (this.skipping) return;
+    for (let i = 0; i < 4; i++) {
+      const y = c.box.y - 4 - i * 9 + Math.random() * 4;
+      const l = this.scene.add.rectangle(c.box.x - dir * 14, y, 26 + Math.random() * 14, 2, 0xffffff, 0.7).setOrigin(dir > 0 ? 1 : 0, 0.5);
+      this.layer.add(l);
+      this.scene.tweens.add({ targets: l, x: l.x - dir * 22, alpha: 0, scaleX: 0.3, duration: 180 / this.speed, onComplete: () => l.destroy() });
     }
   }
 
