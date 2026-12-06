@@ -9,6 +9,7 @@ import { openClassGuide } from '../ClassGuide';
 import { metEnemyIds } from '../../core/briefing';
 import { EngagementView } from '../EngagementView';
 import { preloadModular } from '../modular';
+import { preloadPixel } from '../pixel';
 import { rollGearDrops, findItem } from '../../core/equipment';
 import { battlePayroll, battleReward, settleMoney, stageNumber } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
@@ -69,6 +70,7 @@ class SquadToken {
 export class BattleScene extends Phaser.Scene {
   preload(): void {
     preloadModular(this);
+    preloadPixel(this);
   }
 
   private battle!: Battle;

@@ -9,6 +9,7 @@ import { data, idx } from './context';
 import { C, H, T, W, txt } from './theme';
 import { headFor } from '../core/appearance';
 import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './modular';
+import { hasPixel, makePixelPuppet } from './pixel';
 import { drawHpBar, makeButton } from './ui';
 
 const SCENE_H = 372; // 장면 영역 높이 (아래는 기록)
@@ -139,8 +140,9 @@ export class EngagementView {
       const color = artColor(data, m.art);
       const shadow = s.add.ellipse(0, UNIT_H / 2 - 2, UNIT_W + 8, 10, 0x000000, 0.35);
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
+      const mk = hasPixel(s, m.classId) ? makePixelPuppet : makePuppet;
       const pup = hasBody(m.classId)
-        ? makePuppet(s, m.classId, headFor(side === 'left' ? m.defId : m.uid, 0, HEAD_COUNT), SPR_H, side === 'right')
+        ? mk(s, m.classId, headFor(side === 'left' ? m.defId : m.uid, 0, HEAD_COUNT), SPR_H, side === 'right')
         : undefined;
       if (pup) {
         pup.puppet.setPosition(0, UNIT_H / 2 - 2);

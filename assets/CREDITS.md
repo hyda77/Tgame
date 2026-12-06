@@ -15,3 +15,4 @@
 | unit_warrior_attack | assets/art/unit_warrior_attack.png (원본 보관용, 게임에서는 쓰지 않음) | ChatGPT 이미지 생성 (2026-12-05) | 사용자 제작 | 위와 같음 | 가능 (출시 전 약관 재확인) |
 
 시제품 1차는 그림 없이 네모·글자·막대만 쓴다. 전사 그림 2장은 아직 「연출 시험」 화면에서만 쓴다.
+| 도트 변환 스프라이트 (public/art/pix/*) | 기존 몸·머리·동작 그림을 tools/art/pixelize.py로 도트화한 파생물 (원본 출처·약관 동일) | 임시 |
