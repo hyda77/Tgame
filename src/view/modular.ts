@@ -1,0 +1,60 @@
+// 모듈식 캐릭터: 머리 없는 몸 + 머리 부품을 겹쳐 그린다. (머리는 몸 뒤, 스카프가 목을 가린다)
+import Phaser from 'phaser';
+import data from '../data/modular.json';
+
+export const HEAD_COUNT = data.heads.length;
+
+export function preloadModular(scene: Phaser.Scene): void {
+  for (const [k, f] of Object.entries(data.bodies)) scene.load.image(`mod:body:${k}`, f);
+  for (const h of data.heads) scene.load.image(`mod:${h.id}`, h.file);
+}
+
+export interface ModularChar {
+  setHead(i: number): void;
+  setPosition(x: number, y: number): void;
+  setFlip(on: boolean): void;
+  destroy(): void;
+}
+
+/** 발 아래 가운데가 (x, y)가 되도록 키 `height`로 그린다 */
+export function drawModular(scene: Phaser.Scene, bodyId: string, headIdx: number, x: number, y: number, height: number): ModularChar {
+  const canvas = data.canvas;
+  const k = height / (canvas * 0.95);
+  const ts = data.texScale;
+  const t = data.headTransform;
+  const body = scene.add.image(0, 0, `mod:body:${bodyId}`).setOrigin(0.5, 0.96).setScale(k / ts);
+  const head = scene.add.image(0, 0, `mod:${data.heads[headIdx % data.heads.length].id}`).setOrigin(0, 0).setScale((k * t.scale) / ts);
+  let flip = false;
+  let px = x;
+  let py = y;
+  const place = () => {
+    const sx = flip ? -1 : 1;
+    body.setPosition(px, py).setFlipX(flip);
+    // 몸 이미지: 가운데 가로 0.5, 세로 0.96이 (px, py). 머리는 원본 캔버스 좌표를 같은 기준으로 옮긴다.
+    const hx = (t.x - canvas * 0.5) * k * sx;
+    const hy = (t.y - canvas * 0.96) * k;
+    const hw = canvas * t.scale * k;
+    head.setFlipX(flip).setPosition(px + (flip ? hx - hw : hx), py + hy);
+  };
+  body.setDepth(10 + y * 0.001);
+  head.setDepth(9.5 + y * 0.001);
+  place();
+  return {
+    setHead(i: number) {
+      head.setTexture(`mod:${data.heads[i % data.heads.length].id}`);
+    },
+    setPosition(nx: number, ny: number) {
+      px = nx;
+      py = ny;
+      place();
+    },
+    setFlip(on: boolean) {
+      flip = on;
+      place();
+    },
+    destroy() {
+      body.destroy();
+      head.destroy();
+    },
+  };
+}

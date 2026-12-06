@@ -1,0 +1,31 @@
+{
+ "_todo": "TODO(기획 미정): 시험용 머리 4종과 전사 몸 1종. 좌표는 원본 1254 캔버스 기준, 파일은 절반 크기.",
+ "texScale": 0.5,
+ "canvas": 1254,
+ "headTransform": {
+  "scale": 0.51,
+  "x": 299,
+  "y": 18
+ },
+ "bodies": {
+  "warrior": "art/modular/body_warrior.png"
+ },
+ "heads": [
+  {
+   "id": "head_01",
+   "file": "art/modular/head_01.png"
+  },
+  {
+   "id": "head_02",
+   "file": "art/modular/head_02.png"
+  },
+  {
+   "id": "head_03",
+   "file": "art/modular/head_03.png"
+  },
+  {
+   "id": "head_04",
+   "file": "art/modular/head_04.png"
+  }
+ ]
+}
