@@ -1,0 +1,14 @@
+{
+  "_todo": "TODO(기획 미정): 시험용 도트 탱커 1명 (PixelLab 생성). 다른 직업도 같은 형식으로 늘린다. 프레임은 84x84 캔버스, 오른쪽을 본다.",
+  "canvas": 84,
+  "feetY": 72,
+  "scale": 1.5,
+  "classes": {
+    "tank": {
+      "frames": { "idle": 7, "attack": 9, "hurt": 7, "death": 9 },
+      "idleMs": 150,
+      "attack": { "windup": [0, 1, 2, 3, 4], "strike": [5, 6], "recover": [7, 8] },
+      "hurtHold": 3
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { metEnemyIds } from '../../core/briefing';
 import { EngagementView } from '../EngagementView';
 import { preloadModular } from '../modular';
 import { preloadPixel } from '../pixel';
+import { preloadNative } from '../pixelNative';
 import { rollGearDrops, findItem } from '../../core/equipment';
 import { battlePayroll, battleReward, settleMoney, stageNumber } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
@@ -71,6 +72,7 @@ export class BattleScene extends Phaser.Scene {
   preload(): void {
     preloadModular(this);
     preloadPixel(this);
+    preloadNative(this);
   }
 
   private battle!: Battle;

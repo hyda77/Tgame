@@ -84,6 +84,12 @@ export interface ModularPuppet {
   setPose(pose: PoseName): void;
   /** 이어진 동작 그림의 한 프레임을 보인다 */
   setFrame(anim: string, i: number): void;
+  /** 도트 원화 인형만: 쓰러지는 동작을 재생한다 (instant면 쓰러진 모습으로 바로) */
+  fall?(instant: boolean): void;
+  /** 도트 원화 인형만: 다시 일어난다 */
+  revive?(): void;
+  /** 도트 원화 인형이면 true (숨쉬기·쓰러짐을 스스로 처리한다) */
+  native?: boolean;
 }
 
 export type AnimInfo = { windup: number[]; strike: number[]; recover: number[] };

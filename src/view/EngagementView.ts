@@ -10,6 +10,7 @@ import { C, H, SCALE, T, W, txt } from './theme';
 import { headFor } from '../core/appearance';
 import { HEAD_COUNT, animFor, hasBody, makePuppet, type ModularPuppet } from './modular';
 import { HEAD_VARIANTS, hasPixel, makePixelPuppet } from './pixel';
+import { hasNative, makeNativePuppet, nativeAttack } from './pixelNative';
 import { drawHpBar, makeButton } from './ui';
 
 /** 교전 무대는 가로 화면(PC 목표). 교전 중에만 화면을 가로로 바꾸고, 끝나면 세로로 되돌린다. */
@@ -23,6 +24,8 @@ const UNIT_H = 36;
 /** 그림이 있는 용병의 키(칸 중심 기준 위로 얼마나 솟는지는 SPR_TOP) */
 const SPR_H = 74;
 const SPR_TOP = -54;
+/** 도트 원화(키가 더 큼)의 머리 위 끝 */
+const NATIVE_TOP = -80;
 /** 줄(앞/뒤)별 x 위치, 칸(0~2)별 y 위치. 뒷줄은 살짝 위로 올려 엇갈리게 한다. */
 const X_FRONT = 215;
 const X_BACK = 105;
@@ -183,7 +186,9 @@ export class EngagementView {
       const body = s.add.rectangle(0, 0, UNIT_W, UNIT_H, color).setStrokeStyle(1, 0x000000, 0.6);
       const seedId = side === 'left' ? m.defId : m.uid;
       const headNo = headFor(seedId, 0, HEAD_COUNT);
-      const pup = hasPixel(s, m.classId)
+      const pup = hasNative(s, m.classId)
+        ? makeNativePuppet(s, m.classId, SPR_H, side === 'right')
+        : hasPixel(s, m.classId)
         ? makePixelPuppet(s, m.classId, headNo, SPR_H, side === 'right', headFor(seedId, 1, HEAD_VARIANTS))
         : hasBody(m.classId)
           ? makePuppet(s, m.classId, headNo, SPR_H, side === 'right')
@@ -192,7 +197,7 @@ export class EngagementView {
         pup.puppet.setPosition(0, UNIT_H / 2 - 2);
         body.setVisible(false);
       }
-      const top = pup ? SPR_TOP : -UNIT_H / 2;
+      const top = pup ? (pup.native ? NATIVE_TOP : SPR_TOP) : -UNIT_H / 2;
       const name = txt(s, 0, UNIT_H / 2 + 5, `${m.isHero ? '★' : ''}${m.name}`, 10, T.text).setOrigin(0.5, 0);
       const hpG = s.add.graphics();
       const hpText = txt(s, 0, top - 22, '', 9, T.dim).setOrigin(0.5, 0);
@@ -231,6 +236,12 @@ export class EngagementView {
   }
 
   private setFallen(c: Cell, instant = false): void {
+    if (c.pup?.fall) {
+      // 도트 원화: 쓰러지는 동작을 그대로 재생하고, 몸통은 돌리지 않는다
+      c.pup.fall(instant);
+      this.scene.tweens.add({ targets: c.pup.puppet, alpha: 0.65, duration: instant ? 1 : 500 / this.speed });
+      return;
+    }
     if (instant) {
       c.box.setAngle(c.side === 'left' ? -80 : 80).setAlpha(0.4);
       return;
@@ -280,6 +291,9 @@ export class EngagementView {
       c.hp = e.targetHp;
       this.drawHp(c);
       if (e.revive) {
+        c.pup?.revive?.();
+        c.pup?.setPose('idle');
+        if (c.pup?.native) this.scene.tweens.add({ targets: c.pup.puppet, alpha: 1, duration: 200 });
         this.scene.tweens.killTweensOf(c.box);
         c.box.setAngle(0).setAlpha(1).setPosition(c.baseX, c.baseY);
       }
@@ -311,7 +325,7 @@ export class EngagementView {
 
     // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다 (그림 캐릭터는 웅크렸다 펴며 뒤로 젖힘)
     const melee = e.type !== 'heal' && skill.reach !== 'ranged';
-    const anim = melee ? animFor(actor.m.classId, 'attack') : undefined;
+    const anim = melee ? (actor.pup?.native ? nativeAttack(actor.m.classId) : animFor(actor.m.classId, 'attack')) : undefined;
     if (anim && actor.pup) await this.playFrames(actor, anim.windup, [40, 70, 90, 200]);
     else await this.windup(actor, dir);
     if (e.type === 'heal' || skill.reach === 'ranged') actor.pup?.setPose('idle');
@@ -486,6 +500,7 @@ export class EngagementView {
   private startIdle(c: Cell): void {
     const p = c.pup!;
     const delay = Math.floor(Math.random() * 700);
+    if (p.native) return; // 도트 원화는 스스로 숨쉰다
     const sy = p.body.scaleY;
     this.scene.tweens.add({ targets: p.body, scaleY: sy * 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay });
     this.scene.tweens.add({ targets: p.headBox, y: 1.6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: delay + 120 });
@@ -583,7 +598,12 @@ export class EngagementView {
       t.hp = e.targetHp;
       this.drawHp(t);
       if (e.type === 'attack' && e.down) this.setFallen(t, true);
-      if (e.type === 'note' && e.revive) t.box.setAngle(0).setAlpha(1);
+      if (e.type === 'note' && e.revive) {
+        t.pup?.revive?.();
+        t.pup?.setPose('idle');
+        t.pup?.puppet.setAlpha(1);
+        t.box.setAngle(0).setAlpha(1);
+      }
     }
     if (e.type === 'round') this.roundText.setText(`${e.round}라운드`);
   }
