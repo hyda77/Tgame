@@ -248,6 +248,7 @@ export class EngagementView {
       this.popup(caster.baseX, caster.baseY + caster.top - 20, idx.skill(e.skill).name, T.accent, 11);
       this.say(e.line);
       await this.windup(caster, caster.side === 'left' ? 1 : -1);
+      caster.pup?.setPose('idle');
       for (const uid of e.targets) {
         const c = this.cells.get(uid);
         if (c) this.flash(c, 0x9ec9ff);
@@ -264,6 +265,7 @@ export class EngagementView {
 
     // 공격 직전 짧은 멈춤: 몸을 살짝 부풀린다 (그림 캐릭터는 웅크렸다 펴며 뒤로 젖힘)
     await this.windup(actor, dir);
+    if (e.type === 'heal' || skill.reach === 'ranged') actor.pup?.setPose('idle');
 
     if (e.type === 'heal') {
       await this.projectile(actor, target, 0x6fe08a, 'orb');
@@ -289,9 +291,11 @@ export class EngagementView {
       this.dust(actor, -dir);
       await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 170, ease: 'Quad.easeOut' });
       this.dust(actor, -dir);
+      actor.pup?.setPose('strike');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
       this.hit(actor, target, e);
       await this.wait(170);
+      actor.pup?.setPose('idle');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, duration: 170 });
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
     }
@@ -314,6 +318,10 @@ export class EngagementView {
     this.impactFx(actor, target, e.crit, idx.skill(e.skill).damageType === 'magic');
     this.popup(target.baseX, target.baseY + target.top - 2, `-${e.damage}`, e.crit ? '#ffd84a' : '#ff8a7a', e.crit ? 24 : 18);
     if (e.crit) this.popup(target.baseX, target.baseY + 6, '치명타!', '#ffd84a', 12);
+    if (target.pup) {
+      target.pup.setPose('hit');
+      this.scene.time.delayedCall(260 / this.speed, () => target.pup?.setPose('idle'));
+    }
     if (target.pup) void this.tween({ targets: target.pup.puppet, angle: away * (e.crit ? 18 : 11), duration: 60, yoyo: true, ease: 'Quad.easeOut' });
     // 밀려났다가 제자리로: 크게 한 번 튕기고 떨린다
     void this.tween({ targets: target.box, x: target.baseX + away * (e.crit ? 20 : 12), y: target.baseY - (e.crit ? 6 : 3), duration: 70, yoyo: true, ease: 'Quad.easeOut' }).then(() =>
@@ -424,13 +432,14 @@ export class EngagementView {
     const delay = Math.floor(Math.random() * 700);
     const sy = p.body.scaleY;
     this.scene.tweens.add({ targets: p.body, scaleY: sy * 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay });
-    this.scene.tweens.add({ targets: p.head, y: p.head.y + 1.6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: delay + 120 });
+    this.scene.tweens.add({ targets: p.headBox, y: 1.6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: delay + 120 });
   }
 
   /** 공격 직전 준비 동작 */
   private windup(c: Cell, dir: number): Promise<void> {
     if (!c.pup) return this.tween({ targets: c.box, scaleX: 1.15, scaleY: 1.15, duration: 90, yoyo: true });
-    return this.tween({ targets: c.pup.puppet, scaleY: 0.9, scaleX: 1.06, angle: -dir * 7, duration: 110, yoyo: true, ease: 'Sine.easeOut' });
+    c.pup.setPose('windup');
+    return this.tween({ targets: c.pup.puppet, scaleY: 0.96, scaleX: 1.03, angle: -dir * 4, duration: 220, yoyo: true, ease: 'Sine.easeOut' });
   }
 
   private popup(x: number, y: number, s: string, color: string, size: number): void {

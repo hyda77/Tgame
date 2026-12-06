@@ -7,6 +7,9 @@ export const HEAD_COUNT = data.heads.length;
 export function preloadModular(scene: Phaser.Scene): void {
   for (const [k, f] of Object.entries(data.bodies)) scene.load.image(`mod:body:${k}`, f);
   for (const h of data.heads) scene.load.image(`mod:${h.id}`, h.file);
+  for (const [k, poses] of Object.entries(data.poses as Record<string, Record<string, { file: string }>>)) {
+    for (const [pose, v] of Object.entries(poses)) scene.load.image(`mod:pose:${k}:${pose}`, v.file);
+  }
 }
 
 export interface ModularChar {
@@ -63,12 +66,20 @@ export function hasBody(classId: string): boolean {
   return classId in data.bodies;
 }
 
+export type PoseName = 'idle' | 'windup' | 'strike' | 'hit';
+
 export interface ModularPuppet {
   /** 발 아래 가운데가 (0,0)인 묶음. 기울이기·늘이기는 여기에 한다 */
   puppet: Phaser.GameObjects.Container;
+  /** 머리를 담은 상자 (숨쉬기 때 위아래로 까딱이는 건 이 상자) */
+  headBox: Phaser.GameObjects.Container;
   head: Phaser.GameObjects.Image;
   body: Phaser.GameObjects.Image;
+  /** 동작 그림으로 바꾼다. 없는 동작이면 기본 자세 */
+  setPose(pose: PoseName): void;
 }
+
+type PoseTable = Record<string, Record<string, { file: string; head: { dx: number; dy: number; rot: number } }>>;
 
 /** 컨테이너 안에 넣어 쓰는 모듈식 캐릭터. 발 아래 가운데가 (0,0), 키는 `height`. */
 export function makePuppet(scene: Phaser.Scene, bodyId: string, headIdx: number, height: number, flip: boolean): ModularPuppet {
@@ -77,11 +88,26 @@ export function makePuppet(scene: Phaser.Scene, bodyId: string, headIdx: number,
   const ts = data.texScale;
   const t = data.headTransform;
   const sx = flip ? -1 : 1;
-  const body = scene.add.image(0, 0, `mod:body:${bodyId}`).setOrigin(0.5, 0.96).setScale(k / ts).setFlipX(flip);
-  const head = scene.add.image(0, 0, `mod:${data.heads[headIdx % data.heads.length].id}`).setOrigin(0, 0).setScale((k * t.scale) / ts).setFlipX(flip);
-  const hx = (t.x - canvas * 0.5) * k * sx;
   const hw = canvas * t.scale * k;
-  head.setPosition(flip ? hx - hw : hx, (t.y - canvas * 0.96) * k);
-  const puppet = scene.add.container(0, 0, [head, body]);
-  return { puppet, head, body };
+  const px = data.headPivot.x / canvas;
+  const py = data.headPivot.y / canvas;
+  const body = scene.add.image(0, 0, `mod:body:${bodyId}`).setOrigin(0.5, 0.96).setScale(k / ts).setFlipX(flip);
+  const head = scene.add.image(0, 0, `mod:${data.heads[headIdx % data.heads.length].id}`).setOrigin(flip ? 1 - px : px, py).setScale((k * t.scale) / ts).setFlipX(flip);
+  const headBox = scene.add.container(0, 0, [head]);
+  const poses = (data.poses as PoseTable)[bodyId] ?? {};
+  const place = (dx: number, dy: number, rot: number) => {
+    const left = (t.x + dx - canvas * 0.5) * k * sx;
+    const top = (t.y + dy - canvas * 0.96) * k;
+    head.setPosition(flip ? left - hw + (1 - px) * hw : left + px * hw, top + py * hw);
+    head.setAngle(flip ? rot : -rot);
+  };
+  place(0, 0, 0);
+  const puppet = scene.add.container(0, 0, [headBox, body]);
+  const setPose = (pose: PoseName) => {
+    const p = pose === 'idle' ? undefined : poses[pose];
+    body.setTexture(p ? `mod:pose:${bodyId}:${pose}` : `mod:body:${bodyId}`);
+    if (p) place(p.head.dx, p.head.dy, p.head.rot);
+    else place(0, 0, 0);
+  };
+  return { puppet, headBox, head, body, setPose };
 }

@@ -73,5 +73,37 @@
    "id": "head_14",
    "file": "art/modular/head_14.png"
   }
- ]
+ ],
+ "headPivot": {
+  "x": 320,
+  "y": 500
+ },
+ "poses": {
+  "tank": {
+   "windup": {
+    "file": "art/modular/body_tank_windup.png",
+    "head": {
+     "dx": 44,
+     "dy": -38,
+     "rot": 8
+    }
+   },
+   "strike": {
+    "file": "art/modular/body_tank_strike.png",
+    "head": {
+     "dx": -34,
+     "dy": -14,
+     "rot": -14
+    }
+   },
+   "hit": {
+    "file": "art/modular/body_tank_hit.png",
+    "head": {
+     "dx": -46,
+     "dy": 13,
+     "rot": 10
+    }
+   }
+  }
+ }
 }
