@@ -18,8 +18,6 @@ import { addBloom, buildStage } from './stage';
 const SW = 640;
 const SH = 360;
 const SCENE_H = SH;
-/** 지평선(하늘과 땅의 경계) 높이 */
-const HORIZON = 110;
 const UNIT_W = 30;
 const UNIT_H = 36;
 /** 그림이 있는 용병의 키(칸 중심 기준 위로 얼마나 솟는지는 SPR_TOP) */
@@ -28,10 +26,12 @@ const SPR_TOP = -54;
 /** 도트 원화(키가 더 큼)의 머리 위 끝 */
 const NATIVE_TOP = -64;
 /** 줄(앞/뒤)별 x 위치, 칸(0~2)별 y 위치. 뒷줄은 살짝 위로 올려 엇갈리게 한다. */
-const X_FRONT = 235;
-const X_BACK = 95;
-const LANE_Y = [168, 242, 316];
-const BACK_SHIFT = -22;
+const X_FRONT = 246;
+const X_BACK = 126;
+/** 세 칸은 위(뒤)에서 아래(앞)로 대각선으로 선다: 칸마다 y는 내려가고 x는 중앙 쪽으로 다가온다 */
+const LANE_Y = [238, 278, 318];
+const LANE_DX = [-46, 0, 46];
+const BACK_SHIFT = -9;
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
 const STRIKE_GAP: Record<string, number> = { melee: 36, mid: 76, infiltrate: 26 };
 
@@ -46,6 +46,8 @@ interface Cell {
   pup?: ModularPuppet;
   /** 칸 중심에서 머리 위 끝까지(음수). 체력바·글자 위치 기준 */
   top: number;
+  /** 이름·체력 표시: 유닛 그림 위에 겹치지 않게 따로 맨 위 층에 둔다 */
+  lab: Phaser.GameObjects.Container;
   hpG: Phaser.GameObjects.Graphics;
   hpText: Phaser.GameObjects.Text;
   hp: number;
@@ -137,7 +139,6 @@ export class EngagementView {
     // 배경: 하늘·원경·땅·앞쪽 장식 (stage.ts) + 가장자리 어둠
     const stage = buildStage(s, this.layer);
     const bg = s.add.graphics();
-    bg.lineStyle(1, 0xffffff, 0.1).lineBetween(SW / 2, HORIZON + 14, SW / 2, SCENE_H - 8);
     this.layer.add(bg);
     this.layer.add(this.vignette());
 
@@ -152,6 +153,10 @@ export class EngagementView {
 
     this.addSquad(player, 'left');
     this.addSquad(enemy, 'right');
+    // 앞에 선 유닛(y가 큰 쪽)이 위로 오게 쌓고, 이름·체력 → 앞쪽 장식 순으로 위에 얹는다
+    const sorted = [...this.cells.values()].sort((a, b) => a.baseY - b.baseY);
+    for (const c of sorted) this.layer.bringToTop(c.box);
+    for (const c of sorted) this.layer.bringToTop(c.lab);
     this.layer.add(stage.front);
     // 글자는 앞쪽 장식 위로
     for (const t of [nameL, nameR, this.roundText]) this.layer.bringToTop(t);
@@ -172,7 +177,8 @@ export class EngagementView {
   private pos(m: MercState, side: Side, sq?: SquadState): { x: number; y: number } {
     const front = m.row === 0;
     const dx = front ? X_FRONT : X_BACK;
-    let x = side === 'left' ? dx : SW - dx;
+    const sx = dx + LANE_DX[m.col];
+    let x = side === 'left' ? sx : SW - sx;
     let y = LANE_Y[m.col] + (front ? 0 : BACK_SHIFT);
     // 소형 두 마리가 한 칸에 서면 위아래로 살짝 어긋나게 그린다
     const mates = sq?.members.filter((o) => o.row === m.row && o.col === m.col) ?? [];
@@ -212,9 +218,10 @@ export class EngagementView {
       const name = txt(s, 0, UNIT_H / 2 + 3, `${m.isHero ? '★' : ''}${m.name}`, 9, T.text).setOrigin(0.5, 0);
       const hpG = s.add.graphics();
       const hpText = txt(s, 21, UNIT_H / 2 + 19, '', 8, T.dim).setOrigin(0, 0.5);
-      const box = s.add.container(x, y, pup ? [shadow, body, pup.puppet, name, hpG, hpText] : [shadow, body, name, hpG, hpText]);
-      this.layer.add(box);
-      const cell: Cell = { m, side, box, body, hpG, hpText, pup, top, hp, baseX: x, baseY: y, color };
+      const box = s.add.container(x, y, pup ? [shadow, body, pup.puppet] : [shadow, body]);
+      const lab = s.add.container(x, y, [name, hpG, hpText]);
+      this.layer.add([box, lab]);
+      const cell: Cell = { m, side, box, lab, body, hpG, hpText, pup, top, hp, baseX: x, baseY: y, color };
       this.cells.set(m.uid, cell);
       this.drawHp(cell);
       if (pup) this.startIdle(cell);
@@ -235,7 +242,8 @@ export class EngagementView {
     this.drawHp(src);
     if (animate) {
       c.box.setAlpha(0);
-      this.scene.tweens.add({ targets: c.box, alpha: 1, duration: 300 / this.speed });
+      c.lab.setAlpha(0);
+      this.scene.tweens.add({ targets: [c.box, c.lab], alpha: 1, duration: 300 / this.speed });
     }
   }
 

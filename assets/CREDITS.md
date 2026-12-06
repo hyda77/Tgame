@@ -20,3 +20,4 @@
 
 - PixelLab 생성물 추가: 전사·창병·도적·궁수·마법사·치유사 6직업 도트 원화(시험용, `assets/art/pixellab/<직업>/`). 이용 조건은 위 PixelLab 행과 동일.
 - PixelLab 생성물 추가: 전투 배경 후보 6장(`assets/art/pixellab/bg/`), 사용 중: `public/art/bg/battle_dusk.png`(c3). 이용 조건은 위 PixelLab 행과 동일.
+- PixelLab 생성물 추가: 밤 숲 전투 배경(`public/art/bg/battle_night.png`, 원본 조각 `assets/art/pixellab/bg/m*.png`을 이어 붙이고 달 하나를 지움). 이용 조건은 위 PixelLab 행과 동일.
