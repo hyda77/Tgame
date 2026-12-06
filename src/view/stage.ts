@@ -84,17 +84,17 @@ const BG_KEY = 'stage:bg';
 /** 장면의 푸른 달빛에 맞춰 캐릭터 색에 곱하는 색 (밝고 따뜻한 원래 색을 차갑고 어둡게) */
 export const STAGE_TINT = 0xf2f0f6;
 export function preloadStage(scene: Phaser.Scene): void {
-  scene.load.image(BG_KEY, 'art/bg/battle_mist.png');
+  scene.load.image(BG_KEY, 'art/bg/battle_plaza.png');
 }
 
 /** PixelLab 배경 그림 */
 function paintedBackdrop(scene: Phaser.Scene, host: Phaser.GameObjects.Container): void {
   // 배경 그림은 캐릭터와 같은 도트 크기(1배)로 그대로 깐다. 흐림 없이 또렷하게.
   // 원경(하늘·산)은 한 장 전체를 깔고 천천히 좌우로 흔들고, 땅은 고정해서 위에 덮는다 (겹쳐 움직이는 깊이감)
-  const SPLIT = 120;
+  const SPLIT = 150;
   const far = scene.add.image(-8, 0, BG_KEY).setOrigin(0, 0).setScale(1.04, 1);
   scene.tweens.add({ targets: far, x: 0, duration: 9000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  const ground = scene.add.image(0, SPLIT, BG_KEY).setOrigin(0, 0).setCrop(0, SPLIT, STAGE_W, STAGE_H - SPLIT);
+  const ground = scene.add.image(0, 0, BG_KEY).setOrigin(0, 0).setCrop(0, SPLIT, STAGE_W, STAGE_H - SPLIT);
   host.add([far, ground]);
   // 천천히 흘러가는 안개 띠
   const fog = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
