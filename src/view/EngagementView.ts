@@ -34,6 +34,7 @@ const SLOTS: Record<'left'|'right', Array<Array<[number,number]>>> = {
   right: [[[394,222],[428,290],[374,346]], [[544,182],[572,248],[540,338]]],
 };
 /** 공격 때 적 앞에 서는 거리: 근접은 바싹, 중거리(창)는 떨어져서, 침투(도적)는 파고들어 */
+const MAX_RENDER_H = 1440;
 const STRIKE_GAP: Record<string, number> = { melee: 58, mid: 100, infiltrate: 44 };
 
 type Side = 'left' | 'right';
@@ -95,9 +96,11 @@ export class EngagementView {
     const dpr = window.devicePixelRatio || 1;
     const availW = Math.floor(window.innerWidth * dpr);
     const availH = Math.floor(window.innerHeight * dpr);
-    const h = Math.max(SH, Math.min(availH, Math.floor((availW * SH) / SW)));
+    // 4K 같은 아주 큰 화면은 1440 높이까지만 그리고 브라우저가 늘려 보여준다 (그래픽 부담을 덜기 위해)
+    const h = Math.max(SH, Math.min(MAX_RENDER_H, availH, Math.floor((availW * SH) / SW)));
     const w = Math.round((h * SW) / SH);
     this.zoom = h / SH;
+    this.portraitMul = availH > availW * 1.1 ? 1.45 : 1;
     render.scale = Math.max(1, Math.ceil(this.zoom));
     this.scene.scale.setGameSize(w, h);
     this.scene.cameras.main.setZoom(this.zoom).setSize(w, h).centerOn(SW / 2, SH / 2);
@@ -389,15 +392,23 @@ export class EngagementView {
 
     if (skill.reach === 'ranged') {
       // 원거리: 제자리에서 투사체를 쏜다 (물리는 화살, 마법은 구슬)
-      await this.tween({ targets: actor.box, x: actor.baseX - dir * 16, duration: 110, yoyo: true, ease: 'Quad.easeOut' });
+      this.focus((actor.baseX + target.baseX) / 2, (actor.baseY + target.baseY) / 2 - 24, 1.08, 240);
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: -dir * 9, scaleX: 0.94, scaleY: 1.04, duration: 150, ease: 'Quad.easeOut' });
+      await this.tween({ targets: actor.box, x: actor.baseX - dir * 26, duration: 190, ease: 'Quad.easeOut' });
+      // 놓는 순간 앞으로 튕긴다
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * 7, scaleX: 1.2, scaleY: 0.95, duration: 70, ease: 'Quad.easeOut', yoyo: true }).then(() => actor.pup && (actor.pup.puppet.angle = 0));
+      void this.tween({ targets: actor.box, x: actor.baseX + dir * 6, duration: 70, ease: 'Quad.easeOut' }).then(() => this.tween({ targets: actor.box, x: actor.baseX, duration: 160 }));
       if (skill.damageType === 'magic') this.castGlow(actor, 0xc58aff);
       await this.projectile(actor, target, skill.damageType === 'magic' ? 0xc58aff : 0xe8d9a0, skill.damageType === 'magic' ? 'orb' : 'arrow');
       this.hit(actor, target, e);
       this.castRecover(actor, cast);
       await this.wait(200);
+      this.unfocus(260);
+      if (actor.pup) actor.pup.puppet.setScale(1).setAngle(0);
     } else {
       // 근접·중거리·침투: 적 앞까지 달려가 때리고 돌아온다 (창은 떨어져서, 도적은 파고들어)
       const tx = target.baseX - dir * (STRIKE_GAP[skill.reach] ?? 36);
+      this.focus((actor.baseX + target.baseX) / 2, (actor.baseY + target.baseY) / 2 - 24, 1.14, 260);
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * 16, scaleX: 1.22, scaleY: 0.94, y: -12, duration: 150, ease: 'Quad.easeOut' });
       this.dust(actor, -dir);
       this.speedLines(actor, dir);
@@ -412,10 +423,17 @@ export class EngagementView {
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -12, scaleX: 1.32, scaleY: 0.92, y: 0, duration: 90, ease: 'Quad.easeOut', yoyo: true });
       if (anim && actor.pup) actor.pup.setFrame('attack', anim.strike.at(-1)!);
       this.hit(actor, target, e);
+      if (actor.m.classId === 'tank' && !this.skipping) {
+        // 묵직한 한 방: 땅이 울리고 먼지가 크게 인다
+        this.scene.cameras.main.shake(160 / this.speed, 0.007);
+        this.dust(target, -dir);
+        this.dust(target, dir);
+      }
       await this.wait(220);
       if (anim && actor.pup) void this.playFrames(actor, anim.recover, anim.recover.map(() => 75)).then(() => actor.pup?.setPose('idle'));
       else actor.pup?.setPose('idle');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, scaleX: 1, scaleY: 1, y: 0, duration: 220 });
+      this.unfocus(300);
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 230, ease: 'Quad.easeInOut' });
     }
   }
@@ -469,12 +487,13 @@ export class EngagementView {
     this.hitStop(e.crit || e.down ? 150 : 90);
     if (e.down) {
       this.setFallen(target);
+      this.finisher(target);
       if (!this.skipping) this.scene.cameras.main.shake(150 / this.speed, 0.011);
     } else if (e.crit && !this.skipping) {
       this.scene.cameras.main.shake(120 / this.speed, 0.009);
       const cam = this.scene.cameras.main;
-      const base = this.zoom; // 겹쳐 맞아도 확대가 쌓이지 않게 기본 배율 고정
-      cam.zoomTo(base * 1.08, 80 / this.speed, 'Sine.easeOut', true, (_c: unknown, t: number) => {
+      const base = this.zoom * this.focusZ; // 겹쳐 맞아도 확대가 쌓이지 않게 현재 배율 고정
+      cam.zoomTo(base * 1.1, 80 / this.speed, 'Sine.easeOut', true, (_c: unknown, t: number) => {
         if (t >= 1) cam.zoomTo(base, 140 / this.speed);
       });
     } else if (!this.skipping) {
@@ -509,6 +528,48 @@ export class EngagementView {
       tail.remove();
       obj.destroy();
     });
+  }
+
+  private focusZ = 1;
+  private holdCam = false;
+  /** 세로로 든 휴대폰: 무대가 작아지므로 싸우는 동안 카메라가 더 가까이 다가간다 */
+  private portraitMul = 1;
+
+  /** 카메라가 싸우는 자리로 다가간다 (mul = 확대 배율) */
+  private focus(x: number, y: number, mul: number, ms: number): void {
+    if (this.skipping) return;
+    const cam = this.scene.cameras.main;
+    const m = mul * this.portraitMul;
+    // 무대 밖(아래 장면)이 보이지 않게 가장자리에서 멈춘다
+    const hx = SW / (2 * m);
+    const hy = SH / (2 * m);
+    cam.pan(Math.min(SW - hx, Math.max(hx, x)), Math.min(SH - hy, Math.max(hy, y)), ms / this.speed, 'Sine.easeInOut', true);
+    cam.zoomTo(this.zoom * m, ms / this.speed, 'Sine.easeInOut', true);
+    this.focusZ = m;
+  }
+
+  /** 카메라를 처음 자리로 되돌린다 */
+  private unfocus(ms: number): void {
+    if (this.holdCam) return;
+    const cam = this.scene.cameras.main;
+    cam.pan(SW / 2, SH / 2, ms / this.speed, 'Sine.easeInOut', true);
+    cam.zoomTo(this.zoom, ms / this.speed, 'Sine.easeInOut', true);
+    this.focusZ = 1;
+  }
+
+  /** 마지막 일격: 잠깐 멈췄다가 느리게 흐르며 쓰러지는 쪽으로 확 다가간다 */
+  private finisher(t: Cell): void {
+    if (this.skipping) return;
+    this.holdCam = true;
+    this.focus(t.baseX, t.baseY - 40, 1.5, 120);
+    window.setTimeout(() => {
+      this.scene.tweens.timeScale = 0.28;
+    }, 150 / this.speed);
+    window.setTimeout(() => {
+      this.scene.tweens.timeScale = 1;
+      this.holdCam = false;
+      this.unfocus(260);
+    }, 850 / this.speed);
   }
 
   /** 시전 빛: 지팡이 끝에 빛이 모였다가 커지며 사라진다 */
