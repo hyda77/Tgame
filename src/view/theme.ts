@@ -1,9 +1,9 @@
 // 화면 공통 설정: 크기, 색, 글자
 import Phaser from 'phaser';
 
-/** 논리 화면 크기 (폰 세로). 모든 좌표는 이 크기 기준. */
-export const W = 360;
-export const H = 640;
+/** 논리 화면 크기 (PC·가로 16:9, 2026-12-07 결정). 모든 좌표는 이 크기 기준. */
+export const W = 640;
+export const H = 360;
 /** 선명도: 실제 그리는 크기를 이 배수로 키운다 (폰 화면 해상도 대응) */
 export const SCALE = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2)));
 

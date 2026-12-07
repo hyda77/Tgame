@@ -24,9 +24,12 @@ import { C, H, T, W, setupCamera, txt } from '../theme';
 import { drawHpBar, makeButton, type Btn } from '../ui';
 import type { ResultData } from './ResultScene';
 
-const CELL = 44;
-const MAP_X = 4;
-const MAP_Y = 44;
+// 가로 화면(640x360): 왼쪽에 8x9 전장, 오른쪽에 정보·버튼
+const CELL = 36;
+const MAP_X = 8;
+const MAP_Y = 28;
+const PX = 308; // 오른쪽 칸 시작
+const PW = W - PX - 8;
 
 const cx = (x: number): number => MAP_X + x * CELL + CELL / 2;
 const cy = (y: number): number => MAP_Y + y * CELL + CELL / 2;
@@ -43,8 +46,8 @@ class SquadToken {
     this.rect = scene.add.rectangle(0, 0, CELL - 6, CELL - 6, color).setStrokeStyle(2, 0x000000, 0.5);
     const name = squad.side === 'player' ? String(order) : String.fromCharCode(64 + order);
     const hero = squad.members.some((m) => m.isHero);
-    this.label = txt(scene, 0, -6, `${hero ? '★' : ''}${name}`, 16, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5);
-    this.count = txt(scene, 0, 8, '', 11, '#ffffff').setOrigin(0.5);
+    this.label = txt(scene, 0, -5, `${hero ? '★' : ''}${name}`, 14, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5);
+    this.count = txt(scene, 0, 7, '', 10, '#ffffff').setOrigin(0.5);
     this.hp = scene.add.graphics();
     this.box = scene.add.container(cx(squad.pos.x), cy(squad.pos.y), [this.rect, this.label, this.count, this.hp]);
     this.box.setDepth(5);
@@ -57,7 +60,7 @@ class SquadToken {
     const hp = alive.reduce((s, m) => s + m.hp, 0);
     const max = this.squad.members.reduce((s, m) => s + m.maxHp, 0);
     this.hp.clear();
-    drawHpBar(this.hp, -(CELL - 10) / 2, CELL / 2 - 9, CELL - 10, 4, hp / max);
+    drawHpBar(this.hp, -(CELL - 10) / 2, CELL / 2 - 8, CELL - 10, 3, hp / max);
     const dim = this.squad.side === 'player' && this.squad.acted;
     this.box.setAlpha(dim ? 0.6 : 1);
   }
@@ -138,7 +141,7 @@ export class BattleScene extends Phaser.Scene {
         const t = idx.terrain(this.battle.state.terrain[y][x]);
         g.fillStyle(artColor(data, t.art), 1).fillRect(MAP_X + x * CELL, MAP_Y + y * CELL, CELL, CELL);
         if (t.id !== 'plain') {
-          txt(this, cx(x), cy(y), t.name, 10, '#b8c9b0').setOrigin(0.5).setAlpha(0.75).setDepth(1);
+          txt(this, cx(x), cy(y), t.name, 9, '#b8c9b0').setOrigin(0.5).setAlpha(0.75).setDepth(1);
         }
       }
     }
@@ -148,28 +151,27 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private buildButtons(): void {
-    const y = 538;
-    const mk = (x: number, w: number, label: string, fn: () => void, o = {}) => {
-      const b = makeButton(this, x, y, w, 28, label, fn, { size: 12, ...o });
+    const hw = (PW - 6) / 2;
+    const mk = (x: number, y: number, w: number, label: string, fn: () => void, o = {}) => {
+      const b = makeButton(this, x, y, w, 30, label, fn, { size: 12, ...o });
       this.panel.add([b.box, b.label]);
       return b;
     };
-    this.btnOrder = mk(8, 110, '명령', () => this.showOrderMenu());
-    this.btnWait = mk(124, 110, '대기', () => this.waitSelected());
-    this.btnEnd = makeButton(this, 8, 604, W - 16, 30, '턴 종료', () => this.endTurn(), { fill: C.accent, color: '#1a1208', size: 14 });
-    const logBtn = makeButton(this, 240, y, 112, 28, '기록', () => this.showLog(), { size: 12 });
-    this.panel.add([logBtn.box, logBtn.label]);
+    this.btnOrder = mk(PX, 236, hw, '명령', () => this.showOrderMenu());
+    this.btnWait = mk(PX + hw + 6, 236, hw, '대기', () => this.waitSelected());
+    mk(PX, 272, PW, '기록', () => this.showLog());
+    this.btnEnd = makeButton(this, PX, 312, PW, 40, '턴 종료', () => this.endTurn(), { fill: C.accent, color: '#1a1208', size: 15 });
   }
 
   private refreshAll(): void {
     const s = this.battle.state;
     this.hud.removeAll(true);
-    this.hud.add(txt(this, 8, 10, `턴 ${s.turn}`, 15, T.accent));
+    this.hud.add(txt(this, 8, 5, `턴 ${s.turn}`, 15, T.accent));
     const phaseText = s.phase === 'player' ? '아군 차례' : '적 차례';
-    this.hud.add(txt(this, W / 2, 11, phaseText, 13, s.phase === 'player' ? T.good : T.bad).setOrigin(0.5, 0));
+    this.hud.add(txt(this, 80, 8, phaseText, 13, s.phase === 'player' ? T.good : T.bad));
     const left = this.battle.squadsOf('enemy').filter(squadAlive).length;
-    this.hud.add(txt(this, W - 58, 12, `남은 적 ${left}`, 11, T.dim).setOrigin(1, 0));
-    const guide = makeButton(this, W - 52, 8, 44, 24, '도감', () => {
+    this.hud.add(txt(this, PX + PW - 56, 8, `남은 적 ${left}`, 11, T.dim).setOrigin(1, 0));
+    const guide = makeButton(this, PX + PW - 50, 4, 50, 22, '도감', () => {
       if (!this.busy) openClassGuide(this);
     }, { size: 11 });
     this.hud.add([guide.box, guide.label]);
@@ -212,32 +214,32 @@ export class BattleScene extends Phaser.Scene {
     const info = this.add.container(0, 0);
     this.info = info;
     const sq = this.inspected ?? this.selected;
-    const y0 = 448;
-    info.add(this.add.rectangle(4, y0, W - 8, 86, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
+    const y0 = 32;
+    info.add(this.add.rectangle(PX, y0, PW, 150, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
     if (this.pending) {
       this.drawPreview(info, y0);
     } else if (!sq) {
-      info.add(txt(this, 14, y0 + 30, '부대를 눌러 선택하세요. 파란 칸으로 이동, 붉은 테두리 적을 누르면 교전합니다.', 11, T.dim, { wordWrap: { width: W - 28 } }));
+      info.add(txt(this, PX + 10, y0 + 40, '부대를 눌러 선택하세요.\n파란 칸으로 이동, 붉은 테두리 적을 누르면 교전합니다.', 11, T.dim, { wordWrap: { width: PW - 20 }, lineSpacing: 4 }));
     } else {
       const terrain = idx.terrain(this.battle.state.terrain[sq.pos.y][sq.pos.x]);
       const tags = [sq.orderId ? `${idx.order(sq.orderId).name} 중` : '', sq.acted ? '행동 끝' : ''].filter(Boolean).join(' ');
-      info.add(txt(this, 12, y0 + 4, `${sq.name}  ·  ${terrain.name}${terrain.damageTakenMult < 1 ? ' (받는 피해 감소)' : ''}  ${tags}`, 11, sq.side === 'player' ? T.accent : T.bad));
+      info.add(txt(this, PX + 8, y0 + 6, `${sq.name}  ·  ${terrain.name}${terrain.damageTakenMult < 1 ? ' (받는 피해 감소)' : ''}  ${tags}`, 11, sq.side === 'player' ? T.accent : T.bad));
       const members = [...sq.members].sort((a, b) => a.row - b.row || a.col - b.col);
       members.forEach((m, i) => {
         const col = i % 2;
         const row = Math.floor(i / 2);
-        const x = 12 + col * 172;
-        const y = y0 + 22 + row * 21;
+        const x = PX + 8 + col * 158;
+        const y = y0 + 28 + row * 24;
         const ok = m.status === 'ok';
         info.add(this.add.rectangle(x + 5, y + 8, 9, 9, artColor(data, m.art)).setAlpha(ok ? 1 : 0.35));
         info.add(txt(this, x + 14, y + 1, `${m.isHero ? '★' : ''}${m.name}·${idx.cls(m.classId).name}${m.row === 0 ? '' : '(뒤)'}`, 10, ok ? T.text : T.dim));
         const g = this.add.graphics();
-        drawHpBar(g, x + 104, y + 5, 40, 6, ok ? m.hp / m.maxHp : 0);
+        drawHpBar(g, x + 88, y + 5, 36, 6, ok ? m.hp / m.maxHp : 0);
         info.add(g);
-        info.add(txt(this, x + 148, y + 1, ok ? String(m.hp) : '중상', 10, ok ? T.dim : T.bad));
+        info.add(txt(this, x + 128, y + 1, ok ? String(m.hp) : '중상', 10, ok ? T.dim : T.bad));
       });
     }
-    info.add(txt(this, 12, 574, this.logLines.slice(-1).join('\n'), 11, T.dim, { wordWrap: { width: W - 24 } }));
+    info.add(txt(this, PX, 188, this.logLines.slice(-1).join('\n'), 10, T.dim, { wordWrap: { width: PW } }));
     this.panel.add(info);
   }
 
@@ -245,25 +247,25 @@ export class BattleScene extends Phaser.Scene {
   private drawPreview(info: Phaser.GameObjects.Container, y0: number): void {
     const { sq, target, pred } = this.pending!;
     const pct = (x: number) => `${Math.round(x * 100)}%`;
-    info.add(txt(this, 12, y0 + 4, `${sq.name} → ${target.name}  (예측 ${pred.runs}회)`, 11, T.accent));
+    info.add(txt(this, PX + 8, y0 + 6, `${sq.name} → ${target.name}  (예측 ${pred.runs}회)`, 11, T.accent));
     const g = this.add.graphics();
-    const w = W - 24;
+    const w = PW - 16;
     const seg = [[pred.attackerWin, C.good], [pred.draw, 0x7a7266], [pred.defenderWin, C.bad]] as const;
-    let x = 12;
+    let x = PX + 8;
     for (const [v, col] of seg) {
       const sw = Math.round(w * v);
-      g.fillStyle(col, 1).fillRect(x, y0 + 21, sw, 9);
+      g.fillStyle(col, 1).fillRect(x, y0 + 24, sw, 9);
       x += sw;
     }
     info.add(g);
-    info.add(txt(this, 12, y0 + 33, `이 교전만 보면 승리 ${pct(pred.attackerWin)} · 결판 안 남 ${pct(pred.draw)} · 패배 ${pct(pred.defenderWin)}`, 10, T.text));
-    info.add(txt(this, 12, y0 + 47, `교전 뒤 남는 체력 아군 ${pct(pred.attackerHpLeft)} · 적 ${pct(pred.defenderHpLeft)}  |  예상 중상 아군 ${pred.attackerDowns.toFixed(1)} · 적 ${pred.defenderDowns.toFixed(1)}`, 10, T.dim));
-    const go = makeButton(this, 10, y0 + 62, 170, 22, '교전 시작', () => {
+    info.add(txt(this, PX + 8, y0 + 38, `이 교전만 보면 승리 ${pct(pred.attackerWin)} · 결판 안 남 ${pct(pred.draw)} · 패배 ${pct(pred.defenderWin)}`, 10, T.text, { wordWrap: { width: PW - 16 } }));
+    info.add(txt(this, PX + 8, y0 + 70, `교전 뒤 남는 체력 아군 ${pct(pred.attackerHpLeft)} · 적 ${pct(pred.defenderHpLeft)}  |  예상 중상 아군 ${pred.attackerDowns.toFixed(1)} · 적 ${pred.defenderDowns.toFixed(1)}`, 10, T.dim, { wordWrap: { width: PW - 16 }, lineSpacing: 2 }));
+    const go = makeButton(this, PX + 8, y0 + 118, 150, 26, '교전 시작', () => {
       const p = this.pending!;
       this.pending = null;
       void this.doAttack(p.sq, p.target);
     }, { fill: C.accent, color: '#1a1208', size: 12 });
-    const cancel = makeButton(this, 184, y0 + 62, 166, 22, '취소', () => {
+    const cancel = makeButton(this, PX + 164, y0 + 118, PW - 172, 26, '취소', () => {
       this.pending = null;
       this.refreshAll();
     }, { size: 12 });
@@ -350,21 +352,21 @@ export class BattleScene extends Phaser.Scene {
     if (!sel || this.busy) return;
     const layer = this.add.container(0, 0).setDepth(50);
     layer.add(this.add.rectangle(0, 0, W, H, 0x0c0a08, 0.92).setOrigin(0, 0).setInteractive());
-    layer.add(txt(this, 16, 16, `전장 명령 — ${sel.name}`, 15, T.accent));
-    layer.add(txt(this, 16, 42, '이동하기 전에, 부대마다 하나만 쓸 수 있고 전투 중 횟수가 정해져 있습니다.', 11, T.dim, { wordWrap: { width: W - 32 } }));
+    layer.add(txt(this, 16, 12, `전장 명령 — ${sel.name}`, 15, T.accent));
+    layer.add(txt(this, 16, 36, '이동하기 전에, 부대마다 하나만 쓸 수 있고 전투 중 횟수가 정해져 있습니다.', 11, T.dim, { wordWrap: { width: W - 32 } }));
     data.orders.forEach((o, i) => {
       const left = this.battle.state.orderUses[o.id] ?? 0;
-      const y = 82 + i * 78;
-      const b = makeButton(this, 16, y, W - 32, 68, '', () => {
+      const y = 62 + i * 60;
+      const b = makeButton(this, 16, y, W - 32, 54, '', () => {
         layer.destroy();
         this.useOrder(o.id);
       }, { enabled: left > 0, fill: C.panel2 });
       b.label.setVisible(false);
       layer.add([b.box, b.label]);
-      layer.add(txt(this, 28, y + 8, `${o.name}   남은 횟수 ${left}/${o.uses}`, 14, left > 0 ? T.text : T.dim));
-      layer.add(txt(this, 28, y + 30, o.description, 11, T.dim, { wordWrap: { width: W - 56 } }));
+      layer.add(txt(this, 28, y + 6, `${o.name}   남은 횟수 ${left}/${o.uses}`, 14, left > 0 ? T.text : T.dim));
+      layer.add(txt(this, 28, y + 28, o.description, 11, T.dim, { wordWrap: { width: W - 56 } }));
     });
-    const close = makeButton(this, 16, H - 52, W - 32, 36, '닫기', () => layer.destroy(), { size: 14 });
+    const close = makeButton(this, W - 96, 8, 80, 28, '닫기', () => layer.destroy(), { size: 13 });
     layer.add([close.box, close.label]);
   }
 
@@ -431,8 +433,12 @@ export class BattleScene extends Phaser.Scene {
       const layer = this.add.container(0, 0).setDepth(50);
       const dim = this.add.rectangle(0, 0, W, H, 0x000000, 0.7).setOrigin(0, 0).setInteractive();
       layer.add(dim);
-      layer.add(txt(this, 16, 60, lines.join('\n'), 12, T.text, { wordWrap: { width: W - 32 }, lineSpacing: 3 }));
-      const ok = makeButton(this, 16, H - 60, W - 32, 36, '확인', () => {
+      const half = Math.ceil(lines.length / 2);
+      const colW = (W - 48) / 2;
+      [lines.slice(0, half), lines.slice(half)].forEach((part, i) => {
+        if (part.length > 0) layer.add(txt(this, 16 + i * (colW + 16), 14, part.join('\n'), 10, T.text, { wordWrap: { width: colW }, lineSpacing: 2 }));
+      });
+      const ok = makeButton(this, W / 2 - 100, H - 42, 200, 32, '확인', () => {
         layer.destroy();
         res();
       }, { fill: C.accent, color: '#1a1208', size: 14 });

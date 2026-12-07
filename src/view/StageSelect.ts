@@ -21,11 +21,14 @@ export function openStageSelect(scene: Phaser.Scene, onClose: () => void): void 
     layer.add(b);
     b.add(txt(scene, 12, 10, '스테이지 선택 · 적 정보', 16, T.accent));
 
-    const n = data.stages.length;
-    const tabW = (W - 24 - (n - 1) * 4) / n;
+    // 왼쪽: 스테이지 목록 / 오른쪽: 적 부대 정보
+    const LW = 188;
+    const RX = LW + 24;
+    const RW = W - RX - 12;
+    const tabH = 26;
     data.stages.forEach((s, i) => {
       const sel = s.id === session.stageId;
-      const btn = makeButton(scene, 12 + i * (tabW + 4), 36, tabW, 40, `${s.name}\n권장 Lv${s.recommendedLevel ?? '?'}`, () => {
+      const btn = makeButton(scene, 12, 36 + i * (tabH + 2), LW, tabH, `${s.name}  · 권장 Lv${s.recommendedLevel ?? '?'}`, () => {
         session.stageId = s.id;
         squadSel = 0;
         draw();
@@ -36,35 +39,35 @@ export function openStageSelect(scene: Phaser.Scene, onClose: () => void): void 
     const br = stageBrief(idx, session.stageId, session.seen);
     if (squadSel >= br.squads.length) squadSel = 0;
     const sn = br.squads.length;
-    const sw = (W - 24 - (sn - 1) * 4) / sn;
+    const sw = (RW - (sn - 1) * 4) / sn;
     br.squads.forEach((sq, i) => {
       const sel = i === squadSel;
-      const btn = makeButton(scene, 12 + i * (sw + 4), 84, sw, 26, sq.name, () => {
+      const btn = makeButton(scene, RX + i * (sw + 4), 36, sw, 26, sq.name, () => {
         squadSel = i;
         draw();
       }, { fill: sel ? C.line : C.panel2, color: sel ? T.accent : T.text, size: 11 });
       b.add([btn.box, btn.label]);
     });
-    const wrap = { wordWrap: { width: W - 36 }, lineSpacing: 2 };
+    const wrap = { wordWrap: { width: RW - 12 }, lineSpacing: 2 };
     const sq = br.squads[squadSel];
-    let y = 120;
+    let y = 70;
     const add = (t: Phaser.GameObjects.Text, gap = 6): void => {
       b.add(t);
       y += t.height + gap;
     };
-    add(txt(scene, 12, y, `${sq.name}  (적 Lv${sq.level})`, 13, T.accent), 6);
+    add(txt(scene, RX, y, `${sq.name}  (적 Lv${sq.level})`, 13, T.accent), 6);
     for (const m of sq.members) {
-      add(txt(scene, 14, y, `${m.name} · ${m.kind}`, 12, T.text), 1);
-      if (m.description) add(txt(scene, 20, y, m.description, 10, T.dim, { ...wrap, wordWrap: { width: W - 44 } }), 1);
-      for (const t of m.traits) add(txt(scene, 20, y, `· ${t}`, 10, T.dim, { ...wrap, wordWrap: { width: W - 44 } }), 1);
-      y += 6;
+      add(txt(scene, RX + 2, y, `${m.name} · ${m.kind}`, 12, T.text), 1);
+      if (m.description) add(txt(scene, RX + 8, y, m.description, 10, T.dim, wrap), 1);
+      for (const t of m.traits) add(txt(scene, RX + 8, y, `· ${t}`, 10, T.dim, wrap), 1);
+      y += 4;
     }
 
     // 위험도: 지금 편성으로 자동 지휘 전투를 돌려 승률 구간을 보여준다 (참고용)
     const key = `${session.stageId}|${JSON.stringify(session.formation)}`;
     const ok = validateFormation(idx, session.formation).length === 0;
-    b.add(txt(scene, 12, H - 84, risk && risk.key === key ? risk.text : ok ? '위험도: 아직 계산 안 함' : '위험도: 편성을 먼저 완성하세요', 11, T.text, { wordWrap: { width: W - 24 - 96 } }));
-    const rb = makeButton(scene, W - 12 - 90, H - 88, 90, 28, '위험도 계산', () => {
+    b.add(txt(scene, 12, H - 116, risk && risk.key === key ? risk.text : ok ? '위험도: 아직 계산 안 함' : '위험도: 편성을 먼저 완성하세요', 11, T.text, { wordWrap: { width: LW } }));
+    const rb = makeButton(scene, 12, H - 80, LW, 30, '위험도 계산', () => {
       risk = { key, text: '계산 중…' };
       draw();
       scene.time.delayedCall(40, () => {
@@ -76,7 +79,7 @@ export function openStageSelect(scene: Phaser.Scene, onClose: () => void): void 
     }, { size: 11, enabled: ok });
     b.add([rb.box, rb.label]);
 
-    const close = makeButton(scene, 12, H - 44, W - 24, 34, '이 스테이지로 결정', () => {
+    const close = makeButton(scene, 12, H - 42, LW, 34, '이 스테이지로 결정', () => {
       scene.input.off('wheel');
       layer.destroy();
       onClose();

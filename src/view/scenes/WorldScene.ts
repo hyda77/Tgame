@@ -24,11 +24,11 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     setupCamera(this);
-    txt(this, W / 2, 18, '세계 설정', 22, T.accent, { fontStyle: 'bold' }).setOrigin(0.5, 0);
-    txt(this, W / 2, 50, '이번 판의 왕국들입니다. 마음에 들 때까지 다시 뽑을 수 있고,\n시작하면 한 판 동안 바뀌지 않습니다.', 11, T.dim, { align: 'center' }).setOrigin(0.5, 0);
+    txt(this, W / 2, 12, '세계 설정', 22, T.accent, { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    txt(this, W / 2, 42, '이번 판의 왕국들입니다. 마음에 들 때까지 다시 뽑을 수 있고, 시작하면 한 판 동안 바뀌지 않습니다.', 11, T.dim).setOrigin(0.5, 0);
     this.layer = this.add.container(0, 0);
-    makeButton(this, 12, H - 56, 150, 44, '다시 뽑기', () => this.reroll());
-    makeButton(this, 174, H - 56, 174, 44, '이 세계로 시작', () => this.begin(), { fill: C.accent, size: 14 });
+    makeButton(this, 12, H - 46, 200, 38, '다시 뽑기', () => this.reroll());
+    makeButton(this, W - 12 - 260, H - 46, 260, 38, '이 세계로 시작', () => this.begin(), { fill: C.accent, size: 14 });
     this.render();
   }
 
@@ -46,18 +46,20 @@ export class WorldScene extends Phaser.Scene {
   private render(): void {
     this.layer.removeAll(true);
     const add = (o: Phaser.GameObjects.GameObject) => this.layer.add(o);
+    const cw = Math.floor((W - 24 - 16) / 3);
     this.draft.kingdoms.forEach((k, i) => {
-      const y = 92 + i * 128;
-      add(this.add.rectangle(12, y, W - 24, 120, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
-      add(txt(this, 22, y + 8, k.name, 17, T.text, { fontStyle: 'bold' }));
-      add(txt(this, W - 22, y + 11, `${STANCE_NAME[k.stance]} 성향`, 12, STANCE_COLOR[k.stance]).setOrigin(1, 0));
-      add(txt(this, 22, y + 38, `수도  ${k.capital}`, 12, T.dim));
-      add(txt(this, 22, y + 62, `군주  ${lordLabel(k.lord)}`, 12));
-      add(txt(this, 22, y + 86, `장군  ${generalLabel(k.general)}`, 12));
+      const x = 12 + i * (cw + 8);
+      const y = 66;
+      add(this.add.rectangle(x, y, cw, 150, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
+      add(txt(this, x + 10, y + 8, k.name, 17, T.text, { fontStyle: 'bold' }));
+      add(txt(this, x + cw - 10, y + 11, `${STANCE_NAME[k.stance]} 성향`, 12, STANCE_COLOR[k.stance]).setOrigin(1, 0));
+      add(txt(this, x + 10, y + 40, `수도  ${k.capital}`, 12, T.dim));
+      add(txt(this, x + 10, y + 68, `군주  ${lordLabel(k.lord)}`, 12, T.text, { wordWrap: { width: cw - 20 } }));
+      add(txt(this, x + 10, y + 108, `장군  ${generalLabel(k.general)}`, 12, T.text, { wordWrap: { width: cw - 20 } }));
     });
     const chain = `${STANCE_NAME.phalanx} → ${STANCE_NAME[STANCE_BEATS.phalanx]} → ${STANCE_NAME[STANCE_BEATS[STANCE_BEATS.phalanx]]} → ${STANCE_NAME.phalanx}`;
+    add(txt(this, W / 2, 224, `상성: ${chain} (화살표는 이기는 쪽)`, 11, T.dim).setOrigin(0.5, 0));
     const heroes = this.draft.heroes ?? [];
-    heroes.forEach((h, i) => add(txt(this, 22, 504 + i * 36, heroLine(data, this.draft, h), 11, T.text, { wordWrap: { width: W - 44 }, lineSpacing: 2 })));
-    add(txt(this, W / 2, 480, `상성: ${chain} (화살표는 이기는 쪽)`, 11, T.dim).setOrigin(0.5, 0));
+    heroes.forEach((h, i) => add(txt(this, 12 + i * (W / 2 - 6), 246, heroLine(data, this.draft, h), 11, T.text, { wordWrap: { width: W / 2 - 24 }, lineSpacing: 2 })));
   }
 }

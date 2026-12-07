@@ -24,10 +24,13 @@ import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
 import { openStageSelect } from '../StageSelect';
 
-const CELL_W = 100;
-const CELL_H = 62;
-const GRID_X = 44;
-const GRID_Y = 76;
+// 가로 화면(640x360): 왼쪽 칸은 부대·자리·상세, 오른쪽 칸은 용병 목록
+const CELL_W = 96;
+const CELL_H = 54;
+const GRID_X = 40;
+const GRID_Y = 64;
+const LEFT_W = 328;
+const RIGHT_X = 350;
 
 export class FormationScene extends Phaser.Scene {
   private dyn!: Phaser.GameObjects.Container;
@@ -70,20 +73,20 @@ export class FormationScene extends Phaser.Scene {
 
     this.add_(txt(this, 12, 8, '부대 편성', 16, T.accent));
     this.add_(txt(this, 96, 12, `코스트 ${cap} · ${session.money}G`, 11, T.dim));
-    const guideBtn = makeButton(this, 168, 6, 40, 22, '도감', () => {
+    const guideBtn = makeButton(this, RIGHT_X, 6, 46, 22, '도감', () => {
       const at = this.slotRef();
       const m = at ? memberAt(session.formation, at) : null;
       openClassGuide(this, m ? idx.merc(m.merc).classId : undefined);
     }, { size: 11 });
     this.add_(guideBtn.box);
     this.add_(guideBtn.label);
-    const shopBtn = makeButton(this, 212, 6, 40, 22, '상점', () => this.scene.start('Shop'), { size: 11 });
+    const shopBtn = makeButton(this, RIGHT_X + 50, 6, 46, 22, '상점', () => this.scene.start('Shop'), { size: 11 });
     this.add_(shopBtn.box);
     this.add_(shopBtn.label);
-    const animBtn = makeButton(this, 256, 6, 44, 22, '연출', () => this.scene.start('ArtTest'), { size: 11 });
+    const animBtn = makeButton(this, RIGHT_X + 100, 6, 46, 22, '연출', () => this.scene.start('ArtTest'), { size: 11 });
     this.add_(animBtn.box);
     this.add_(animBtn.label);
-    const predBtn = makeButton(this, 304, 6, W - 12 - 304, 22, '승률', () => this.runPrediction(), {
+    const predBtn = makeButton(this, RIGHT_X + 150, 6, W - 12 - RIGHT_X - 150, 22, '승률', () => this.runPrediction(), {
       size: 11,
       enabled: errors.length === 0,
     });
@@ -96,11 +99,11 @@ export class FormationScene extends Phaser.Scene {
       const over = cost > cap || s.members.length > data.rules.squad.maxMembers;
       const b = makeButton(
         this,
-        12 + i * 116,
+        12 + i * 110,
         32,
-        112,
-        30,
-        `${i + 1}부대  ${cost}/${cap}  ${s.members.length}명`,
+        106,
+        26,
+        `${i + 1}부대 ${cost}/${cap} ${s.members.length}명`,
         () => {
           this.squadIdx = i;
           this.sel = null;
@@ -114,8 +117,8 @@ export class FormationScene extends Phaser.Scene {
     });
 
     // 진형 격자 (앞줄이 위: 적과 가까운 쪽)
-    this.add_(txt(this, 12, GRID_Y + 22, '앞줄', 11, T.dim));
-    this.add_(txt(this, 12, GRID_Y + CELL_H + 6 + 22, '뒷줄', 11, T.dim));
+    this.add_(txt(this, 12, GRID_Y + 20, '앞줄', 11, T.dim));
+    this.add_(txt(this, 12, GRID_Y + CELL_H + 6 + 20, '뒷줄', 11, T.dim));
     for (let row = 0; row < data.rules.squad.rows; row++) {
       for (let col = 0; col < data.rules.squad.cols; col++) {
         this.drawSlot(row, col);
@@ -131,14 +134,14 @@ export class FormationScene extends Phaser.Scene {
     const payroll = battlePayroll(data, f.flatMap((s) => s.members).map((m) => session.records[m.merc]?.level ?? 1));
     const lowMoney = session.money < payroll ? `돈이 모자랍니다: 이번 전투 급여 약 ${payroll}G, 가진 돈 ${session.money}G (모자란 급여는 못 냅니다). ` : '';
     const msg = lowMoney + (this.message || predText || (errors.length > 0 ? errors[0] + (errors.length > 1 ? ` 외 ${errors.length - 1}건` : '') : '편성 완료. 전투를 시작할 수 있습니다.'));
-    this.add_(txt(this, 12, 562, msg, 11, errors.length > 0 && !this.message ? T.bad : T.dim, { wordWrap: { width: W - 24 } }));
+    this.add_(txt(this, 12, 282, msg, 10, errors.length > 0 && !this.message ? T.bad : T.dim, { wordWrap: { width: LEFT_W - 4 } }));
     const stg = idx.stage(session.stageId);
     const stageBtn = makeButton(
       this,
       12,
-      H - 44,
+      H - 42,
       124,
-      36,
+      34,
       `${stg.name}\n권장 Lv${stg.recommendedLevel ?? '?'}${session.hard ? ' (+어려움)' : ''} · 적 정보 ▸`,
       () => openStageSelect(this, () => {
         this.pred = null;
@@ -150,10 +153,10 @@ export class FormationScene extends Phaser.Scene {
     this.add_(stageBtn.label);
     const hardBtn = makeButton(
       this,
-      142,
-      H - 44,
+      140,
+      H - 42,
       60,
-      36,
+      34,
       session.hard ? '어려운 판\n켜짐' : '어려운 판\n꺼짐',
       () => {
         session.hard = !session.hard;
@@ -166,10 +169,10 @@ export class FormationScene extends Phaser.Scene {
     this.add_(hardBtn.label);
     const start = makeButton(
       this,
-      208,
-      H - 44,
-      W - 220,
-      36,
+      206,
+      H - 42,
+      LEFT_W - 194,
+      34,
       '전투 시작',
       () => {
         if (validateFormation(idx, session.formation).length > 0) return;
@@ -220,23 +223,24 @@ export class FormationScene extends Phaser.Scene {
     }
     const def = idx.merc(m.merc);
     const cls = idx.cls(def.classId);
-    this.add_(drawArt(this, data, cls.art, x + 20, y + 22, 24));
+    this.add_(drawArt(this, data, cls.art, x + 20, y + 20, 24));
     this.add_(txt(this, x + 38, y + 8, `${def.isHero ? '★' : ''}${def.name}`, 13, def.isHero ? T.accent : T.text));
-    this.add_(txt(this, x + 38, y + 26, `${cls.name}  Lv${session.records[def.id].level}`, 11, T.dim));
-    this.add_(txt(this, x + 6, y + 44, `${idx.grade(def.grade).name} · 코스트 ${idx.grade(def.grade).cost}`, 10, T.dim));
+    this.add_(txt(this, x + 38, y + 24, `${cls.name}  Lv${session.records[def.id].level}`, 11, T.dim));
+    this.add_(txt(this, x + 6, y + 38, `${idx.grade(def.grade).name} · 코스트 ${idx.grade(def.grade).cost}`, 10, T.dim));
   }
 
   private drawDetail(): void {
-    const y0 = 214;
-    this.add_(this.add.rectangle(12, y0, W - 24, 88, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
+    const y0 = 184;
+    const dw = LEFT_W;
+    this.add_(this.add.rectangle(12, y0, dw, 92, C.panel).setOrigin(0, 0).setStrokeStyle(1, C.line));
     const at = this.slotRef();
     const m = at ? memberAt(session.formation, at) : null;
     if (!at) {
       this.add_(txt(this, 22, y0 + 12, '위에서 자리를 눌러 선택하세요', 12, T.dim));
       const lv = Object.values(session.records);
       const top = lv.reduce((b, r) => (r.level > b.level ? r : b), lv[0]);
-      this.add_(txt(this, 22, y0 + 34, `가장 높은 레벨: ${idx.merc(top.defId).name} Lv${top.level}\n전투가 끝나면 나온 용병이 경험치를 얻고, 진행은 이 기기에 저장됩니다.`, 10, T.dim, { lineSpacing: 2 }));
-      const rst = makeButton(this, W - 12 - 6 - 96, y0 + 58, 96, 22, this.resetArmed ? '정말 초기화?' : '진행 초기화', () => {
+      this.add_(txt(this, 22, y0 + 34, `가장 높은 레벨: ${idx.merc(top.defId).name} Lv${top.level}\n전투가 끝나면 나온 용병이 경험치를 얻고, 진행은 이 기기에 저장됩니다.`, 10, T.dim, { lineSpacing: 2, wordWrap: { width: dw - 20 } }));
+      const rst = makeButton(this, 12 + dw - 6 - 96, y0 + 64, 96, 22, this.resetArmed ? '정말 초기화?' : '진행 초기화', () => {
         if (!this.resetArmed) {
           this.resetArmed = true;
         } else {
@@ -263,7 +267,7 @@ export class FormationScene extends Phaser.Scene {
     const st = statsAtLevel(idx, def, rec.level);
     const promo = pendingPromotion(data.progression, rec);
     this.add_(txt(this, 22, y0 + 6, `${def.name}  ${cls.name} · ${cls.role}`, 13, T.text));
-    this.add_(txt(this, 22, y0 + 24, `Lv${rec.level}${promo !== null ? ' (전직 가능)' : ''}  체력 ${st.maxHp}  공격 ${st.atk}  방어 ${st.def}  속도 ${st.spd}${def.isHero ? `  지휘력 ${def.command ?? 0}` : ''}`, 11, T.dim));
+    this.add_(txt(this, 22, y0 + 24, `Lv${rec.level}${promo !== null ? ' (전직 가능)' : ''}  체력 ${st.maxHp}  공격 ${st.atk}  방어 ${st.def}  속도 ${st.spd}${def.isHero ? `  지휘력 ${def.command ?? 0}` : ''}`, 10, T.dim));
     const tactics = m.tactics ?? def.tactics;
     for (let slot = 0; slot < data.rules.squad.tacticSlots; slot++) {
       const tid = tactics[slot];
@@ -271,8 +275,8 @@ export class FormationScene extends Phaser.Scene {
       const b = makeButton(
         this,
         20,
-        y0 + 42 + slot * 22,
-        W - 40 - 56,
+        y0 + 46 + slot * 22,
+        dw - 28 - 62,
         20,
         `전술${slot + 1}: ${label}`,
         () => {
@@ -286,8 +290,8 @@ export class FormationScene extends Phaser.Scene {
     }
     const rm = makeButton(
       this,
-      W - 12 - 56 - 6,
-      y0 + 42,
+      12 + dw - 6 - 56,
+      y0 + 46,
       56,
       20,
       '비우기',
@@ -301,8 +305,8 @@ export class FormationScene extends Phaser.Scene {
     this.add_(rm.label);
     const info = makeButton(
       this,
-      W - 12 - 56 - 6,
-      y0 + 64,
+      12 + dw - 6 - 56,
+      y0 + 68,
       56,
       20,
       promo !== null ? '전직!' : '정보',
@@ -314,26 +318,27 @@ export class FormationScene extends Phaser.Scene {
   }
 
   private drawRoster(): void {
-    const y0 = 308;
-    this.add_(txt(this, 12, y0, '용병 목록 (자리를 고르고 눌러서 배치)', 11, T.dim));
-    // 용병이 늘어도 안내 문구(y=562) 위에 들어오도록 줄 간격을 줄인다
+    const y0 = 36;
+    const RW = W - 12 - RIGHT_X;
+    this.add_(txt(this, RIGHT_X, y0, '용병 목록 (자리를 고르고 눌러서 배치)', 10, T.dim));
     const rows = Math.ceil(data.mercenaries.length / 2);
-    const step = Math.min(29, Math.floor((556 - (y0 + 15)) / rows));
+    const step = Math.min(34, Math.floor((H - 8 - (y0 + 14)) / rows));
+    const bw = (RW - 4) / 2;
     data.mercenaries.forEach((def, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      const x = 12 + col * 174;
-      const y = y0 + 15 + row * step;
+      const x = RIGHT_X + col * (bw + 4);
+      const y = y0 + 14 + row * step;
       const cls = idx.cls(def.classId);
       const where = findMerc(session.formation, def.id);
-      const box = this.add_(this.add.rectangle(x, y, 170, step - 2, where ? C.panel : C.panel2).setOrigin(0, 0));
+      const box = this.add_(this.add.rectangle(x, y, bw, step - 2, where ? C.panel : C.panel2).setOrigin(0, 0));
       box.setStrokeStyle(1, C.line);
       box.setInteractive({ useHandCursor: true });
       box.on('pointerdown', () => this.onPickRoster(def.id));
-      this.add_(drawArt(this, data, cls.art, x + 14, y + (step - 2) / 2, 14));
-      this.add_(txt(this, x + 26, y + 1, `${def.isHero ? '★' : ''}${def.name} ${cls.name}`, 11, where ? T.dim : T.text));
-      this.add_(txt(this, x + 26, y + Math.min(14, step - 12), `${idx.grade(def.grade).name} 코스트 ${idx.grade(def.grade).cost} · Lv${session.records[def.id].level}`, 9, T.dim));
-      if (where) this.add_(txt(this, x + 166, y + 6, `${where.squad + 1}부대`, 11, T.accent)).setOrigin(1, 0);
+      this.add_(drawArt(this, data, cls.art, x + 13, y + (step - 2) / 2, 14));
+      this.add_(txt(this, x + 26, y + 2, `${def.isHero ? '★' : ''}${def.name} ${cls.name}`, 10, where ? T.dim : T.text));
+      this.add_(txt(this, x + 26, y + Math.min(15, step - 12), `${idx.grade(def.grade).name} ${idx.grade(def.grade).cost} · Lv${session.records[def.id].level}`, 9, T.dim));
+      if (where) this.add_(txt(this, x + bw - 3, y + Math.min(15, step - 12), `${where.squad + 1}부`, 9, T.accent)).setOrigin(1, 0);
     });
   }
 
