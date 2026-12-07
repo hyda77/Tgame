@@ -557,6 +557,23 @@ export interface GameData {
   world: WorldPools;
   /** 주인공 시작 설문 선택지 (08-world.md) */
   hero: HeroPools;
+  /** 큰 지도: 지역·마을·길·계약 (04-core-loop.md, 시제품 임시값) */
+  worldmap: WorldMapData;
+}
+
+export type ContractType = 'hunt' | 'escort';
+export interface TownDef { id: string; name: string; x: number; y: number; desc: string }
+export interface RoadDef { a: string; b: string; days: number }
+export interface ContractDef { id: string; type: ContractType; town: string; name: string; client: string; stageId: string; desc: string }
+export interface WorldMapData {
+  region: { id: string; name: string; terrain: string; act: number };
+  start: string;
+  /** 하루 이동할 때 나가는 급여 = 이번 전투 급여 × 이 비율 */
+  dayPayRatio: number;
+  types: Record<ContractType, { name: string; mult: number }>;
+  towns: TownDef[];
+  roads: RoadDef[];
+  contracts: ContractDef[];
 }
 
 export interface HeroEffects {

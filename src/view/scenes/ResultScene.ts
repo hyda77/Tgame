@@ -91,10 +91,11 @@ export class ResultScene extends Phaser.Scene {
     }
     if (res.money) {
       const m = res.money;
-      txt(this, RX, H - 156, `보수 +${m.reward}G · 급여 −${m.paid}G${m.short > 0 ? ` (${m.short}G 못 냄)` : ''} · 가진 돈 ${m.total}G`, 11, m.short > 0 ? T.bad : T.good, { wordWrap: { width: RW } });
+      txt(this, RX, H - 196, `보수 +${m.reward}G · 급여 −${m.paid}G${m.short > 0 ? ` (${m.short}G 못 냄)` : ''} · 가진 돈 ${m.total}G`, 11, m.short > 0 ? T.bad : T.good, { wordWrap: { width: RW } });
     }
-    txt(this, RX, H - 124, '※ 중상 입은 용병은 시제품에서는 표시만 합니다. 경험치는 승패와 관계없이 전투에 나온 용병이 받습니다.', 9, T.dim, { wordWrap: { width: RW } });
+    txt(this, RX, H - 164, '※ 중상 입은 용병은 시제품에서는 표시만 합니다. 경험치는 승패와 관계없이 전투에 나온 용병이 받습니다.', 9, T.dim, { wordWrap: { width: RW } });
 
+    makeButton(this, RX, H - 130, RW, 36, '큰 지도로', () => this.scene.start('WorldMap'), { size: 13 });
     makeButton(this, RX, H - 88, RW, 36, '같은 편성으로 다시 하기', () => {
       this.scene.start('Battle');
     }, { fill: C.accent, color: '#1a1208', size: 13 });

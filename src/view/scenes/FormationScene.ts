@@ -73,20 +73,23 @@ export class FormationScene extends Phaser.Scene {
 
     this.add_(txt(this, 12, 8, '부대 편성', 16, T.accent));
     this.add_(txt(this, 96, 12, `코스트 ${cap} · ${session.money}G`, 11, T.dim));
-    const guideBtn = makeButton(this, RIGHT_X, 6, 46, 22, '도감', () => {
+    const guideBtn = makeButton(this, RIGHT_X, 6, 40, 22, '도감', () => {
       const at = this.slotRef();
       const m = at ? memberAt(session.formation, at) : null;
       openClassGuide(this, m ? idx.merc(m.merc).classId : undefined);
     }, { size: 11 });
     this.add_(guideBtn.box);
     this.add_(guideBtn.label);
-    const shopBtn = makeButton(this, RIGHT_X + 50, 6, 46, 22, '상점', () => this.scene.start('Shop'), { size: 11 });
+    const shopBtn = makeButton(this, RIGHT_X + 44, 6, 40, 22, '상점', () => this.scene.start('Shop'), { size: 11 });
     this.add_(shopBtn.box);
     this.add_(shopBtn.label);
-    const animBtn = makeButton(this, RIGHT_X + 100, 6, 46, 22, '연출', () => this.scene.start('ArtTest'), { size: 11 });
+    const mapBtn = makeButton(this, RIGHT_X + 88, 6, 40, 22, '지도', () => this.scene.start('WorldMap'), { size: 11 });
+    this.add_(mapBtn.box);
+    this.add_(mapBtn.label);
+    const animBtn = makeButton(this, RIGHT_X + 132, 6, 40, 22, '연출', () => this.scene.start('ArtTest'), { size: 11 });
     this.add_(animBtn.box);
     this.add_(animBtn.label);
-    const predBtn = makeButton(this, RIGHT_X + 150, 6, W - 12 - RIGHT_X - 150, 22, '승률', () => this.runPrediction(), {
+    const predBtn = makeButton(this, RIGHT_X + 176, 6, W - 12 - RIGHT_X - 176, 22, '승률', () => this.runPrediction(), {
       size: 11,
       enabled: errors.length === 0,
     });

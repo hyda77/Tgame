@@ -22,6 +22,7 @@ import legendaries from './legendaries.json';
 import equipment from './equipment.json';
 import world from './world.json';
 import hero from './hero.json';
+import worldmap from './worldmap.json';
 
 export const gameData = {
   rules,
@@ -46,4 +47,5 @@ export const gameData = {
   equipment,
   world,
   hero,
+  worldmap,
 } as unknown as GameData;

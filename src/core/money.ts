@@ -19,10 +19,10 @@ export function stageNumber(data: GameData, stageId: string): number {
 }
 
 /** 전투 보수: 승리하면 스테이지 보수, 패배하면 일부. 어려운 판은 배율이 붙는다. */
-export function battleReward(data: GameData, stageId: string, victory: boolean, hard: boolean): number {
+export function battleReward(data: GameData, stageId: string, victory: boolean, hard: boolean, mult = 1): number {
   const r = moneyRules(data);
   const base = r.stageReward * stageNumber(data, stageId);
-  return Math.round(base * (victory ? 1 : r.defeatRatio) * (hard ? r.hardMult : 1));
+  return Math.round(base * (victory ? 1 : r.defeatRatio) * (hard ? r.hardMult : 1) * mult);
 }
 
 /** 급여: 이번 전투에 나온 용병 1명당 레벨 × 레벨당 급여 */

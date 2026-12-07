@@ -1,0 +1,24 @@
+{
+  "_todo": "TODO(기획 미정): 지역·마을 이름, 길 일수, 계약 문구, 급여 비율은 수직 슬라이스용 임시값(2026-12-07). 호위 전투 규칙은 아직 없어 호위도 기존 스테이지를 쓴다.",
+  "region": { "id": "border", "name": "변경 지대", "terrain": "평원·숲", "act": 1 },
+  "start": "grassford",
+  "dayPayRatio": 0.5,
+  "types": {
+    "hunt": { "name": "토벌", "mult": 1.0 },
+    "escort": { "name": "호위", "mult": 1.2 }
+  },
+  "towns": [
+    { "id": "grassford", "name": "풀내 마을", "x": 90, "y": 230, "desc": "변경 지대의 작은 시작 마을. 선술집과 대장간이 있다." },
+    { "id": "oakwatch", "name": "참나무 초소", "x": 300, "y": 120, "desc": "숲 어귀의 초소 마을. 산적 때문에 골머리를 앓는다." },
+    { "id": "ridgecross", "name": "갈림길 장터", "x": 510, "y": 220, "desc": "상단이 오가는 큰 장터. 호위를 구한다." }
+  ],
+  "roads": [
+    { "a": "grassford", "b": "oakwatch", "days": 2 },
+    { "a": "grassford", "b": "ridgecross", "days": 3 },
+    { "a": "oakwatch", "b": "ridgecross", "days": 2 }
+  ],
+  "contracts": [
+    { "id": "hunt-bandit", "type": "hunt", "town": "oakwatch", "name": "산적 소굴 토벌", "client": "참나무 초소 이장", "stageId": "stage1", "desc": "숲 속 산적 소굴을 쓸어 달라는 의뢰." },
+    { "id": "escort-caravan", "type": "escort", "town": "ridgecross", "name": "상단 호위", "client": "장터 상인 조합", "stageId": "stage1", "desc": "상단을 무사히 보내 달라는 의뢰. (호위 전용 전투 규칙은 다음 단계)" }
+  ]
+}

@@ -1,0 +1,40 @@
+// 큰 지도 규칙: 마을 사이 최단 일수, 마을의 계약, 계약 보수 배율, 이동 급여. 화면을 모른다.
+import { battlePayroll } from './money';
+import type { ContractDef, GameData } from './types';
+
+/** 두 마을 사이 최단 일수 (길이 없으면 null) */
+export function travelDays(data: GameData, from: string, to: string): number | null {
+  if (from === to) return 0;
+  const { towns, roads } = data.worldmap;
+  const dist = new Map<string, number>(towns.map((t) => [t.id, Infinity]));
+  if (!dist.has(from) || !dist.has(to)) return null;
+  dist.set(from, 0);
+  const done = new Set<string>();
+  for (;;) {
+    let cur: string | null = null;
+    for (const [id, d] of dist) if (!done.has(id) && d < Infinity && (cur === null || d < dist.get(cur)!)) cur = id;
+    if (cur === null) break;
+    done.add(cur);
+    for (const r of roads) {
+      const next = r.a === cur ? r.b : r.b === cur ? r.a : null;
+      if (next && dist.get(cur)! + r.days < dist.get(next)!) dist.set(next, dist.get(cur)! + r.days);
+    }
+  }
+  const d = dist.get(to)!;
+  return d === Infinity ? null : d;
+}
+
+/** 마을에서 받을 수 있는 계약 (이미 끝낸 것은 뺀다) */
+export function contractsAt(data: GameData, townId: string, done: ReadonlySet<string>): ContractDef[] {
+  return data.worldmap.contracts.filter((c) => c.town === townId && !done.has(c.id));
+}
+
+/** 계약 종류별 보수 배율 */
+export function contractMult(data: GameData, contract: ContractDef): number {
+  return data.worldmap.types[contract.type].mult;
+}
+
+/** 이동 급여: 이번 전투 급여 × 비율 × 일수 (돈 규칙은 money.ts) */
+export function travelCost(data: GameData, levels: number[], days: number): number {
+  return Math.round(battlePayroll(data, levels) * data.worldmap.dayPayRatio * days);
+}

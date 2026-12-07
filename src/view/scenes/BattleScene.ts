@@ -13,6 +13,7 @@ import { preloadPixel } from '../pixel';
 import { preloadNative } from '../pixelNative';
 import { preloadStage } from '../stage';
 import { rollGearDrops, findItem } from '../../core/equipment';
+import { contractMult } from '../../core/worldmap';
 import { battlePayroll, battleReward, settleMoney, stageNumber } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
 import { applyAwards } from '../../state/gameState';
@@ -485,7 +486,12 @@ export class BattleScene extends Phaser.Scene {
     });
     session.stash = [...session.stash, ...dropIds];
     // 돈: 보수를 받고, 이번 전투에 나온 용병의 급여를 낸다 (0 밑으로는 내려가지 않는다)
-    const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard);
+    const contract = data.worldmap.contracts.find((c) => c.id === session.contractId);
+    const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard, contract ? contractMult(data, contract) : 1);
+    if (contract && st.result === 'victory') {
+      session.doneContracts = new Set([...session.doneContracts, contract.id]);
+      session.contractId = null;
+    }
     const payroll = battlePayroll(data, this.battle.squadsOf('player').flatMap((q) => q.members).map((m) => lg.records[m.defId].level));
     const settled = settleMoney(session.money, reward, payroll);
     session.money = settled.money;

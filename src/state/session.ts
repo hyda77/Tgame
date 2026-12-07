@@ -27,6 +27,11 @@ export interface Session {
   money: number;
   /** 안 낀 일반 장비 (저장된다) */
   stash: string[];
+  /** 큰 지도: 지금 있는 마을, 지난 날수, 끝낸 계약, 받아 둔 계약 (저장하지 않음, 시제품) */
+  townId: string;
+  day: number;
+  doneContracts: Set<string>;
+  contractId: string | null;
 }
 
 export function createSession(data: GameData, storage: SaveStorage | null = null): Session {
@@ -44,6 +49,10 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     bag: save.bag ?? [],
     money: save.money ?? moneyRules(data).start,
     stash: save.stash ?? [],
+    townId: data.worldmap.start,
+    day: 1,
+    doneContracts: new Set(),
+    contractId: null,
   };
 }
 
