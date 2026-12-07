@@ -69,6 +69,8 @@ export function runSimulation(
       b.autoPlaySide('player');
       if (b.state.result !== 'ongoing') break;
       b.endPlayerPhase();
+      b.autoMoveCaravan(); // 호위: 상단은 스스로 걷는다
+      if (b.state.result !== 'ongoing') break;
       b.autoPlaySide('enemy');
       b.endEnemyPhase();
     }

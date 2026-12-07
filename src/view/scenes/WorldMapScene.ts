@@ -1,6 +1,8 @@
 // 큰 지도: 마을을 눌러 이동하면 거리만큼 날이 흐르고 급여가 나간다. 마을에서 계약을 받으면 편성 화면으로 간다.
 import Phaser from 'phaser';
 import { battleReward, settleMoney } from '../../core/money';
+import { RISK_NAMES, riskTier, winRateRange } from '../../core/briefing';
+import { runSimulation } from '../../core/simulate';
 import { contractMult, contractsAt, travelCost, travelDays } from '../../core/worldmap';
 import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
@@ -14,6 +16,8 @@ export class WorldMapScene extends Phaser.Scene {
   private layer!: Phaser.GameObjects.Container;
   private sel: string = '';
   private note = '';
+  /** 계약 위험도 계산 결과 (편성·계약이 바뀌면 키가 달라져 무시된다) */
+  private risk = new Map<string, string>();
 
   constructor() {
     super('WorldMap');
@@ -88,6 +92,19 @@ export class WorldMapScene extends Phaser.Scene {
         y += 18;
         L.add(txt(this, PX, y, `${c.client} · 권장 Lv${st.recommendedLevel ?? '?'} · 보수 약 ${reward}G\n${c.desc}`, 10, T.dim, { wordWrap: { width: W - PX - 12 }, lineSpacing: 2 }));
         y += 48;
+        const rkey = `${c.id}|${JSON.stringify(session.formation)}`;
+        L.add(txt(this, PX, y, this.risk.get(rkey) ?? '위험도: 아직 계산 안 함', 10, T.text, { wordWrap: { width: W - PX - 12 } }));
+        y += 28;
+        mk('위험도 계산', () => {
+          this.risk.set(rkey, '계산 중…');
+          this.render();
+          this.time.delayedCall(40, () => {
+            const r = runSimulation(data, c.stageId, session.formation, 20, session.nextSeed, session.records);
+            const [lo, hi] = winRateRange(r.winRate, 20);
+            this.risk.set(rkey, `위험도: ${RISK_NAMES[riskTier(r.winRate)]} (예상 승률 ${lo}~${hi}%)${c.type === 'escort' ? '\n※ 자동 지휘는 상단을 못 지켜 낮게 나옴' : '\n※ 자동 지휘 20판 기준(직접이 더 유리)'}`);
+            this.render();
+          });
+        }, { size: 11 }, 24);
         mk('이 계약 받기', () => {
           session.contractId = c.id;
           session.stageId = c.stageId;

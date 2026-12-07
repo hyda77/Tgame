@@ -40,3 +40,10 @@ describe('전투 전 적 정보', () => {
     expect(typeof metEnemyIds).toBe('function');
   });
 });
+
+import { riskTier } from '../src/core/briefing';
+describe('계약 위험도 4단계', () => {
+  it('승률 경계: 75 안전 / 50 보통 / 30 위험 / 그 밑 매우 위험', () => {
+    expect([0.9, 0.75, 0.74, 0.5, 0.49, 0.3, 0.29, 0].map(riskTier)).toEqual(['safe', 'safe', 'normal', 'normal', 'risky', 'risky', 'deadly', 'deadly']);
+  });
+});

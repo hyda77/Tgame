@@ -64,6 +64,13 @@ export interface StageBrief {
 }
 
 /** 승률을 구간으로 보여준다 (참고용). runs판 중 승률 p → 5% 단위로 어림한 [아래, 위] (%). */
+/** 위험도 4단계 (04-core-loop.md, 2026-12-05 임시 수치): 예상 승률 기준 */
+export type RiskTier = 'safe' | 'normal' | 'risky' | 'deadly';
+export const RISK_NAMES: Record<RiskTier, string> = { safe: '안전', normal: '보통', risky: '위험', deadly: '매우 위험' };
+export function riskTier(winRate: number): RiskTier {
+  return winRate >= 0.75 ? 'safe' : winRate >= 0.5 ? 'normal' : winRate >= 0.3 ? 'risky' : 'deadly';
+}
+
 export function winRateRange(p: number, runs: number): [number, number] {
   const half = Math.max(0.05, 1.64 * Math.sqrt((p * (1 - p)) / Math.max(1, runs)));
   const lo = Math.max(0, Math.floor(((p - half) * 100) / 5) * 5);
