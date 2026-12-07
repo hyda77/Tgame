@@ -14,6 +14,7 @@ import { preloadNative } from '../pixelNative';
 import { preloadStage } from '../stage';
 import { rollGearDrops, findItem } from '../../core/equipment';
 import { contractMult } from '../../core/worldmap';
+import { completeTravel } from '../../state/session';
 import { battlePayroll, battleReward, settleMoney, stageNumber } from '../../core/money';
 import { battleXpAwards } from '../../core/rewards';
 import { applyAwards } from '../../state/gameState';
@@ -499,7 +500,8 @@ export class BattleScene extends Phaser.Scene {
     session.stash = [...session.stash, ...dropIds];
     // 돈: 보수를 받고, 이번 전투에 나온 용병의 급여를 낸다 (0 밑으로는 내려가지 않는다)
     const contract = data.worldmap.contracts.find((c) => c.id === session.contractId && c.stageId === session.stageId);
-    const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard, contract ? contractMult(data, contract) : 1);
+    const trip = session.ambush;
+    const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard, contract ? contractMult(data, contract) : trip ? data.worldmap.ambush.rewardMult : 1);
     if (contract && st.result === 'victory') {
       session.doneContracts = new Set([...session.doneContracts, contract.id]);
       session.contractId = null;
@@ -507,6 +509,16 @@ export class BattleScene extends Phaser.Scene {
     const payroll = battlePayroll(data, this.battle.squadsOf('player').flatMap((q) => q.members).map((m) => lg.records[m.defId].level));
     const settled = settleMoney(session.money, reward, payroll);
     session.money = settled.money;
+    // 길 위 습격이었으면 전투 뒤 이동을 마친다 (지면 가진 돈의 일부를 뺏긴다)
+    let ambushInfo: { arrived: string; lost: number } | undefined;
+    if (trip) {
+      completeTravel(session, trip.to, trip.days, trip.cost);
+      const lost = st.result === 'victory' ? 0 : Math.floor(session.money * data.worldmap.ambush.loseMoneyRatio);
+      session.money -= lost;
+      session.ambush = null;
+      session.stageId = data.stages.find((s) => !s.escort && !s.hidden)!.id;
+      ambushInfo = { arrived: data.worldmap.towns.find((t) => t.id === trip.to)?.name ?? trip.to, lost };
+    }
     save();
     const xpOf = new Map(awards.map((a) => [a.defId, a.xp]));
     const players = this.battle.squadsOf('player').flatMap((q) => q.members);
@@ -530,7 +542,8 @@ export class BattleScene extends Phaser.Scene {
       legendaryGrown: lg.grown,
       legendaryDrop: dropName,
       gearDrops: dropIds.map((id) => findItem(data, id)?.name ?? id),
-      money: { reward, payroll, paid: settled.paid, short: settled.short, total: settled.money },
+      money: { reward, payroll, paid: settled.paid, short: settled.short, total: session.money },
+      ambush: ambushInfo,
       levelUps: applied.levelUps.map((l) => ({ name: l.name, from: l.from, to: l.to, promotion: l.promotion })),
     };
     void this.wait(500).then(() => this.scene.start('Result', res));

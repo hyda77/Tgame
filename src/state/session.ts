@@ -1,6 +1,6 @@
 // 진행 중인 게임의 상태: 성장 기록, 편성, 전투 시드. 저장·불러오기는 gameState.ts의 함수를 쓴다.
 import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
-import { moneyRules } from '../core/money';
+import { moneyRules, settleMoney } from '../core/money';
 import { loadGame, sanitizeTrip, saveGame, type SaveStorage } from './gameState';
 
 export interface Session {
@@ -32,6 +32,8 @@ export interface Session {
   day: number;
   doneContracts: Set<string>;
   contractId: string | null;
+  /** 길 위 습격 전투 중인 이동 (이겨도 져도 전투가 끝나면 도착한다. 저장하지 않음: 새로고침하면 이동이 취소된다) */
+  ambush: { to: string; days: number; cost: number } | null;
 }
 
 export function createSession(data: GameData, storage: SaveStorage | null = null): Session {
@@ -54,6 +56,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     day: trip.day,
     doneContracts: new Set(trip.done),
     contractId: trip.contractId,
+    ambush: null,
   };
 }
 
@@ -65,4 +68,11 @@ export function persistSession(session: Session, storage: SaveStorage | null, ve
   } catch {
     // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
   }
+}
+
+/** 이동을 마친다: 급여를 내고, 날짜와 마을을 바꾼다. 돈은 0 밑으로 내려가지 않는다. */
+export function completeTravel(session: Session, to: string, days: number, cost: number): void {
+  session.money = settleMoney(session.money, 0, cost).money;
+  session.day += days;
+  session.townId = to;
 }

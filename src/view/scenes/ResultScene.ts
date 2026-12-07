@@ -40,6 +40,8 @@ export interface ResultData {
   gearDrops?: string[];
   /** 이번 전투의 돈: 보수, 급여, 실제로 낸 급여, 못 낸 급여, 전투 뒤 가진 돈 */
   money?: { reward: number; payroll: number; paid: number; short: number; total: number };
+  /** 길 위 습격이었다면: 이동이 끝나 도착한 마을과 뺏긴 돈 */
+  ambush?: { arrived: string; lost: number };
   legendaryGrown?: { mercName: string; legendaryName: string; from: number; to: number }[];
 }
 
@@ -95,6 +97,11 @@ export class ResultScene extends Phaser.Scene {
     }
     txt(this, RX, H - 164, '※ 중상 입은 용병은 시제품에서는 표시만 합니다. 경험치는 승패와 관계없이 전투에 나온 용병이 받습니다.', 9, T.dim, { wordWrap: { width: RW } });
 
+    if (res.ambush) {
+      txt(this, RX, H - 120, `${res.victory ? '습격을 물리쳤습니다.' : `습격에 졌습니다. 돈 ${res.ambush.lost}G를 뺏겼습니다.`}\n${res.ambush.arrived}에 도착했습니다.`, 11, res.victory ? T.good : T.bad, { wordWrap: { width: RW } });
+      makeButton(this, RX, H - 46, RW, 36, '큰 지도로', () => this.scene.start('WorldMap'), { fill: C.accent, color: '#1a1208', size: 13 });
+      return;
+    }
     makeButton(this, RX, H - 130, RW, 36, '큰 지도로', () => this.scene.start('WorldMap'), { size: 13 });
     makeButton(this, RX, H - 88, RW, 36, '같은 편성으로 다시 하기', () => {
       this.scene.start('Battle');

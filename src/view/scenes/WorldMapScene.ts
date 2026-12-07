@@ -1,9 +1,11 @@
 // 큰 지도: 마을을 눌러 이동하면 거리만큼 날이 흐르고 급여가 나간다. 마을에서 계약을 받으면 편성 화면으로 간다.
 import Phaser from 'phaser';
-import { battleReward, settleMoney } from '../../core/money';
+import { battleReward } from '../../core/money';
+import { validateFormation } from '../../core/formation';
+import { completeTravel } from '../../state/session';
 import { RISK_NAMES, riskTier, winRateRange } from '../../core/briefing';
 import { runSimulation } from '../../core/simulate';
-import { contractMult, contractsAt, travelCost, travelDays } from '../../core/worldmap';
+import { ambushRoll, contractMult, contractsAt, travelCost, travelDays } from '../../core/worldmap';
 import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
@@ -120,9 +122,18 @@ export class WorldMapScene extends Phaser.Scene {
         L.add(txt(this, PX, y, `${days}일 걸립니다. 급여 약 −${cost}G`, 12, T.text));
         y += 24;
         mk(`${t.name}(으)로 이동`, () => {
-          session.money = settleMoney(session.money, 0, cost).money;
-          session.day += days;
-          session.townId = this.sel;
+          // 길 위 습격: 하루마다 확률. 편성이 안 되어 있으면 싸울 수 없으니 습격은 피한 것으로 한다.
+          const canFight = validateFormation(idx, session.formation).length === 0;
+          if (canFight && ambushRoll(data, days, session.nextSeed + session.day * 31)) {
+            session.ambush = { to: this.sel, days, cost };
+            session.stageId = data.worldmap.ambush.stageId;
+            session.contractId = null;
+            session.nextSeed++;
+            save();
+            this.scene.start('Battle');
+            return;
+          }
+          completeTravel(session, this.sel, days, cost);
           this.note = `${days}일 걸려 ${t.name}에 도착했습니다.`;
           save();
           this.render();

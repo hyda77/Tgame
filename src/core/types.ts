@@ -385,6 +385,8 @@ export interface StageDef {
   enemySquads: EnemySquadSetup[];
   /** 호위 스테이지: 플레이어가 직접 움직이는 상단 부대와 목적지 칸. 목적지에 닿으면 승리, 상단이 쓰러지면 패배 */
   escort?: { name: string; pos: Pos; members: FormationMember[]; goal: Pos[] };
+  /** 스테이지 선택 목록에 보이지 않는 전용 전투 (예: 길목 습격) */
+  hidden?: boolean;
   /** 보수 계산에 쓸 스테이지 번호 (없으면 목록 순서) */
   rewardNo?: number;
 }
@@ -578,6 +580,8 @@ export interface WorldMapData {
   towns: TownDef[];
   roads: RoadDef[];
   contracts: ContractDef[];
+  /** 이동 중 습격: 하루마다 확률, 전투 스테이지, 이기면 받는 보수 배율, 지면 잃는 돈 비율 */
+  ambush: { chancePerDay: number; stageId: string; rewardMult: number; loseMoneyRatio: number };
 }
 
 export interface HeroEffects {

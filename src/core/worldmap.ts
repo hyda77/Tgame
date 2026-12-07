@@ -1,6 +1,7 @@
 // 큰 지도 규칙: 마을 사이 최단 일수, 마을의 계약, 계약 보수 배율, 이동 급여. 화면을 모른다.
 import { battlePayroll } from './money';
 import type { ContractDef, GameData } from './types';
+import { Rng } from './rng';
 
 /** 두 마을 사이 최단 일수 (길이 없으면 null) */
 export function travelDays(data: GameData, from: string, to: string): number | null {
@@ -37,4 +38,11 @@ export function contractMult(data: GameData, contract: ContractDef): number {
 /** 이동 급여: 이번 전투 급여 × 비율 × 일수 (돈 규칙은 money.ts) */
 export function travelCost(data: GameData, levels: number[], days: number): number {
   return Math.round(battlePayroll(data, levels) * data.worldmap.dayPayRatio * days);
+}
+
+/** 이동 중 습격이 있었는가: 하루마다 확률을 따로 굴린다 (같은 시드면 같은 결과). */
+export function ambushRoll(data: GameData, days: number, seed: number): boolean {
+  const rng = new Rng(seed);
+  for (let i = 0; i < days; i++) if (rng.next() < data.worldmap.ambush.chancePerDay) return true;
+  return false;
 }

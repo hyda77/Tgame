@@ -1104,6 +1104,91 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ambush1",
+      "name": "길목 습격",
+      "hidden": true,
+      "rewardNo": 1,
+      "width": 8,
+      "height": 9,
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
+      "tiles": [
+        "..f..f..",
+        ".#....#.",
+        "...ff...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "...##...",
+        "........"
+      ],
+      "playerStarts": [
+        {
+          "x": 3,
+          "y": 8
+        },
+        {
+          "x": 1,
+          "y": 7
+        },
+        {
+          "x": 6,
+          "y": 7
+        }
+      ],
+      "enemySquads": [
+        {
+          "id": "e1",
+          "name": "강도떼",
+          "pos": {
+            "x": 3,
+            "y": 2
+          },
+          "members": [
+            {
+              "merc": "e_thug",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "e_brute",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_cutpurse",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "name": "숲 매복",
+          "pos": {
+            "x": 6,
+            "y": 1
+          },
+          "members": [
+            {
+              "merc": "e_thug",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_hunter",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        }
+      ]
     }
   ]
 }
