@@ -106,71 +106,6 @@
   ],
   "contracts": [
     {
-      "id": "hunt-bandit",
-      "type": "hunt",
-      "town": "oakwatch",
-      "name": "산적 소굴 토벌",
-      "client": "참나무 초소 이장",
-      "level": 1,
-      "stageId": "stage1",
-      "desc": "숲 속 산적 소굴을 쓸어 달라는 의뢰."
-    },
-    {
-      "id": "defend-village",
-      "type": "defense",
-      "town": "grassford",
-      "name": "마을 사수",
-      "client": "풀내 마을 촌장",
-      "level": 3,
-      "desc": "밤에 몰려오는 도적떼로부터 마을을 지켜 달라는 의뢰."
-    },
-    {
-      "id": "escort-caravan",
-      "type": "escort",
-      "town": "ridgecross",
-      "name": "상단 호위",
-      "client": "장터 상인 조합",
-      "level": 5,
-      "stageId": "escort1",
-      "desc": "상단을 맵 위쪽 출구까지 무사히 보내 달라는 의뢰. 상단이 쓰러지면 실패."
-    },
-    {
-      "id": "hunt-goblins",
-      "type": "hunt",
-      "town": "mossroot",
-      "name": "고블린 무리 소탕",
-      "client": "이끼 숲마을 이장",
-      "level": 7,
-      "desc": "밭을 노리는 고블린 무리를 쫓아내 달라는 의뢰."
-    },
-    {
-      "id": "hunt-archers",
-      "type": "hunt",
-      "town": "oakwatch",
-      "name": "매복 산적 궁수대",
-      "client": "참나무 초소 병사",
-      "level": 9,
-      "desc": "길목에 숨은 산적 궁수대를 제거해 달라는 의뢰."
-    },
-    {
-      "id": "hunt-slimes",
-      "type": "hunt",
-      "town": "mossroot",
-      "name": "이끼 슬라임 정리",
-      "client": "이끼 숲마을 약초꾼",
-      "level": 11,
-      "desc": "쪼개지며 불어나는 슬라임을 정리해 달라는 의뢰."
-    },
-    {
-      "id": "treasure-ruins",
-      "type": "treasure",
-      "town": "borderfort",
-      "name": "폐성채 지하",
-      "client": "국경촌 고물상",
-      "level": 13,
-      "desc": "무너진 옛 성채 지하의 보물을 찾아 달라는 의뢰."
-    },
-    {
       "id": "escort-client",
       "type": "escort",
       "town": "borderfort",
@@ -182,15 +117,6 @@
         "done": 3,
         "hidden": true
       }
-    },
-    {
-      "id": "hunt-goblin-chief",
-      "type": "hunt",
-      "town": "mossroot",
-      "name": "고블린 우두머리 소굴",
-      "client": "이끼 숲마을 이장",
-      "level": 17,
-      "desc": "고블린 우두머리가 이끄는 소굴을 무너뜨려 달라는 의뢰."
     },
     {
       "id": "final-stronghold",
@@ -210,5 +136,632 @@
     "stageId": "ambush1",
     "rewardMult": 0.5,
     "loseMoneyRatio": 0.2
+  },
+  "generator": {
+    "_todo": "TODO(기획 미정): 마을별 계약 구성, 이름·문구, 적 구성, 갱신 일수는 임시값. levelScale·levelOffset은 시뮬레이터로 맞춘 값(테스트가 확인). 방어·보물 사냥은 규칙이 생기면 추가.",
+    "refreshDays": 5,
+    "levelSpread": 2,
+    "maxLevel": 19,
+    "starts": [
+      {
+        "x": 3,
+        "y": 8
+      },
+      {
+        "x": 2,
+        "y": 7
+      },
+      {
+        "x": 5,
+        "y": 7
+      }
+    ],
+    "maps": [
+      {
+        "name": "산적 소굴 앞",
+        "tiles": [
+          "..f..f..",
+          ".#....#.",
+          "...ff...",
+          "f......f",
+          "..#..#..",
+          "........",
+          ".f....f.",
+          "...##...",
+          "........"
+        ],
+        "slots": [
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "name": "바위 능선",
+        "tiles": [
+          "....ff..",
+          ".##....f",
+          "....f...",
+          "f..##..f",
+          "....f...",
+          ".f.....#",
+          "...##...",
+          ".f....f.",
+          "........"
+        ],
+        "slots": [
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "name": "열린 들판",
+        "tiles": [
+          "f......f",
+          "..f..f..",
+          "........",
+          ".#.ff.#.",
+          "........",
+          "..f..f..",
+          "........",
+          ".f.##.f.",
+          "........"
+        ],
+        "slots": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "name": "돌기둥 숲길",
+        "tiles": [
+          "..#..#..",
+          ".f....f.",
+          "........",
+          "#..ff..#",
+          "...ff...",
+          "........",
+          ".f.##.f.",
+          "........",
+          "f......f"
+        ],
+        "slots": [
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "escortMap": {
+      "name": "상단 호위길",
+      "tiles": [
+        "........",
+        ".f....f.",
+        "...##...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "..#..#..",
+        "........"
+      ],
+      "slots": [
+        {
+          "x": 4,
+          "y": 1
+        },
+        {
+          "x": 1,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 3
+        }
+      ],
+      "starts": [
+        {
+          "x": 2,
+          "y": 8
+        },
+        {
+          "x": 5,
+          "y": 8
+        },
+        {
+          "x": 4,
+          "y": 7
+        }
+      ],
+      "escort": {
+        "name": "상단",
+        "pos": {
+          "x": 3,
+          "y": 8
+        },
+        "members": [
+          {
+            "merc": "c_guard",
+            "row": 0,
+            "col": 1
+          },
+          {
+            "merc": "c_merchant",
+            "row": 1,
+            "col": 1
+          }
+        ],
+        "goal": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          }
+        ]
+      }
+    },
+    "themes": {
+      "bandit": {
+        "name": "산적",
+        "levelOffset": 1.5,
+        "desc": "산적떼",
+        "leaders": [
+          {
+            "name": "산적 본대",
+            "members": [
+              {
+                "merc": "e_boss",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "e_shield",
+                "row": 0,
+                "col": 2
+              },
+              {
+                "merc": "e_shaman",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          },
+          {
+            "name": "산적 두목패",
+            "members": [
+              {
+                "merc": "e_boss",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "e_cutpurse",
+                "row": 1,
+                "col": 0
+              },
+              {
+                "merc": "e_shaman",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          }
+        ],
+        "squads": [
+          {
+            "name": "산적 돌격대",
+            "members": [
+              {
+                "merc": "e_brute",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "e_thug",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "e_lancer",
+                "row": 1,
+                "col": 0
+              },
+              {
+                "merc": "e_herbalist",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          },
+          {
+            "name": "산적 궁수대",
+            "members": [
+              {
+                "merc": "e_shield",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "e_sniper",
+                "row": 1,
+                "col": 0
+              },
+              {
+                "merc": "e_hunter",
+                "row": 1,
+                "col": 1
+              },
+              {
+                "merc": "e_cutpurse",
+                "row": 1,
+                "col": 2
+              }
+            ]
+          },
+          {
+            "name": "매복 산적",
+            "members": [
+              {
+                "merc": "e_thug",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "e_brute",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "e_hunter",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          },
+          {
+            "name": "길목 산적",
+            "members": [
+              {
+                "merc": "e_thug",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "e_shield",
+                "row": 0,
+                "col": 2
+              },
+              {
+                "merc": "e_herbalist",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          }
+        ],
+        "levelScale": 0.95
+      },
+      "goblin": {
+        "name": "고블린",
+        "levelOffset": 5.8,
+        "desc": "고블린 무리",
+        "leaders": [
+          {
+            "name": "고블린 무리",
+            "members": [
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "goblin_archer",
+                "row": 1,
+                "col": 1
+              },
+              {
+                "merc": "kobold",
+                "row": 1,
+                "col": 2
+              }
+            ]
+          }
+        ],
+        "squads": [
+          {
+            "name": "고블린 사냥조",
+            "members": [
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "goblin_archer",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          },
+          {
+            "name": "고블린 궁수조",
+            "members": [
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "goblin_archer",
+                "row": 1,
+                "col": 0
+              },
+              {
+                "merc": "goblin_archer",
+                "row": 1,
+                "col": 2
+              }
+            ]
+          },
+          {
+            "name": "고블린 약탈조",
+            "members": [
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "goblin",
+                "row": 0,
+                "col": 2
+              },
+              {
+                "merc": "kobold",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          }
+        ],
+        "levelScale": 0.95
+      },
+      "slime": {
+        "name": "슬라임",
+        "levelOffset": 13,
+        "desc": "슬라임",
+        "leaders": [
+          {
+            "name": "거대 슬라임",
+            "members": [
+              {
+                "merc": "giant_slime",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "slime",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "slime",
+                "row": 0,
+                "col": 2
+              }
+            ]
+          }
+        ],
+        "squads": [
+          {
+            "name": "슬라임 떼",
+            "members": [
+              {
+                "merc": "slime",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "slime",
+                "row": 0,
+                "col": 1
+              },
+              {
+                "merc": "slime",
+                "row": 0,
+                "col": 2
+              }
+            ]
+          },
+          {
+            "name": "슬라임과 코볼트",
+            "members": [
+              {
+                "merc": "slime",
+                "row": 0,
+                "col": 0
+              },
+              {
+                "merc": "slime",
+                "row": 0,
+                "col": 2
+              },
+              {
+                "merc": "kobold",
+                "row": 1,
+                "col": 1
+              }
+            ]
+          }
+        ],
+        "levelScale": 1.45
+      }
+    },
+    "kinds": {
+      "hunt": {
+        "names": {
+          "bandit": [
+            "산적 소굴 토벌",
+            "매복 산적 소탕",
+            "산적 야영지 정리"
+          ],
+          "goblin": [
+            "고블린 무리 소탕",
+            "고블린 소굴 토벌"
+          ],
+          "slime": [
+            "슬라임 정리",
+            "이끼 슬라임 퇴치"
+          ]
+        },
+        "desc": {
+          "bandit": "길을 막는 산적떼를 쓸어 달라는 의뢰.",
+          "goblin": "밭과 길을 노리는 고블린을 쫓아내 달라는 의뢰.",
+          "slime": "쪼개지며 불어나는 슬라임을 정리해 달라는 의뢰."
+        }
+      },
+      "escort": {
+        "names": {
+          "bandit": [
+            "상단 호위",
+            "짐마차 호위"
+          ],
+          "goblin": [
+            "상단 호위"
+          ]
+        },
+        "desc": {
+          "bandit": "상단을 맵 위쪽 출구까지 무사히 보내 달라는 의뢰. 상단이 쓰러지면 실패.",
+          "goblin": "상단을 맵 위쪽 출구까지 무사히 보내 달라는 의뢰. 상단이 쓰러지면 실패."
+        }
+      }
+    },
+    "towns": {
+      "grassford": {
+        "count": 2,
+        "hunt": [
+          "bandit"
+        ],
+        "escort": [],
+        "clients": [
+          "풀내 마을 촌장",
+          "풀내 대장장이"
+        ]
+      },
+      "oakwatch": {
+        "count": 2,
+        "hunt": [
+          "bandit"
+        ],
+        "escort": [],
+        "clients": [
+          "참나무 초소 이장",
+          "참나무 초소 병사"
+        ]
+      },
+      "ridgecross": {
+        "count": 2,
+        "hunt": [
+          "bandit"
+        ],
+        "escort": [
+          "bandit"
+        ],
+        "clients": [
+          "장터 상인 조합",
+          "장터 경비대장"
+        ]
+      },
+      "mossroot": {
+        "count": 3,
+        "hunt": [
+          "goblin",
+          "slime"
+        ],
+        "escort": [],
+        "clients": [
+          "이끼 숲마을 이장",
+          "이끼 숲마을 약초꾼"
+        ]
+      },
+      "borderfort": {
+        "count": 2,
+        "hunt": [
+          "bandit",
+          "goblin"
+        ],
+        "escort": [
+          "bandit"
+        ],
+        "clients": [
+          "국경촌 고물상",
+          "국경촌 수비대"
+        ]
+      }
+    }
   }
 }

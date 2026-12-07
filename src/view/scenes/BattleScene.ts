@@ -499,7 +499,7 @@ export class BattleScene extends Phaser.Scene {
     });
     session.stash = [...session.stash, ...dropIds];
     // 돈: 보수를 받고, 이번 전투에 나온 용병의 급여를 낸다 (0 밑으로는 내려가지 않는다)
-    const contract = data.worldmap.contracts.find((c) => c.id === session.contractId && c.stageId === session.stageId);
+    const contract = [...data.worldmap.contracts, ...(session.active ? [session.active] : [])].find((c) => c.id === session.contractId && c.stageId === session.stageId);
     const trip = session.ambush;
     const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard, contract ? contractMult(data, contract) : trip ? data.worldmap.ambush.rewardMult : 1);
     if (contract && st.result === 'victory') {

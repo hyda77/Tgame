@@ -157,14 +157,14 @@ describe('큰 지도 진행 저장', () => {
     const s = createSession(gameData, st);
     s.townId = 'oakwatch';
     s.day = 6;
-    s.doneContracts = new Set(['hunt-bandit']);
+    s.doneContracts = new Set(['final-stronghold']);
     persistSession(s, st, SAVE_VERSION);
     const again = createSession(gameData, st);
-    expect([again.townId, again.day, [...again.doneContracts]]).toEqual(['oakwatch', 6, ['hunt-bandit']]);
+    expect([again.townId, again.day, [...again.doneContracts]]).toEqual(['oakwatch', 6, ['final-stronghold']]);
   });
   it('모르는 마을·계약이 들어 있으면 버리고 시작 상태로 고친다', () => {
-    const r = parseSave(JSON.stringify({ version: SAVE_VERSION, mercs: {}, formation: [], trip: { townId: 'x', day: -3, done: ['nope', 'hunt-bandit'], contractId: 'zzz' } }), gameData);
+    const r = parseSave(JSON.stringify({ version: SAVE_VERSION, mercs: {}, formation: [], trip: { townId: 'x', day: -3, done: ['nope', 'final-stronghold'], contractId: 'zzz' } }), gameData);
     if (!r.ok) throw new Error('parse failed');
-    expect(r.save.trip).toEqual({ townId: gameData.worldmap.start, day: 1, done: ['hunt-bandit'], contractId: null });
+    expect(r.save.trip).toEqual({ townId: gameData.worldmap.start, day: 1, done: ['final-stronghold'], contractId: null, offers: {}, active: null });
   });
 });

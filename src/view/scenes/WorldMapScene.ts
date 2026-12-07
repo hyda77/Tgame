@@ -2,7 +2,8 @@
 import Phaser from 'phaser';
 import { battleReward } from '../../core/money';
 import { validateFormation } from '../../core/formation';
-import { completeTravel } from '../../state/session';
+import { completeTravel, offersAt } from '../../state/session';
+import { buildStage } from '../../core/contractgen';
 import { RISK_NAMES, riskTier, winRateRange } from '../../core/briefing';
 import { runSimulation } from '../../core/simulate';
 import { ambushRoll, contractMult, contractStatus, contractsAt, travelCost, travelDays } from '../../core/worldmap';
@@ -67,7 +68,7 @@ export class WorldMapScene extends Phaser.Scene {
       });
       L.add(dot);
       L.add(txt(this, x, t.y + 18, t.name, 11, T.text).setOrigin(0.5, 0));
-      const n = contractsAt(data, t.id, session.doneContracts).length;
+      const n = contractsAt(data, t.id, session.doneContracts).length + (session.offers[t.id] ? session.offers[t.id].list.filter((c) => !session.doneContracts.has(c.id)).length : wm.generator.towns[t.id]?.count ?? 0);
       if (n > 0) {
         L.add(this.add.circle(x + 11, t.y - 11, 8, C.bad).setStrokeStyle(1, 0xffffff));
         L.add(txt(this, x + 11, t.y - 11, String(n), 10, '#ffffff').setOrigin(0.5));
@@ -78,48 +79,56 @@ export class WorldMapScene extends Phaser.Scene {
     const t = town(this.sel);
     L.add(txt(this, PX, 36, t.name, 16, T.text));
     L.add(txt(this, PX, 60, t.desc, 11, T.dim, { wordWrap: { width: W - PX - 12 }, lineSpacing: 2 }));
-    let y = 100;
+    let y = 92;
     const mk = (label: string, fn: () => void, o: object = {}, h = 30) => {
       const b = makeButton(this, PX, y, W - PX - 12, h, label, fn, { size: 12, ...o });
       L.add([b.box, b.label]);
       y += h + 6;
     };
     if (this.sel === session.townId) {
-      const cs = contractsAt(data, this.sel, session.doneContracts);
+      const cs = [...offersAt(session, data, this.sel), ...contractsAt(data, this.sel, session.doneContracts)];
       if (cs.length === 0) L.add(txt(this, PX, y, '지금 받을 수 있는 계약이 없습니다.', 11, T.dim));
       for (const c of cs) {
+        if (c.gen) idx.registerStage(buildStage(data, c)); // 보수·위험도 계산에 스테이지가 필요하다
         const status = contractStatus(c, session.doneContracts);
         L.add(txt(this, PX, y, `[${wm.types[c.type].name}] ${c.name}`, 12, T.accent));
-        y += 18;
+        y += 17;
         if (status !== 'open' || !c.stageId) {
           const why = status === 'locked' ? `계약 ${c.unlock!.done}개를 끝내면 열립니다. (지금 ${session.doneContracts.size}개)` : '준비 중인 계약입니다.';
-          L.add(txt(this, PX, y, `${c.client} · 권장 Lv${c.level}\n${c.desc}\n${why}`, 10, T.dim, { wordWrap: { width: W - PX - 12 }, lineSpacing: 2 }));
-          y += 62;
+          L.add(txt(this, PX, y, `${c.client} · 권장 Lv${c.level}\n${why}`, 10, T.dim, { lineSpacing: 2 }));
+          y += 38;
           continue;
         }
         const stageId = c.stageId;
         const reward = Math.round(battleReward(data, stageId, true, false, contractMult(data, c)));
-        L.add(txt(this, PX, y, `${c.client} · 권장 Lv${c.level} · 보수 약 ${reward}G\n${c.desc}`, 10, T.dim, { wordWrap: { width: W - PX - 12 }, lineSpacing: 2 }));
-        y += 48;
+        L.add(txt(this, PX, y, `${c.client} · 권장 Lv${c.level} · 보수 약 ${reward}G`, 10, T.dim));
+        y += 14;
         const rkey = `${c.id}|${JSON.stringify(session.formation)}`;
-        L.add(txt(this, PX, y, this.risk.get(rkey) ?? '위험도: 아직 계산 안 함', 10, T.text, { wordWrap: { width: W - PX - 12 } }));
-        y += 28;
-        mk('위험도 계산', () => {
+        L.add(txt(this, PX, y, this.risk.get(rkey) ?? '위험도: 아직 계산 안 함', 10, T.text));
+        y += 16;
+        const bw = W - PX - 12;
+        const calc = makeButton(this, PX, y, Math.round(bw * 0.4), 24, '위험도 계산', () => {
           this.risk.set(rkey, '계산 중…');
           this.render();
           this.time.delayedCall(40, () => {
             const r = runSimulation(data, stageId, session.formation, 20, session.nextSeed, session.records);
             const [lo, hi] = winRateRange(r.winRate, 20);
-            this.risk.set(rkey, `위험도: ${RISK_NAMES[riskTier(r.winRate)]} (예상 승률 ${lo}~${hi}%)${c.type === 'escort' ? '\n※ 자동 지휘는 상단을 못 지켜 낮게 나옴' : '\n※ 자동 지휘 20판 기준(직접이 더 유리)'}`);
+            this.risk.set(rkey, `위험도: ${RISK_NAMES[riskTier(r.winRate)]} (승률 ${lo}~${hi}%${c.type === 'escort' ? ', 호위는 낮게 나옴' : ''})`);
             this.render();
           });
-        }, { size: 11 }, 24);
-        mk('이 계약 받기', () => {
+        }, { size: 11 });
+        const take = makeButton(this, PX + Math.round(bw * 0.42), y, Math.round(bw * 0.58), 24, '이 계약 받기', () => {
+          if (c.gen) {
+            idx.registerStage(buildStage(data, c));
+            session.active = c;
+          }
           session.contractId = c.id;
           session.stageId = stageId;
           save();
           this.scene.start('Formation');
-        }, { fill: C.accent, color: '#1a1208' });
+        }, { size: 12, fill: C.accent, color: '#1a1208' });
+        L.add([calc.box, calc.label, take.box, take.label]);
+        y += 36;
       }
     } else {
       const days = travelDays(data, session.townId, this.sel);

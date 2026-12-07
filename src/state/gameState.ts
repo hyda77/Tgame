@@ -3,7 +3,7 @@
 // 이 폴더는 Phaser를 모른다. 저장소(localStorage 등)는 Storage 모양의 객체로 바깥에서 받는다.
 import { awardXp, newRecord, pendingPromotion, xpToNext } from '../core/progression';
 import type { XpAward } from '../core/rewards';
-import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
+import type { ContractDef, GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
 import { sanitizeGear, sanitizeStash } from '../core/equipment';
 import { moneyRules } from '../core/money';
 import { isWorldSetup } from '../core/world';
@@ -39,6 +39,25 @@ export interface TripState {
   day: number;
   done: string[];
   contractId: string | null;
+  /** 마을별 지금 나와 있는 생성 계약 (뽑은 날과 목록) */
+  offers: Record<string, { day: number; list: ContractDef[] }>;
+  /** 받아 둔 생성 계약 (목록이 새로 뽑혀도 남는다) */
+  active: ContractDef | null;
+}
+
+/** 저장에서 읽은 생성 계약을 검사한다. 모양이 틀리거나 모르는 마을·테마면 버린다 (null) */
+export function sanitizeOffer(data: GameData, raw: unknown): ContractDef | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  const g = data.worldmap.generator;
+  const gen = o.gen as Record<string, unknown> | undefined;
+  const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 80;
+  const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  if (!str(o.id) || !o.id.startsWith('g-') || (o.type !== 'hunt' && o.type !== 'escort') || !str(o.town) || !data.worldmap.towns.some((t) => t.id === o.town)) return null;
+  if (!str(o.name) || !str(o.client) || typeof o.desc !== 'string' || !num(o.level) || !gen || !str(gen.theme) || !g.themes[gen.theme] || !num(gen.map) || !num(gen.seed)) return null;
+  const level = Math.min(g.maxLevel, Math.max(1, Math.floor(o.level)));
+  const map = Math.abs(Math.floor(gen.map)) % g.maps.length;
+  return { id: o.id, type: o.type, town: o.town, name: o.name, client: o.client, desc: o.desc.slice(0, 200), level, stageId: `gen:${o.id}`, gen: { theme: gen.theme, map, seed: Math.floor(gen.seed) } };
 }
 
 /** 저장에서 읽은 큰 지도 진행을 데이터에 맞게 고친다 (모르는 마을·계약은 버린다) */
@@ -48,9 +67,20 @@ export function sanitizeTrip(data: GameData, raw: unknown): TripState {
   const contractIds = new Set(wm.contracts.map((c) => c.id));
   const townId = typeof o.townId === 'string' && wm.towns.some((t) => t.id === o.townId) ? o.townId : wm.start;
   const day = typeof o.day === 'number' && Number.isFinite(o.day) ? Math.max(1, Math.floor(o.day)) : 1;
-  const done = Array.isArray(o.done) ? (o.done as unknown[]).filter((x): x is string => typeof x === 'string' && contractIds.has(x)) : [];
-  const contractId = typeof o.contractId === 'string' && contractIds.has(o.contractId) ? o.contractId : null;
-  return { townId, day, done, contractId };
+  const done = Array.isArray(o.done) ? (o.done as unknown[]).filter((x): x is string => typeof x === 'string' && (contractIds.has(x) || (x.startsWith('g-') && x.length < 80))) : [];
+  const active = sanitizeOffer(data, o.active);
+  const fixedId = typeof o.contractId === 'string' && contractIds.has(o.contractId) ? o.contractId : null;
+  const contractId = fixedId ?? (active && o.contractId === active.id ? active.id : null);
+  const offers: TripState['offers'] = {};
+  if (o.offers && typeof o.offers === 'object') {
+    for (const [town, v] of Object.entries(o.offers as Record<string, unknown>)) {
+      const e = v as { day?: unknown; list?: unknown };
+      if (!wm.towns.some((t) => t.id === town) || !e || typeof e.day !== 'number' || !Number.isFinite(e.day) || !Array.isArray(e.list)) continue;
+      const list = e.list.map((x) => sanitizeOffer(data, x)).filter((x): x is ContractDef => x !== null && x.town === town).slice(0, 8);
+      offers[town] = { day: Math.floor(e.day), list };
+    }
+  }
+  return { townId, day, done, contractId, offers, active };
 }
 
 /** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */

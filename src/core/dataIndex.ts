@@ -34,6 +34,8 @@ export interface DataIndex {
   terrain(id: string): TerrainDef;
   order(id: string): OrderDef;
   stage(id: string): StageDef;
+  /** 생성된 스테이지를 등록한다 (같은 id면 바꿔 넣는다) */
+  registerStage(stage: StageDef): void;
   job(id: string): JobDef;
   passive(id: string): PassiveDef;
 }
@@ -111,6 +113,12 @@ export function indexData(data: GameData): DataIndex {
     terrain: (id) => need(terrain, '지형', id),
     order: (id) => need(orders, '명령', id),
     stage: (id) => need(stages, '스테이지', id),
+    registerStage: (stage) => {
+      const i = data.stages.findIndex((x) => x.id === stage.id);
+      if (i >= 0) data.stages[i] = stage;
+      else data.stages.push(stage);
+      stages.set(stage.id, stage);
+    },
     job: (id) => need(jobs, '직업', id),
     passive: (id) => need(passives, '패시브', id),
   };

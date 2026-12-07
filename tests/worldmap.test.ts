@@ -11,10 +11,10 @@ describe('큰 지도', () => {
     expect(travelDays(d, 'oakwatch', 'ridgecross')).toBe(2);
     expect(travelDays(d, 'grassford', 'nowhere')).toBeNull();
   });
-  it('계약: 마을마다 나오고 끝낸 것은 빠진다', () => {
-    expect(contractsAt(d, 'oakwatch', new Set()).map((c) => c.id)).toEqual(['hunt-bandit', 'hunt-archers', 'final-stronghold']);
-    expect(contractsAt(d, 'oakwatch', new Set(['hunt-bandit'])).map((c) => c.id)).not.toContain('hunt-bandit');
-    expect(contractsAt(d, 'grassford', new Set()).map((c) => c.id)).toEqual(['defend-village']);
+  it('고정 계약: 마지막 계약과 의뢰인 호위만 데이터에 있고, 끝낸 것은 빠진다', () => {
+    expect(contractsAt(d, 'oakwatch', new Set()).map((c) => c.id)).toEqual(['final-stronghold']);
+    expect(contractsAt(d, 'oakwatch', new Set(['final-stronghold']))).toEqual([]);
+    expect(contractsAt(d, 'grassford', new Set())).toEqual([]);
   });
   it('보수 배율과 이동 급여', () => {
     const esc = d.worldmap.contracts.find((c) => c.type === 'escort')!;
@@ -27,11 +27,9 @@ describe('큰 지도', () => {
       if (c.stageId) expect(d.stages.some((s) => s.id === c.stageId)).toBe(true);
     }
   });
-  it('1막 설계: 마을 5개, 계약 10개, 권장 레벨 1·3·5…19', () => {
+  it('1막 설계: 마을 5개, 마지막 계약은 권장 레벨 19', () => {
     expect(d.worldmap.towns).toHaveLength(5);
-    expect(d.worldmap.contracts.map((c) => c.level)).toEqual([1, 3, 5, 7, 9, 11, 13, 15, 17, 19]);
-    const n = (t: string) => d.worldmap.contracts.filter((c) => c.type === t).length;
-    expect([n('hunt'), n('escort'), n('defense'), n('treasure'), n('final')]).toEqual([5, 2, 1, 1, 1]);
+    expect(d.worldmap.contracts.find((c) => c.type === 'final')!.level).toBe(19);
     for (const t of d.worldmap.towns) expect(travelDays(d, d.worldmap.start, t.id)).not.toBeNull();
   });
   it('열림 조건: 의뢰인은 3개 뒤 나타나고, 마지막 계약은 6개 뒤 열린다', () => {
@@ -41,7 +39,6 @@ describe('큰 지도', () => {
     expect(contractsAt(d, 'borderfort', done(3)).map((x) => x.id)).toContain('escort-client');
     expect(contractStatus(c('final-stronghold'), done(5))).toBe('locked');
     expect(contractStatus(c('final-stronghold'), done(6))).toBe('soon'); // 스테이지 제작 전
-    expect(contractStatus(c('hunt-bandit'), done(0))).toBe('open');
   });
 });
 

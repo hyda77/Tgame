@@ -1,6 +1,7 @@
 // 진행 중인 게임의 상태: 성장 기록, 편성, 전투 시드. 저장·불러오기는 gameState.ts의 함수를 쓴다.
-import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
+import type { ContractDef, GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
 import { moneyRules, settleMoney } from '../core/money';
+import { rollOffers } from '../core/contractgen';
 import { loadGame, sanitizeTrip, saveGame, type SaveStorage } from './gameState';
 
 export interface Session {
@@ -32,6 +33,9 @@ export interface Session {
   day: number;
   doneContracts: Set<string>;
   contractId: string | null;
+  /** 마을별 나와 있는 생성 계약 / 받아 둔 생성 계약 (저장된다) */
+  offers: Record<string, { day: number; list: ContractDef[] }>;
+  active: ContractDef | null;
   /** 길 위 습격 전투 중인 이동 (이겨도 져도 전투가 끝나면 도착한다. 저장하지 않음: 새로고침하면 이동이 취소된다) */
   ambush: { to: string; days: number; cost: number } | null;
 }
@@ -56,6 +60,8 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     day: trip.day,
     doneContracts: new Set(trip.done),
     contractId: trip.contractId,
+    offers: trip.offers,
+    active: trip.active,
     ambush: null,
   };
 }
@@ -64,7 +70,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
 export function persistSession(session: Session, storage: SaveStorage | null, version: number): void {
   if (!storage) return;
   try {
-    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag, money: session.money, stash: session.stash, trip: { townId: session.townId, day: session.day, done: [...session.doneContracts], contractId: session.contractId } });
+    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag, money: session.money, stash: session.stash, trip: { townId: session.townId, day: session.day, done: [...session.doneContracts], contractId: session.contractId, offers: session.offers, active: session.active } });
   } catch {
     // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
   }
@@ -75,4 +81,20 @@ export function completeTravel(session: Session, to: string, days: number, cost:
   session.money = settleMoney(session.money, 0, cost).money;
   session.day += days;
   session.townId = to;
+  delete session.offers[to]; // 도착하면 그 마을의 계약이 새로 뽑힌다
+}
+
+/** 지금 용병 평균 레벨 (편성에 낀 용병 기준, 없으면 1) */
+export function averageLevel(session: Session): number {
+  const lv = session.formation.flatMap((s) => s.members).map((m) => session.records[m.merc]?.level ?? 1);
+  return lv.length ? lv.reduce((a, b) => a + b, 0) / lv.length : 1;
+}
+
+/** 마을의 생성 계약 목록. 없거나 갱신 일수가 지났으면 새로 뽑는다. 끝낸 계약은 빼고 돌려준다. */
+export function offersAt(session: Session, data: GameData, townId: string): ContractDef[] {
+  const cur = session.offers[townId];
+  if (!cur || session.day - cur.day >= data.worldmap.generator.refreshDays) {
+    session.offers[townId] = { day: session.day, list: rollOffers(data, townId, averageLevel(session), session.day, session.nextSeed++) };
+  }
+  return session.offers[townId].list.filter((c) => !session.doneContracts.has(c.id));
 }

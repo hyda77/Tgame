@@ -578,6 +578,21 @@ export interface ContractDef {
   stageId?: string;
   /** 끝낸 계약 수가 done 이상이어야 열린다. hidden이면 그전엔 보이지도 않는다 */
   unlock?: { done: number; hidden?: boolean };
+  /** 생성기가 뽑은 계약이면 그 재료. 같은 값으로 스테이지를 다시 만들 수 있다 */
+  gen?: { theme: string; map: number; seed: number };
+}
+export interface GenSquad { name: string; members: FormationMember[] }
+export interface GenMap { name: string; tiles: string[]; slots: Pos[] }
+export interface GeneratorDef {
+  refreshDays: number;
+  levelSpread: number;
+  maxLevel: number;
+  starts: Pos[];
+  maps: GenMap[];
+  escortMap: GenMap & { starts: Pos[]; escort: { name: string; pos: Pos; members: FormationMember[]; goal: Pos[] } };
+  themes: Record<string, { name: string; /** 적 레벨 = 계약 권장 레벨 × levelScale + levelOffset */ levelScale: number; levelOffset: number; desc: string; leaders: GenSquad[]; squads: GenSquad[] }>;
+  kinds: Record<'hunt' | 'escort', { names: Record<string, string[]>; desc: Record<string, string> }>;
+  towns: Record<string, { count: number; hunt: string[]; escort: string[]; clients: string[] }>;
 }
 export interface WorldMapData {
   region: { id: string; name: string; terrain: string; act: number };
@@ -588,6 +603,8 @@ export interface WorldMapData {
   towns: TownDef[];
   roads: RoadDef[];
   contracts: ContractDef[];
+  /** 일반 계약을 뽑는 규칙 (틀 고정 + 내용 랜덤) */
+  generator: GeneratorDef;
   /** 이동 중 습격: 하루마다 확률, 전투 스테이지, 이기면 받는 보수 배율, 지면 잃는 돈 비율 */
   ambush: { chancePerDay: number; stageId: string; rewardMult: number; loseMoneyRatio: number };
 }
