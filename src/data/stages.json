@@ -952,6 +952,158 @@
         }
       ],
       "recommendedLevel": 27
+    },
+    {
+      "id": "escort1",
+      "name": "상단 호위길",
+      "recommendedLevel": 1,
+      "rewardNo": 1,
+      "width": 8,
+      "height": 9,
+      "legend": {
+        ".": "plain",
+        "f": "forest",
+        "#": "rock"
+      },
+      "tiles": [
+        "........",
+        ".f....f.",
+        "...##...",
+        "f......f",
+        "..#..#..",
+        "........",
+        ".f....f.",
+        "..#..#..",
+        "........"
+      ],
+      "playerStarts": [
+        {
+          "x": 2,
+          "y": 8
+        },
+        {
+          "x": 5,
+          "y": 8
+        },
+        {
+          "x": 4,
+          "y": 7
+        }
+      ],
+      "escort": {
+        "name": "상단",
+        "pos": {
+          "x": 3,
+          "y": 8
+        },
+        "members": [
+          {
+            "merc": "c_guard",
+            "row": 0,
+            "col": 1
+          },
+          {
+            "merc": "c_merchant",
+            "row": 1,
+            "col": 1
+          }
+        ],
+        "goal": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          }
+        ]
+      },
+      "enemySquads": [
+        {
+          "id": "e1",
+          "name": "매복 산적",
+          "pos": {
+            "x": 1,
+            "y": 3
+          },
+          "members": [
+            {
+              "merc": "e_thug",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "merc": "e_brute",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_hunter",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "name": "길목 산적",
+          "pos": {
+            "x": 6,
+            "y": 3
+          },
+          "members": [
+            {
+              "merc": "e_thug",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_shield",
+              "row": 0,
+              "col": 2
+            },
+            {
+              "merc": "e_herbalist",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "name": "산적 두목패",
+          "pos": {
+            "x": 4,
+            "y": 1
+          },
+          "members": [
+            {
+              "merc": "e_boss",
+              "row": 0,
+              "col": 1
+            },
+            {
+              "merc": "e_cutpurse",
+              "row": 1,
+              "col": 0
+            },
+            {
+              "merc": "e_shaman",
+              "row": 1,
+              "col": 1
+            }
+          ]
+        }
+      ]
     }
   ]
 }

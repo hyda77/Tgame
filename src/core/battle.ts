@@ -56,6 +56,12 @@ export class Battle {
       const name = hasHero ? `${i + 1}부대(주인공)` : `${i + 1}부대`;
       squads.push(buildSquad(this.idx, 'player', `p${i + 1}`, name, stage.playerStarts[i], setup, { records }));
     });
+    if (stage.escort) {
+      const e = stage.escort;
+      const c = buildSquad(this.idx, 'player', 'c1', e.name, e.pos, { members: e.members }, { level: stage.recommendedLevel ?? 1 });
+      c.caravan = true;
+      squads.push(c);
+    }
     const sm = hard ? data.rules.hard?.enemyStatMult ?? 1 : 1;
     for (const e of stage.enemySquads) {
       const sq = buildSquad(this.idx, 'enemy', e.id, e.name, e.pos, e, { level: hard ? (e.level ?? 1) + (data.rules.hard?.enemyLevelAdd ?? 0) : e.level });
@@ -93,8 +99,19 @@ export class Battle {
     return s;
   }
 
+  /** 한 편의 부대들. 호위 상단은 아군 지휘 부대가 아니므로 빼고, 필요하면 caravan()으로 따로 얻는다. */
   squadsOf(side: Side): SquadState[] {
-    return this.state.squads.filter((s) => s.side === side);
+    return this.state.squads.filter((s) => s.side === side && !s.caravan);
+  }
+
+  /** 호위 상단 부대 (호위 스테이지가 아니면 undefined) */
+  caravan(): SquadState | undefined {
+    return this.state.squads.find((s) => s.caravan);
+  }
+
+  /** 호위 목적지 칸 (호위 스테이지가 아니면 빈 배열) */
+  escortGoal(): Pos[] {
+    return this.idx.stage(this.state.stageId).escort?.goal ?? [];
   }
 
   /**
@@ -119,7 +136,7 @@ export class Battle {
 
   /** 지금 공격할 수 있는 적 부대들 */
   attackableTargets(squad: SquadState): SquadState[] {
-    if (this.state.result !== 'ongoing' || squad.acted || squad.orderEffects.noAttack || !squadAlive(squad)) return [];
+    if (this.state.result !== 'ongoing' || squad.acted || squad.caravan || squad.orderEffects.noAttack || !squadAlive(squad)) return [];
     return adjacentEnemies(this.state, squad);
   }
 
@@ -147,6 +164,7 @@ export class Battle {
     squad.pos = { ...to };
     squad.moved = true;
     this.bus.emit('squadMoved', { squadId, from, to: { ...to } });
+    this.checkEnd(); // 호위: 상단이 출구에 닿으면 바로 승리
     return { ok: true };
   }
 
@@ -268,7 +286,12 @@ export class Battle {
 
   private checkEnd(): void {
     const squads = this.state.squads;
-    if (livingSquads(this.state).every((s) => s.side === 'player')) return this.finish('victory');
+    // 호위: 상단이 쓰러지면 즉시 패배, 목적지 칸에 닿으면 승리 (적을 다 잡는 것은 승리가 아니다)
+    const van = this.caravan();
+    if (van) {
+      if (!squadAlive(van)) return this.finish('defeat');
+      if (this.escortGoal().some((g) => g.x === van.pos.x && g.y === van.pos.y)) return this.finish('victory');
+    } else if (livingSquads(this.state).every((s) => s.side === 'player')) return this.finish('victory');
     const heroSquad = squads.find((s) => s.side === 'player' && s.members.some((m) => m.isHero));
     if (!heroSquad) return;
     const rule = this.state.data.rules.defeatOn;

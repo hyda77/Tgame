@@ -45,7 +45,7 @@ class SquadToken {
   constructor(private scene: Phaser.Scene, readonly squad: SquadState, order: number) {
     const color = squad.side === 'player' ? C.player : C.enemy;
     this.rect = scene.add.rectangle(0, 0, CELL - 6, CELL - 6, color).setStrokeStyle(2, 0x000000, 0.5);
-    const name = squad.side === 'player' ? String(order) : String.fromCharCode(64 + order);
+    const name = squad.caravan ? '상' : squad.side === 'player' ? String(order) : String.fromCharCode(64 + order);
     const hero = squad.members.some((m) => m.isHero);
     this.label = txt(scene, 0, -5, `${hero ? '★' : ''}${name}`, 14, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5);
     this.count = txt(scene, 0, 7, '', 10, '#ffffff').setOrigin(0.5);
@@ -128,7 +128,7 @@ export class BattleScene extends Phaser.Scene {
     this.hud = this.add.container(0, 0);
     this.panel = this.add.container(0, 0);
     this.buildButtons();
-    this.say('전투 시작! 아군 부대를 눌러 이동하세요.');
+    this.say(this.battle.caravan() ? '호위 시작! 상단(상)을 눌러 노란 출구까지 옮기세요. 상단이 쓰러지면 실패입니다.' : '전투 시작! 아군 부대를 눌러 이동하세요.');
     this.refreshAll();
   }
 
@@ -145,6 +145,11 @@ export class BattleScene extends Phaser.Scene {
           txt(this, cx(x), cy(y), t.name, 9, '#b8c9b0').setOrigin(0.5).setAlpha(0.75).setDepth(1);
         }
       }
+    }
+    // 호위 목적지 칸
+    for (const p of this.battle.escortGoal()) {
+      g.fillStyle(0xe0b040, 0.35).fillRect(MAP_X + p.x * CELL, MAP_Y + p.y * CELL, CELL, CELL);
+      txt(this, cx(p.x), cy(p.y), '출구', 9, '#ffe9a8').setOrigin(0.5).setDepth(1);
     }
     g.lineStyle(1, 0x000000, 0.35);
     for (let x = 0; x <= st.width; x++) g.lineBetween(MAP_X + x * CELL, MAP_Y, MAP_X + x * CELL, MAP_Y + st.height * CELL);
@@ -486,7 +491,7 @@ export class BattleScene extends Phaser.Scene {
     });
     session.stash = [...session.stash, ...dropIds];
     // 돈: 보수를 받고, 이번 전투에 나온 용병의 급여를 낸다 (0 밑으로는 내려가지 않는다)
-    const contract = data.worldmap.contracts.find((c) => c.id === session.contractId);
+    const contract = data.worldmap.contracts.find((c) => c.id === session.contractId && c.stageId === session.stageId);
     const reward = battleReward(data, session.stageId, st.result === 'victory', session.hard, contract ? contractMult(data, contract) : 1);
     if (contract && st.result === 'victory') {
       session.doneContracts = new Set([...session.doneContracts, contract.id]);

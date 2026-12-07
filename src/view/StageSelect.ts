@@ -26,10 +26,11 @@ export function openStageSelect(scene: Phaser.Scene, onClose: () => void): void 
     const RX = LW + 24;
     const RW = W - RX - 12;
     const tabH = 26;
-    data.stages.forEach((s, i) => {
+    data.stages.filter((s) => !s.escort).forEach((s, i) => {
       const sel = s.id === session.stageId;
       const btn = makeButton(scene, 12, 36 + i * (tabH + 2), LW, tabH, `${s.name}  · 권장 Lv${s.recommendedLevel ?? '?'}`, () => {
         session.stageId = s.id;
+        session.contractId = null; // 계약 없이 고른 스테이지
         squadSel = 0;
         draw();
       }, { fill: sel ? C.accent : C.panel2, color: sel ? '#1a1208' : T.text, size: 12 });

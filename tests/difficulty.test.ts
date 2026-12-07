@@ -28,7 +28,7 @@ const plainData = { ...gameData, rules: { ...gameData.rules, awakening: { chance
 
 describe('난이도 기준 (14-difficulty.md): 권장 레벨에서 보통 전투 승률 50~70%', () => {
   for (const st of gameData.stages) {
-    if (!st.recommendedLevel) continue;
+    if (!st.recommendedLevel || st.escort) continue; // 호위는 자동 지휘 시뮬레이션이 상단을 옮기지 못해 제외
     it(`${st.id} ${st.name}: Lv${st.recommendedLevel}`, () => {
       const r = runSimulation(plainData, st.id, gameData.presets.defaultFormation, 100, 1, recordsAt(st.recommendedLevel!));
       // 표본 오차를 감안해 45~75%까지 허용 (정확한 기준선은 npm run sim -- --scan 으로 본다)

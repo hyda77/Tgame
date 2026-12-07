@@ -15,7 +15,7 @@ export interface XpAward {
  * 적 레벨은 적 용병 전체의 평균 레벨을 쓰고, 파티 최고 레벨은 아군 용병 중 가장 높은 레벨이다.
  */
 export function battleXpAwards(data: GameData, state: BattleState, hard = false): XpAward[] {
-  const mine = state.squads.filter((s) => s.side === 'player').flatMap((s) => s.members);
+  const mine = state.squads.filter((s) => s.side === 'player' && !s.caravan).flatMap((s) => s.members);
   const foes = state.squads.filter((s) => s.side === 'enemy').flatMap((s) => s.members);
   if (mine.length === 0) return [];
   const enemyLevel = foes.length ? Math.round(foes.reduce((n, m) => n + m.level, 0) / foes.length) : 1;

@@ -548,6 +548,44 @@
         "t_weakest"
       ],
       "boss": true
+    },
+    {
+      "id": "c_guard",
+      "name": "상단 호위병",
+      "classId": "tank",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 100,
+        "atk": 8,
+        "def": 10,
+        "mdef": 4,
+        "spd": 5,
+        "move": 3,
+        "crit": 0,
+        "eva": 2
+      },
+      "tactics": [
+        "t_weakest"
+      ]
+    },
+    {
+      "id": "c_merchant",
+      "name": "상인",
+      "classId": "healer",
+      "grade": "nameless",
+      "stats": {
+        "maxHp": 70,
+        "atk": 4,
+        "def": 4,
+        "mdef": 4,
+        "spd": 5,
+        "move": 3,
+        "crit": 0,
+        "eva": 2
+      },
+      "tactics": [
+        "t_weakest"
+      ]
     }
   ]
 }

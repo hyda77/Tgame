@@ -383,6 +383,10 @@ export interface StageDef {
   tiles: string[];
   playerStarts: Pos[];
   enemySquads: EnemySquadSetup[];
+  /** 호위 스테이지: 플레이어가 직접 움직이는 상단 부대와 목적지 칸. 목적지에 닿으면 승리, 상단이 쓰러지면 패배 */
+  escort?: { name: string; pos: Pos; members: FormationMember[]; goal: Pos[] };
+  /** 보수 계산에 쓸 스테이지 번호 (없으면 목록 순서) */
+  rewardNo?: number;
 }
 
 export interface Presets {
@@ -732,6 +736,8 @@ export interface SquadState {
   orderEffects: OrderEffects;
   /** 이번 턴에 받은 명령 id (없으면 null) */
   orderId: string | null;
+  /** 호위 대상 상단 부대 (공격하지 못하고, 성장 기록·경험치 대상이 아님) */
+  caravan?: boolean;
 }
 
 export interface MercStats {

@@ -1,5 +1,5 @@
 {
-  "_todo": "TODO(기획 미정): 지역·마을 이름, 길 일수, 계약 문구, 급여 비율은 수직 슬라이스용 임시값(2026-12-07). 호위 전투 규칙은 아직 없어 호위도 기존 스테이지를 쓴다.",
+  "_todo": "TODO(기획 미정): 지역·마을 이름, 길 일수, 계약 문구, 급여 비율은 수직 슬라이스용 임시값(2026-12-07). 호위는 escort1 스테이지(상단을 위쪽 출구까지).",
   "region": { "id": "border", "name": "변경 지대", "terrain": "평원·숲", "act": 1 },
   "start": "grassford",
   "dayPayRatio": 0.5,
@@ -19,6 +19,6 @@
   ],
   "contracts": [
     { "id": "hunt-bandit", "type": "hunt", "town": "oakwatch", "name": "산적 소굴 토벌", "client": "참나무 초소 이장", "stageId": "stage1", "desc": "숲 속 산적 소굴을 쓸어 달라는 의뢰." },
-    { "id": "escort-caravan", "type": "escort", "town": "ridgecross", "name": "상단 호위", "client": "장터 상인 조합", "stageId": "stage1", "desc": "상단을 무사히 보내 달라는 의뢰. (호위 전용 전투 규칙은 다음 단계)" }
+    { "id": "escort-caravan", "type": "escort", "town": "ridgecross", "name": "상단 호위", "client": "장터 상인 조합", "stageId": "escort1", "desc": "상단을 맵 위쪽 출구까지 무사히 보내 달라는 의뢰. 상단이 쓰러지면 실패." }
   ]
 }

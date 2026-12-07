@@ -15,7 +15,7 @@ export const moneyRules = (data: GameData): MoneyRules => ({ ...DEFAULT, ...(dat
 /** 스테이지 번호 (1부터). 모르면 1. */
 export function stageNumber(data: GameData, stageId: string): number {
   const i = data.stages.findIndex((s) => s.id === stageId);
-  return i < 0 ? 1 : i + 1;
+  return i < 0 ? 1 : data.stages[i].rewardNo ?? i + 1;
 }
 
 /** 전투 보수: 승리하면 스테이지 보수, 패배하면 일부. 어려운 판은 배율이 붙는다. */
