@@ -45,15 +45,15 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
   let frame = Math.floor(Math.random() * c.frames.idle);
   let down = false;
   let seq = 0;
-  const show = (anim: string, i: number) => {
+  // 프레임이 바뀔 때 앞 그림 위로 다음 그림이 서서히 겹쳐 나타난다(크로스페이드): 장수가 적어도 끊기지 않고 이어진다
+  const show = (anim: string, i: number, ms = 60) => {
     const k = key(classId, anim, i);
-    if (!scene.textures.exists(k)) return;
-    if (anim !== 'idle' && body.texture.key !== k) {
-      trail.setTexture(body.texture.key).setAlpha(0.5);
-      scene.tweens.killTweensOf(trail);
-      scene.tweens.add({ targets: trail, alpha: 0, duration: 110 });
-    }
-    body.setTexture(k);
+    if (!scene.textures.exists(k) || body.texture.key === k) return;
+    scene.tweens.killTweensOf(body);
+    scene.tweens.killTweensOf(trail);
+    trail.setTexture(body.texture.key).setAlpha(1);
+    body.setTexture(k).setAlpha(0);
+    scene.tweens.add({ targets: body, alpha: 1, duration: Math.max(30, ms), onComplete: () => trail.setAlpha(0) });
   };
   const timer = scene.time.addEvent({
     delay: c.idleMs,
@@ -61,7 +61,7 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
     callback: () => {
       if (!idling || down) return;
       frame = (frame + 1) % c.frames.idle;
-      show('idle', frame);
+      show('idle', frame, c.idleMs);
     },
   });
   body.once(Phaser.GameObjects.Events.DESTROY, () => timer.remove());
@@ -69,7 +69,7 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
     const mine = ++seq;
     for (let i = from; i <= to; i++) {
       scene.time.delayedCall((i - from) * ms, () => {
-        if (mine === seq) show(anim, i);
+        if (mine === seq) show(anim, i, ms);
       });
     }
   };
@@ -83,11 +83,11 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
     else if (pose === 'dodge') play('dodge', 0, (c.frames.dodge ?? 1) - 1, 36);
     else play('hurt', 0, (c.frames.hurt ?? 1) - 1, 42); // 'hit'
   };
-  const setFrame = (anim: string, i: number) => {
+  const setFrame = (anim: string, i: number, ms?: number) => {
     if (down) return;
     seq++;
     idling = false;
-    show(anim, i);
+    show(anim, i, ms);
   };
   const fall = (instant: boolean) => {
     down = true;

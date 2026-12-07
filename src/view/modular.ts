@@ -83,7 +83,7 @@ export interface ModularPuppet {
   /** 동작 그림으로 바꾼다. 없는 동작이면 기본 자세 */
   setPose(pose: PoseName): void;
   /** 이어진 동작 그림의 한 프레임을 보인다 */
-  setFrame(anim: string, i: number): void;
+  setFrame(anim: string, i: number, ms?: number): void;
   /** 도트 원화 인형만: 쓰러지는 동작을 재생한다 (instant면 쓰러진 모습으로 바로) */
   fall?(instant: boolean): void;
   /** 도트 원화 인형만: 다시 일어난다 */

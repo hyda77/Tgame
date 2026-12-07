@@ -572,8 +572,9 @@ export class EngagementView {
   /** 이어진 동작 그림을 정해진 간격으로 한 장씩 보인다 */
   private async playFrames(c: Cell, frames: number[], ms: number[]): Promise<void> {
     for (let k = 0; k < frames.length; k++) {
-      c.pup?.setFrame('attack', frames[k]);
-      await this.wait(ms[k] ?? ms.at(-1) ?? 80);
+      const t = ms[k] ?? ms.at(-1) ?? 80;
+      c.pup?.setFrame('attack', frames[k], t);
+      await this.wait(t);
     }
   }
 
