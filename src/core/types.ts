@@ -567,10 +567,18 @@ export interface GameData {
   worldmap: WorldMapData;
 }
 
-export type ContractType = 'hunt' | 'escort';
+export type ContractType = 'hunt' | 'escort' | 'defense' | 'treasure' | 'final';
 export interface TownDef { id: string; name: string; x: number; y: number; desc: string }
 export interface RoadDef { a: string; b: string; days: number }
-export interface ContractDef { id: string; type: ContractType; town: string; name: string; client: string; stageId: string; desc: string }
+export interface ContractDef {
+  id: string; type: ContractType; town: string; name: string; client: string; desc: string;
+  /** 계약 권장 레벨 (1막은 1·3·5…19) */
+  level: number;
+  /** 스테이지가 아직 없으면 비어 있다('준비 중') */
+  stageId?: string;
+  /** 끝낸 계약 수가 done 이상이어야 열린다. hidden이면 그전엔 보이지도 않는다 */
+  unlock?: { done: number; hidden?: boolean };
+}
 export interface WorldMapData {
   region: { id: string; name: string; terrain: string; act: number };
   start: string;

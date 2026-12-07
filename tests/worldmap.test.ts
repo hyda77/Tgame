@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../src/data';
-import { contractMult, contractsAt, travelCost, travelDays } from '../src/core/worldmap';
+import { contractMult, contractStatus, contractsAt, travelCost, travelDays } from '../src/core/worldmap';
 
 const d = gameData;
 describe('큰 지도', () => {
@@ -12,9 +12,9 @@ describe('큰 지도', () => {
     expect(travelDays(d, 'grassford', 'nowhere')).toBeNull();
   });
   it('계약: 마을마다 나오고 끝낸 것은 빠진다', () => {
-    expect(contractsAt(d, 'oakwatch', new Set()).map((c) => c.id)).toEqual(['hunt-bandit']);
-    expect(contractsAt(d, 'oakwatch', new Set(['hunt-bandit']))).toEqual([]);
-    expect(contractsAt(d, 'grassford', new Set())).toEqual([]);
+    expect(contractsAt(d, 'oakwatch', new Set()).map((c) => c.id)).toEqual(['hunt-bandit', 'hunt-archers', 'final-stronghold']);
+    expect(contractsAt(d, 'oakwatch', new Set(['hunt-bandit'])).map((c) => c.id)).not.toContain('hunt-bandit');
+    expect(contractsAt(d, 'grassford', new Set()).map((c) => c.id)).toEqual(['defend-village']);
   });
   it('보수 배율과 이동 급여', () => {
     const esc = d.worldmap.contracts.find((c) => c.type === 'escort')!;
@@ -24,8 +24,24 @@ describe('큰 지도', () => {
   it('계약의 마을과 스테이지가 실제로 있다', () => {
     for (const c of d.worldmap.contracts) {
       expect(d.worldmap.towns.some((t) => t.id === c.town)).toBe(true);
-      expect(d.stages.some((s) => s.id === c.stageId)).toBe(true);
+      if (c.stageId) expect(d.stages.some((s) => s.id === c.stageId)).toBe(true);
     }
+  });
+  it('1막 설계: 마을 5개, 계약 10개, 권장 레벨 1·3·5…19', () => {
+    expect(d.worldmap.towns).toHaveLength(5);
+    expect(d.worldmap.contracts.map((c) => c.level)).toEqual([1, 3, 5, 7, 9, 11, 13, 15, 17, 19]);
+    const n = (t: string) => d.worldmap.contracts.filter((c) => c.type === t).length;
+    expect([n('hunt'), n('escort'), n('defense'), n('treasure'), n('final')]).toEqual([5, 2, 1, 1, 1]);
+    for (const t of d.worldmap.towns) expect(travelDays(d, d.worldmap.start, t.id)).not.toBeNull();
+  });
+  it('열림 조건: 의뢰인은 3개 뒤 나타나고, 마지막 계약은 6개 뒤 열린다', () => {
+    const c = (id: string) => d.worldmap.contracts.find((x) => x.id === id)!;
+    const done = (n: number) => new Set(Array.from({ length: n }, (_, i) => `x${i}`));
+    expect(contractsAt(d, 'borderfort', done(2)).map((x) => x.id)).not.toContain('escort-client');
+    expect(contractsAt(d, 'borderfort', done(3)).map((x) => x.id)).toContain('escort-client');
+    expect(contractStatus(c('final-stronghold'), done(5))).toBe('locked');
+    expect(contractStatus(c('final-stronghold'), done(6))).toBe('soon'); // 스테이지 제작 전
+    expect(contractStatus(c('hunt-bandit'), done(0))).toBe('open');
   });
 });
 

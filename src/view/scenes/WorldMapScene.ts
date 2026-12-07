@@ -5,7 +5,7 @@ import { validateFormation } from '../../core/formation';
 import { completeTravel } from '../../state/session';
 import { RISK_NAMES, riskTier, winRateRange } from '../../core/briefing';
 import { runSimulation } from '../../core/simulate';
-import { ambushRoll, contractMult, contractsAt, travelCost, travelDays } from '../../core/worldmap';
+import { ambushRoll, contractMult, contractStatus, contractsAt, travelCost, travelDays } from '../../core/worldmap';
 import { data, idx, save, session } from '../context';
 import { C, H, T, W, setupCamera, txt } from '../theme';
 import { makeButton } from '../ui';
@@ -88,11 +88,18 @@ export class WorldMapScene extends Phaser.Scene {
       const cs = contractsAt(data, this.sel, session.doneContracts);
       if (cs.length === 0) L.add(txt(this, PX, y, '지금 받을 수 있는 계약이 없습니다.', 11, T.dim));
       for (const c of cs) {
-        const reward = Math.round(battleReward(data, c.stageId, true, false, contractMult(data, c)));
-        const st = idx.stage(c.stageId);
+        const status = contractStatus(c, session.doneContracts);
         L.add(txt(this, PX, y, `[${wm.types[c.type].name}] ${c.name}`, 12, T.accent));
         y += 18;
-        L.add(txt(this, PX, y, `${c.client} · 권장 Lv${st.recommendedLevel ?? '?'} · 보수 약 ${reward}G\n${c.desc}`, 10, T.dim, { wordWrap: { width: W - PX - 12 }, lineSpacing: 2 }));
+        if (status !== 'open' || !c.stageId) {
+          const why = status === 'locked' ? `계약 ${c.unlock!.done}개를 끝내면 열립니다. (지금 ${session.doneContracts.size}개)` : '준비 중인 계약입니다.';
+          L.add(txt(this, PX, y, `${c.client} · 권장 Lv${c.level}\n${c.desc}\n${why}`, 10, T.dim, { wordWrap: { width: W - PX - 12 }, lineSpacing: 2 }));
+          y += 62;
+          continue;
+        }
+        const stageId = c.stageId;
+        const reward = Math.round(battleReward(data, stageId, true, false, contractMult(data, c)));
+        L.add(txt(this, PX, y, `${c.client} · 권장 Lv${c.level} · 보수 약 ${reward}G\n${c.desc}`, 10, T.dim, { wordWrap: { width: W - PX - 12 }, lineSpacing: 2 }));
         y += 48;
         const rkey = `${c.id}|${JSON.stringify(session.formation)}`;
         L.add(txt(this, PX, y, this.risk.get(rkey) ?? '위험도: 아직 계산 안 함', 10, T.text, { wordWrap: { width: W - PX - 12 } }));
@@ -101,7 +108,7 @@ export class WorldMapScene extends Phaser.Scene {
           this.risk.set(rkey, '계산 중…');
           this.render();
           this.time.delayedCall(40, () => {
-            const r = runSimulation(data, c.stageId, session.formation, 20, session.nextSeed, session.records);
+            const r = runSimulation(data, stageId, session.formation, 20, session.nextSeed, session.records);
             const [lo, hi] = winRateRange(r.winRate, 20);
             this.risk.set(rkey, `위험도: ${RISK_NAMES[riskTier(r.winRate)]} (예상 승률 ${lo}~${hi}%)${c.type === 'escort' ? '\n※ 자동 지휘는 상단을 못 지켜 낮게 나옴' : '\n※ 자동 지휘 20판 기준(직접이 더 유리)'}`);
             this.render();
@@ -109,7 +116,7 @@ export class WorldMapScene extends Phaser.Scene {
         }, { size: 11 }, 24);
         mk('이 계약 받기', () => {
           session.contractId = c.id;
-          session.stageId = c.stageId;
+          session.stageId = stageId;
           save();
           this.scene.start('Formation');
         }, { fill: C.accent, color: '#1a1208' });

@@ -25,9 +25,17 @@ export function travelDays(data: GameData, from: string, to: string): number | n
   return d === Infinity ? null : d;
 }
 
-/** 마을에서 받을 수 있는 계약 (이미 끝낸 것은 뺀다) */
+export type ContractStatus = 'open' | 'locked' | 'soon';
+
+/** 계약 상태: 받을 수 있음 / 아직 안 열림 / 스테이지 준비 중 */
+export function contractStatus(c: ContractDef, done: ReadonlySet<string>): ContractStatus {
+  if (c.unlock && done.size < c.unlock.done) return 'locked';
+  return c.stageId ? 'open' : 'soon';
+}
+
+/** 마을에서 보이는 계약 (끝낸 것, 아직 숨겨진 것은 뺀다) */
 export function contractsAt(data: GameData, townId: string, done: ReadonlySet<string>): ContractDef[] {
-  return data.worldmap.contracts.filter((c) => c.town === townId && !done.has(c.id));
+  return data.worldmap.contracts.filter((c) => c.town === townId && !done.has(c.id) && !(c.unlock?.hidden && done.size < c.unlock.done));
 }
 
 /** 계약 종류별 보수 배율 */
