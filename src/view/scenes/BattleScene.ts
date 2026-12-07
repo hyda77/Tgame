@@ -128,7 +128,7 @@ export class BattleScene extends Phaser.Scene {
     this.hud = this.add.container(0, 0);
     this.panel = this.add.container(0, 0);
     this.buildButtons();
-    this.say(this.battle.caravan() ? '호위 시작! 상단(상)을 눌러 노란 출구까지 옮기세요. 상단이 쓰러지면 실패입니다.' : '전투 시작! 아군 부대를 눌러 이동하세요.');
+    this.say(this.battle.caravan() ? '호위 시작! 상단(상)은 알아서 노란 출구로 걷습니다(턴마다 한 걸음). 적을 막아 상단을 지키세요. 쓰러지면 실패입니다.' : '전투 시작! 아군 부대를 눌러 이동하세요.');
     this.refreshAll();
   }
 
@@ -298,8 +298,8 @@ export class BattleScene extends Phaser.Scene {
     }
     this.pending = null;
     if (here) {
-      this.inspected = here.side === 'enemy' ? here : null;
-      if (here.side === 'player') this.selected = here;
+      this.inspected = here.side === 'enemy' || here.caravan ? here : null;
+      if (here.side === 'player' && !here.caravan) this.selected = here;
       this.refreshAll();
       return;
     }
@@ -392,6 +392,13 @@ export class BattleScene extends Phaser.Scene {
     this.pending = null;
     this.battle.endPlayerPhase();
     this.refreshAll();
+    // 호위 상단은 아군 차례가 끝나면 스스로 한 걸음 걷는다
+    const walk = this.battle.autoMoveCaravan();
+    if (walk) {
+      await this.tokens.get(walk.squadId)!.moveTo(walk.to);
+      this.say('상단이 출구 쪽으로 한 걸음 걸었습니다.');
+      this.refreshAll();
+    }
     for (const e of this.battle.squadsOf('enemy')) {
       if (!squadAlive(e) || this.battle.state.result !== 'ongoing') continue;
       const r = this.battle.aiAct(e.id);

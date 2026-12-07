@@ -130,7 +130,7 @@ export class Battle {
 
   /** 지금 이동할 수 있는 칸들 ("x,y" → 비용). 이미 이동/행동했으면 빈 맵. */
   legalMoves(squad: SquadState): Map<string, number> {
-    if (this.state.result !== 'ongoing' || squad.moved || squad.acted || !squadAlive(squad)) return new Map();
+    if (this.state.result !== 'ongoing' || squad.caravan || squad.moved || squad.acted || !squadAlive(squad)) return new Map();
     return reachable(this.idx, this.state, squad, this.moveRange(squad));
   }
 
@@ -158,6 +158,7 @@ export class Battle {
     if (this.state.result !== 'ongoing') return { ok: false, reason: '전투가 끝났습니다' };
     if (squad.side !== this.state.phase) return { ok: false, reason: '지금은 이 편의 차례가 아닙니다' };
     if (squad.acted) return { ok: false, reason: '이미 행동을 마친 부대입니다' };
+    if (squad.caravan) return { ok: false, reason: '상단은 알아서 출구로 갑니다' };
     if (squad.moved) return { ok: false, reason: '이번 턴에 이미 이동했습니다' };
     if (!this.legalMoves(squad).has(key(to))) return { ok: false, reason: '갈 수 없는 칸입니다' };
     const from = { ...squad.pos };
@@ -166,6 +167,54 @@ export class Battle {
     this.bus.emit('squadMoved', { squadId, from, to: { ...to } });
     this.checkEnd(); // 호위: 상단이 출구에 닿으면 바로 승리
     return { ok: true };
+  }
+
+  /**
+   * 호위 상단이 스스로 한 걸음 걷는다 (아군 차례가 끝날 때 한 번). 적과 맞닿는 칸과 적이 가까운 칸을 피하고,
+   * 그 안에서 출구에 가장 가까운 칸을 고른다. 갈 만한 칸이 없으면 제자리에 선다.
+   * TODO(기획 미정): 회피 가중치는 임시값.
+   */
+  autoMoveCaravan(): { squadId: string; from: Pos; to: Pos } | null {
+    const van = this.caravan();
+    if (!van || this.state.result !== 'ongoing' || !squadAlive(van)) return null;
+    const range = this.moveRange(van);
+    const goals = this.escortGoal();
+    // 출구까지 걸음 수 (이 부대가 실제로 들어갈 수 있는 칸만, 다른 부대는 무시)
+    const dist = new Map<string, number>(goals.map((g) => [key(g), 0]));
+    const open: Pos[] = [...goals];
+    while (open.length > 0) {
+      const cur = open.shift()!;
+      for (const n of [{ x: cur.x + 1, y: cur.y }, { x: cur.x - 1, y: cur.y }, { x: cur.x, y: cur.y + 1 }, { x: cur.x, y: cur.y - 1 }]) {
+        if (n.x < 0 || n.y < 0 || n.x >= this.state.width || n.y >= this.state.height || dist.has(key(n))) continue;
+        const t = this.idx.terrain(this.state.terrain[n.y][n.x]);
+        if (!t.passable || t.moveCost > range) continue;
+        dist.set(key(n), dist.get(key(cur))! + 1);
+        open.push(n);
+      }
+    }
+    const foes = this.squadsOf('enemy').filter(squadAlive);
+    const cells = reachable(this.idx, this.state, van, range);
+    let best = { k: key(van.pos), score: Infinity };
+    for (const k of cells.keys()) {
+      const [x, y] = k.split(',').map(Number);
+      const d = dist.get(k);
+      if (d === undefined) continue;
+      const danger = foes.reduce((n, f) => {
+        const m = Math.abs(f.pos.x - x) + Math.abs(f.pos.y - y);
+        return n + (m <= 1 ? 100 : m <= 2 ? 10 : 0);
+      }, 0);
+      const score = danger + d;
+      if (score < best.score) best = { k, score };
+    }
+    const [bx, by] = best.k.split(',').map(Number);
+    const from = { ...van.pos };
+    van.moved = true;
+    van.acted = true;
+    if (bx === from.x && by === from.y) return null;
+    van.pos = { x: bx, y: by };
+    this.bus.emit('squadMoved', { squadId: van.id, from, to: { x: bx, y: by } });
+    this.checkEnd();
+    return { squadId: van.id, from, to: { x: bx, y: by } };
   }
 
   /** 행동을 마친다 (대기). */

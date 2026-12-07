@@ -560,7 +560,7 @@
         "def": 10,
         "mdef": 4,
         "spd": 5,
-        "move": 3,
+        "move": 1,
         "crit": 0,
         "eva": 2
       },
@@ -579,7 +579,7 @@
         "def": 4,
         "mdef": 4,
         "spd": 5,
-        "move": 3,
+        "move": 1,
         "crit": 0,
         "eva": 2
       },

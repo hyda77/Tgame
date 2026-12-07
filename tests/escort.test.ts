@@ -21,12 +21,37 @@ describe('호위 전투 (escort1)', () => {
     van.pos = { x: 1, y: 2 }; // 매복 산적 바로 옆
     expect(b.attackableTargets(van)).toEqual([]);
   });
-  it('상단이 출구 칸에 닿으면 승리 (적이 남아 있어도)', () => {
+  it('상단은 직접 옮길 수 없고, 이동력은 가장 느린 1이다', () => {
     const b = mk();
     const van = b.caravan()!;
-    van.pos = { x: 3, y: 1 };
-    expect(b.moveSquad(van.id, { x: 3, y: 0 }).ok).toBe(true);
+    expect(b.moveSquad(van.id, { x: 3, y: 7 }).ok).toBe(false);
+    expect(b.legalMoves(van).size).toBe(0);
+    expect(b.moveRange(van)).toBe(1);
+  });
+  it('적이 없으면 출구를 향해 턴마다 한 걸음씩 걸어 도착하면 승리한다', () => {
+    const b = mk();
+    for (const s of b.squadsOf('enemy')) for (const m of s.members) m.status = 'wounded';
+    const van = b.caravan()!;
+    let steps = 0;
+    while (b.state.result === 'ongoing' && steps < 20) {
+      const from = { ...van.pos };
+      b.autoMoveCaravan();
+      expect(Math.abs(van.pos.x - from.x) + Math.abs(van.pos.y - from.y)).toBeLessThanOrEqual(1);
+      steps++;
+    }
     expect(b.state.result).toBe('victory');
+    expect(steps).toBe(9); // 중간 바위를 돌아가서 9걸음
+  });
+  it('적과 맞닿는 칸은 피해서 돌아간다', () => {
+    const b = mk();
+    const van = b.caravan()!;
+    for (const s of b.squadsOf('enemy')) for (const m of s.members) m.status = 'wounded';
+    const foe = b.squadsOf('enemy')[0];
+    for (const m of foe.members) m.status = 'ok';
+    van.pos = { x: 3, y: 5 };
+    foe.pos = { x: 3, y: 3 }; // 정면 위 두 칸: 위로 한 걸음(3,4)은 맞닿는 칸
+    b.autoMoveCaravan();
+    expect(van.pos).not.toEqual({ x: 3, y: 4 });
   });
   it('상단이 쓰러지면 즉시 패배', () => {
     const b = mk();
