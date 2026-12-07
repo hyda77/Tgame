@@ -374,11 +374,13 @@ export class EngagementView {
     }
 
     if (e.type === 'heal') {
+      this.castGlow(actor, 0x8dffb0);
       await this.projectile(actor, target, 0x6fe08a, 'orb');
       this.say(e.line);
       target.hp = e.targetHp;
       this.drawHp(target);
       this.flash(target, 0x9af0b0);
+      this.healFx(target);
       this.popup(target.baseX, target.baseY + target.top - 2, `+${e.amount}`, '#8fd37f', 18);
       this.castRecover(actor, cast);
       await this.wait(260);
@@ -388,6 +390,7 @@ export class EngagementView {
     if (skill.reach === 'ranged') {
       // 원거리: 제자리에서 투사체를 쏜다 (물리는 화살, 마법은 구슬)
       await this.tween({ targets: actor.box, x: actor.baseX - dir * 16, duration: 110, yoyo: true, ease: 'Quad.easeOut' });
+      if (skill.damageType === 'magic') this.castGlow(actor, 0xc58aff);
       await this.projectile(actor, target, skill.damageType === 'magic' ? 0xc58aff : 0xe8d9a0, skill.damageType === 'magic' ? 'orb' : 'arrow');
       this.hit(actor, target, e);
       this.castRecover(actor, cast);
@@ -482,16 +485,66 @@ export class EngagementView {
   /** 투사체: 화살(가는 막대) 또는 구슬. 날아가는 동안 기다린다. */
   private projectile(from: Cell, to: Cell, color: number, kind: 'arrow' | 'orb'): Promise<void> {
     const s = this.scene;
-    const x0 = from.baseX;
-    const y0 = from.baseY - 4;
+    const x0 = from.baseX + (from.side === 'left' ? 28 : -28);
+    const y0 = from.baseY - 52;
     const x1 = to.baseX;
-    const y1 = to.baseY - 4;
+    const y1 = to.baseY - 46;
     const obj =
       kind === 'arrow'
-        ? s.add.rectangle(x0, y0, 16, 3, color).setRotation(Math.atan2(y1 - y0, x1 - x0))
-        : s.add.circle(x0, y0, 7, color, 0.95).setStrokeStyle(2, 0xffffff, 0.6);
+        ? s.add.rectangle(x0, y0, 38, 5, color).setRotation(Math.atan2(y1 - y0, x1 - x0))
+        : s.add.circle(x0, y0, 13, color, 0.95).setStrokeStyle(3, 0xffffff, 0.7);
     this.layer.add(obj);
-    return this.tween({ targets: obj, x: x1, y: y1, duration: 230, ease: 'Sine.easeIn' }).then(() => obj.destroy());
+    // 날아가는 동안 꼬리(잔상)를 남긴다
+    const tail = this.scene.time.addEvent({
+      delay: 28 / this.speed,
+      repeat: 12,
+      callback: () => {
+        if (this.skipping) return;
+        const t = kind === 'arrow' ? s.add.rectangle(obj.x, obj.y, 26, 3, color, 0.5).setRotation((obj as Phaser.GameObjects.Rectangle).rotation) : s.add.circle(obj.x, obj.y, 9, color, 0.5);
+        this.layer.add(t);
+        s.tweens.add({ targets: t, alpha: 0, scale: 0.4, duration: 200 / this.speed, onComplete: () => t.destroy() });
+      },
+    });
+    return this.tween({ targets: obj, x: x1, y: y1, duration: 260, ease: 'Sine.easeIn' }).then(() => {
+      tail.remove();
+      obj.destroy();
+    });
+  }
+
+  /** 시전 빛: 지팡이 끝에 빛이 모였다가 커지며 사라진다 */
+  private castGlow(c: Cell, color: number): void {
+    if (this.skipping) return;
+    const s = this.scene;
+    const dir = c.side === 'left' ? 1 : -1;
+    const x = c.box.x + dir * 30;
+    const y = c.box.y - 72;
+    const g = s.add.circle(x, y, 10, color, 0.85).setStrokeStyle(3, 0xffffff, 0.8);
+    this.layer.add(g);
+    s.tweens.add({ targets: g, scale: 2.6, alpha: 0, duration: 340 / this.speed, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const p = s.add.circle(x + Math.cos(a) * 34, y + Math.sin(a) * 34, 3.5, color, 0.9);
+      this.layer.add(p);
+      s.tweens.add({ targets: p, x, y, alpha: 0, duration: 300 / this.speed, ease: 'Cubic.easeIn', onComplete: () => p.destroy() });
+    }
+  }
+
+  /** 치유 빛: 발밑에서 고리가 번지고 초록 빛 알갱이가 위로 떠오른다 */
+  private healFx(t: Cell): void {
+    if (this.skipping) return;
+    const s = this.scene;
+    const ring = s.add.ellipse(t.baseX, t.baseY - 4, 40, 14, 0x8dffb0, 0.35).setStrokeStyle(3, 0xd8ffe4, 0.9);
+    this.layer.add(ring);
+    s.tweens.add({ targets: ring, scaleX: 2.6, scaleY: 2.2, alpha: 0, duration: 520 / this.speed, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    const pillar = s.add.rectangle(t.baseX, t.baseY - 52, 46, 100, 0x8dffb0, 0.28);
+    this.layer.add(pillar);
+    s.tweens.add({ targets: pillar, scaleX: 0.3, alpha: 0, duration: 480 / this.speed, ease: 'Cubic.easeIn', onComplete: () => pillar.destroy() });
+    for (let i = 0; i < 9; i++) {
+      const x = t.baseX + (Math.random() - 0.5) * 56;
+      const p = s.add.rectangle(x, t.baseY - 6 - Math.random() * 20, 5, 5, i % 2 ? 0xd8ffe4 : 0x8dffb0).setRotation(Math.PI / 4);
+      this.layer.add(p);
+      s.tweens.add({ targets: p, y: p.y - 60 - Math.random() * 40, alpha: 0, duration: (520 + Math.random() * 300) / this.speed, delay: Math.random() * 160, ease: 'Sine.easeOut', onComplete: () => p.destroy() });
+    }
   }
 
   /** 맞는 순간 화면이 잠깐 멈칫한다 (연출 전체가 아주 느려졌다 돌아옴) */
@@ -509,29 +562,29 @@ export class EngagementView {
     const s = this.scene;
     const dir = actor.side === 'left' ? 1 : -1;
     const cx = target.baseX;
-    const cy = target.baseY - 8;
+    const cy = target.baseY - 50;
     const col = magic ? 0xc58aff : crit ? 0xffe066 : 0xffffff;
     if (!magic) {
       const g = s.add.graphics().setPosition(cx, cy);
-      g.lineStyle(crit ? 5 : 3, col, 1);
+      g.lineStyle(crit ? 10 : 6, col, 1);
       g.beginPath();
-      g.arc(0, 0, crit ? 28 : 20, dir > 0 ? -1.1 : Math.PI - 0.5, dir > 0 ? 0.5 : Math.PI + 1.1, false);
+      g.arc(0, 0, crit ? 62 : 46, dir > 0 ? -1.1 : Math.PI - 0.5, dir > 0 ? 0.5 : Math.PI + 1.1, false);
       g.strokePath();
       g.setAngle(dir * -25);
       this.layer.add(g);
-      s.tweens.add({ targets: g, alpha: 0, scale: 1.5, angle: dir * 25, duration: 220 / this.speed, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
+      s.tweens.add({ targets: g, alpha: 0, scale: 1.6, angle: dir * 25, duration: 260 / this.speed, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
     } else {
-      const c = s.add.circle(cx, cy, 8, col, 0.9).setStrokeStyle(2, 0xffffff, 0.8);
+      const c = s.add.circle(cx, cy, 16, col, 0.9).setStrokeStyle(3, 0xffffff, 0.8);
       this.layer.add(c);
-      s.tweens.add({ targets: c, scale: crit ? 3.4 : 2.4, alpha: 0, duration: 260 / this.speed, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
+      s.tweens.add({ targets: c, scale: crit ? 4 : 3, alpha: 0, duration: 320 / this.speed, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
     }
-    const n = crit ? 9 : 6;
+    const n = crit ? 16 : 10;
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4 + (dir > 0 ? 0.5 : -0.5);
-      const d = 16 + Math.random() * 18;
-      const p = s.add.rectangle(cx, cy, 4, 4, col).setRotation(Math.random() * 3);
+      const d = 34 + Math.random() * 40;
+      const p = s.add.rectangle(cx, cy, 7, 7, col).setRotation(Math.random() * 3);
       this.layer.add(p);
-      s.tweens.add({ targets: p, x: cx + Math.cos(a) * d * dir, y: cy + Math.sin(a) * d + 10, alpha: 0, duration: 320 / this.speed, ease: 'Cubic.easeOut', onComplete: () => p.destroy() });
+      s.tweens.add({ targets: p, x: cx + Math.cos(a) * d * dir, y: cy + Math.sin(a) * d + 18, alpha: 0, duration: 380 / this.speed, ease: 'Cubic.easeOut', onComplete: () => p.destroy() });
     }
   }
 
@@ -542,9 +595,9 @@ export class EngagementView {
     const x = c.box.x;
     const y = c.box.y + UNIT_H / 2 - 2;
     for (let i = 0; i < 3; i++) {
-      const d = s.add.ellipse(x + dirBack * i * 4, y, 8, 5, 0xc8b898, 0.55);
+      const d = s.add.ellipse(x + dirBack * i * 6, y, 16, 9, 0xc8b898, 0.55);
       this.layer.add(d);
-      s.tweens.add({ targets: d, x: x + dirBack * (10 + i * 8), y: y - 4 - i * 2, alpha: 0, scaleX: 1.8, duration: 320 / this.speed, onComplete: () => d.destroy() });
+      s.tweens.add({ targets: d, x: x + dirBack * (20 + i * 14), y: y - 8 - i * 4, alpha: 0, scaleX: 2, duration: 320 / this.speed, onComplete: () => d.destroy() });
     }
   }
 
@@ -594,8 +647,8 @@ export class EngagementView {
     if (this.skipping) return;
     const s = this.scene;
     const cx = c.box.x + dir * 4;
-    const cy = c.box.y - 24;
-    const R = 40;
+    const cy = c.box.y - 60;
+    const R = 76;
     const a0 = (-140 * Math.PI) / 180;
     const a1 = (35 * Math.PI) / 180;
     const g = s.add.graphics();
@@ -610,7 +663,7 @@ export class EngagementView {
         const t1 = (i + 1) / steps;
         const aa = a0 + (end - a0) * t0;
         const bb = a0 + (end - a0) * t1;
-        g.lineStyle(1 + 7 * t1, color, 0.15 + 0.75 * t1);
+        g.lineStyle(2 + 13 * t1, color, 0.15 + 0.75 * t1);
         g.lineBetween(cx + dir * Math.cos(aa) * R, cy + Math.sin(aa) * R, cx + dir * Math.cos(bb) * R, cy + Math.sin(bb) * R);
       }
     };
@@ -630,10 +683,10 @@ export class EngagementView {
   private speedLines(c: Cell, dir: number): void {
     if (this.skipping) return;
     for (let i = 0; i < 4; i++) {
-      const y = c.box.y - 4 - i * 9 + Math.random() * 4;
-      const l = this.scene.add.rectangle(c.box.x - dir * 14, y, 26 + Math.random() * 14, 2, 0xffffff, 0.7).setOrigin(dir > 0 ? 1 : 0, 0.5);
+      const y = c.box.y - 8 - i * 18 + Math.random() * 6;
+      const l = this.scene.add.rectangle(c.box.x - dir * 24, y, 50 + Math.random() * 26, 3, 0xffffff, 0.7).setOrigin(dir > 0 ? 1 : 0, 0.5);
       this.layer.add(l);
-      this.scene.tweens.add({ targets: l, x: l.x - dir * 22, alpha: 0, scaleX: 0.3, duration: 180 / this.speed, onComplete: () => l.destroy() });
+      this.scene.tweens.add({ targets: l, x: l.x - dir * 40, alpha: 0, scaleX: 0.3, duration: 180 / this.speed, onComplete: () => l.destroy() });
     }
   }
 
