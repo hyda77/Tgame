@@ -80,8 +80,8 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
     if (pose === 'idle') show('idle', frame);
     else if (pose === 'windup') show('attack', c.attack.windup.at(-1) ?? 3);
     else if (pose === 'strike') show('attack', c.attack.strike.at(-1) ?? 6);
-    else if (pose === 'dodge') play('dodge', 0, (c.frames.dodge ?? 1) - 1, 70);
-    else play('hurt', 0, (c.frames.hurt ?? 1) - 1, 75); // 'hit'
+    else if (pose === 'dodge') play('dodge', 0, (c.frames.dodge ?? 1) - 1, 36);
+    else play('hurt', 0, (c.frames.hurt ?? 1) - 1, 42); // 'hit'
   };
   const setFrame = (anim: string, i: number) => {
     if (down) return;
@@ -94,7 +94,7 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
     idling = false;
     const last = c.frames.death - 1;
     if (instant) show('death', last);
-    else play('death', 0, last, 95);
+    else play('death', 0, last, 75);
   };
   const revive = () => {
     down = false;

@@ -365,11 +365,11 @@ export class EngagementView {
       void this.tween({ targets: actor.box, x: actor.baseX - dir * 18, duration: 260, ease: 'Quad.easeOut' });
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, scaleY: 0.9, scaleX: 1.06, duration: 220, ease: 'Quad.easeOut' });
     }
-    if (anim && actor.pup) await this.playFrames(actor, anim.windup, [50, 80, 100, 220]);
-    else if (cast) await this.playFrames(actor, cast.windup, [50, 60, 60, 70, 90]);
+    if (anim && actor.pup) await this.playFrames(actor, anim.windup, anim.windup.map((_, i, a) => (i === a.length - 1 ? 200 : 55)));
+    else if (cast) await this.playFrames(actor, cast.windup, cast.windup.map((_, i, a) => (i === a.length - 1 ? 120 : 55)));
     else await this.windup(actor, dir);
     if (e.type === 'heal' || skill.reach === 'ranged') {
-      if (cast) await this.playFrames(actor, cast.strike, [70, 90]);
+      if (cast) await this.playFrames(actor, cast.strike, cast.strike.map(() => 45));
       else actor.pup?.setPose('idle');
     }
 
@@ -403,14 +403,14 @@ export class EngagementView {
       gh.remove();
       this.dust(actor, -dir);
       if (anim && actor.pup) this.swingTrail(actor, dir);
-      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, -1), [50, 50]);
+      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, -1), anim.strike.map(() => 40));
       else actor.pup?.setPose('strike');
       if (actor.pup) void this.tween({ targets: actor.box, x: tx + dir * 18, duration: 80, ease: 'Quad.easeOut' });
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -12, scaleX: 1.32, scaleY: 0.92, y: 0, duration: 90, ease: 'Quad.easeOut', yoyo: true });
       if (anim && actor.pup) actor.pup.setFrame('attack', anim.strike.at(-1)!);
       this.hit(actor, target, e);
       await this.wait(220);
-      if (anim && actor.pup) void this.playFrames(actor, anim.recover, [110, 100, 100, 110]).then(() => actor.pup?.setPose('idle'));
+      if (anim && actor.pup) void this.playFrames(actor, anim.recover, anim.recover.map(() => 75)).then(() => actor.pup?.setPose('idle'));
       else actor.pup?.setPose('idle');
       if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, scaleX: 1, scaleY: 1, y: 0, duration: 220 });
       await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 230, ease: 'Quad.easeInOut' });
@@ -419,7 +419,7 @@ export class EngagementView {
 
   /** 시전·발사 동작을 마무리하고 서 있는 자세로 돌아온다 */
   private castRecover(c: Cell, cast: { recover: number[] } | undefined): void {
-    if (cast) void this.playFrames(c, cast.recover, [90, 100]).then(() => c.pup?.setPose('idle'));
+    if (cast) void this.playFrames(c, cast.recover, cast.recover.map(() => 70)).then(() => c.pup?.setPose('idle'));
   }
 
   private hit(actor: Cell, target: Cell, e: Extract<EngagementEvent, { type: 'attack' }>): void {
@@ -439,7 +439,7 @@ export class EngagementView {
           target.box.x = target.baseX;
           gh.remove();
         });
-        this.scene.time.delayedCall(460 / this.speed, () => target.pup?.setPose('idle'));
+        this.scene.time.delayedCall(560 / this.speed, () => target.pup?.setPose('idle'));
         return;
       }
       void this.tween({ targets: target.box, y: target.baseY - 14, duration: 90, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
@@ -453,7 +453,7 @@ export class EngagementView {
     if (e.crit) this.popup(target.baseX, target.baseY + 6, '치명타!', '#ffd84a', 12);
     if (target.pup) {
       target.pup.setPose('hit');
-      this.scene.time.delayedCall(480 / this.speed, () => target.pup?.setPose('idle'));
+      this.scene.time.delayedCall(650 / this.speed, () => target.pup?.setPose('idle'));
     }
     if (target.pup) void this.tween({ targets: target.pup.puppet, angle: away * (e.crit ? 34 : 22), scaleX: 0.84, scaleY: 1.14, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
     // 밀려났다가 제자리로: 크게 한 번 튕기고 떨린다

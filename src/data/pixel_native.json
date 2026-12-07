@@ -10,10 +10,10 @@
       "scale": 0.9,
       "frames": {
         "idle": 9,
-        "attack": 10,
-        "hurt": 6,
-        "death": 8,
-        "dodge": 6
+        "attack": 15,
+        "hurt": 15,
+        "death": 15,
+        "dodge": 15
       },
       "idleMs": 150,
       "attack": {
@@ -21,17 +21,22 @@
           0,
           1,
           2,
-          3
+          3,
+          4,
+          5
         ],
         "strike": [
-          4,
-          5,
-          6
-        ],
-        "recover": [
+          6,
           7,
           8,
-          9
+          9,
+          10
+        ],
+        "recover": [
+          11,
+          12,
+          13,
+          14
         ]
       },
       "hurtHold": 0
@@ -42,10 +47,10 @@
       "scale": 0.9,
       "frames": {
         "idle": 9,
-        "attack": 10,
-        "hurt": 6,
-        "death": 8,
-        "dodge": 6
+        "attack": 15,
+        "hurt": 15,
+        "death": 15,
+        "dodge": 15
       },
       "idleMs": 150,
       "attack": {
@@ -53,17 +58,22 @@
           0,
           1,
           2,
-          3
+          3,
+          4,
+          5
         ],
         "strike": [
-          4,
-          5,
-          6
-        ],
-        "recover": [
+          6,
           7,
           8,
-          9
+          9,
+          10
+        ],
+        "recover": [
+          11,
+          12,
+          13,
+          14
         ]
       },
       "hurtHold": 0
@@ -74,10 +84,10 @@
       "scale": 0.9,
       "frames": {
         "idle": 9,
-        "attack": 10,
-        "hurt": 6,
-        "death": 8,
-        "dodge": 6
+        "attack": 15,
+        "hurt": 15,
+        "death": 15,
+        "dodge": 15
       },
       "idleMs": 150,
       "attack": {
@@ -85,17 +95,22 @@
           0,
           1,
           2,
-          3
+          3,
+          4,
+          5
         ],
         "strike": [
-          4,
-          5,
-          6
-        ],
-        "recover": [
+          6,
           7,
           8,
-          9
+          9,
+          10
+        ],
+        "recover": [
+          11,
+          12,
+          13,
+          14
         ]
       },
       "hurtHold": 0
@@ -106,10 +121,10 @@
       "scale": 0.9,
       "frames": {
         "idle": 9,
-        "attack": 10,
-        "hurt": 6,
-        "death": 8,
-        "dodge": 6
+        "attack": 15,
+        "hurt": 15,
+        "death": 15,
+        "dodge": 15
       },
       "idleMs": 150,
       "attack": {
@@ -117,17 +132,22 @@
           0,
           1,
           2,
-          3
+          3,
+          4,
+          5
         ],
         "strike": [
-          4,
-          5,
-          6
-        ],
-        "recover": [
+          6,
           7,
           8,
-          9
+          9,
+          10
+        ],
+        "recover": [
+          11,
+          12,
+          13,
+          14
         ]
       },
       "hurtHold": 0
@@ -138,10 +158,10 @@
       "scale": 0.9,
       "frames": {
         "idle": 9,
-        "attack": 10,
-        "hurt": 6,
-        "death": 8,
-        "dodge": 6
+        "attack": 15,
+        "hurt": 15,
+        "death": 15,
+        "dodge": 15
       },
       "idleMs": 150,
       "attack": {
@@ -149,17 +169,22 @@
           0,
           1,
           2,
-          3
-        ],
-        "strike": [
+          3,
           4,
           5,
           6
         ],
-        "recover": [
+        "strike": [
           7,
           8,
-          9
+          9,
+          10
+        ],
+        "recover": [
+          11,
+          12,
+          13,
+          14
         ]
       },
       "hurtHold": 0
@@ -170,10 +195,10 @@
       "scale": 0.9,
       "frames": {
         "idle": 9,
-        "attack": 10,
-        "hurt": 6,
-        "death": 8,
-        "dodge": 6
+        "attack": 15,
+        "hurt": 15,
+        "death": 15,
+        "dodge": 15
       },
       "idleMs": 150,
       "attack": {
@@ -182,16 +207,21 @@
           1,
           2,
           3,
-          4
+          4,
+          5,
+          6
         ],
         "strike": [
-          5,
-          6,
-          7
+          7,
+          8,
+          9,
+          10
         ],
         "recover": [
-          8,
-          9
+          11,
+          12,
+          13,
+          14
         ]
       },
       "hurtHold": 0
@@ -202,10 +232,10 @@
       "scale": 0.9,
       "frames": {
         "idle": 9,
-        "attack": 10,
-        "hurt": 6,
-        "death": 8,
-        "dodge": 6
+        "attack": 15,
+        "hurt": 15,
+        "death": 15,
+        "dodge": 15
       },
       "idleMs": 150,
       "attack": {
@@ -214,16 +244,21 @@
           1,
           2,
           3,
-          4
+          4,
+          5,
+          6
         ],
         "strike": [
-          5,
-          6,
-          7
+          7,
+          8,
+          9,
+          10
         ],
         "recover": [
-          8,
-          9
+          11,
+          12,
+          13,
+          14
         ]
       },
       "hurtHold": 0
