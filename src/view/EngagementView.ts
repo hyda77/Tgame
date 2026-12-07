@@ -360,7 +360,12 @@ export class EngagementView {
     const anim = melee ? (actor.pup?.native ? nativeAttack(actor.m.classId) : animFor(actor.m.classId, 'attack')) : undefined;
     // 도트 원화는 원거리·치유도 같은 '공격' 그림을 시전 동작으로 쓴다
     const cast = !melee && actor.pup?.native ? nativeAttack(actor.m.classId) : undefined;
-    if (anim && actor.pup) await this.playFrames(actor, anim.windup, [40, 70, 90, 200]);
+    if (melee) {
+      // 크게 웅크려 뒤로 빠졌다가 튀어나간다
+      void this.tween({ targets: actor.box, x: actor.baseX - dir * 18, duration: 260, ease: 'Quad.easeOut' });
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, scaleY: 0.9, scaleX: 1.06, duration: 220, ease: 'Quad.easeOut' });
+    }
+    if (anim && actor.pup) await this.playFrames(actor, anim.windup, [50, 80, 100, 220]);
     else if (cast) await this.playFrames(actor, cast.windup, [50, 60, 60, 70, 90]);
     else await this.windup(actor, dir);
     if (e.type === 'heal' || skill.reach === 'ranged') {
@@ -382,7 +387,7 @@ export class EngagementView {
 
     if (skill.reach === 'ranged') {
       // 원거리: 제자리에서 투사체를 쏜다 (물리는 화살, 마법은 구슬)
-      await this.tween({ targets: actor.box, x: actor.baseX - dir * 6, duration: 70, yoyo: true });
+      await this.tween({ targets: actor.box, x: actor.baseX - dir * 16, duration: 110, yoyo: true, ease: 'Quad.easeOut' });
       await this.projectile(actor, target, skill.damageType === 'magic' ? 0xc58aff : 0xe8d9a0, skill.damageType === 'magic' ? 'orb' : 'arrow');
       this.hit(actor, target, e);
       this.castRecover(actor, cast);
@@ -390,24 +395,25 @@ export class EngagementView {
     } else {
       // 근접·중거리·침투: 적 앞까지 달려가 때리고 돌아온다 (창은 떨어져서, 도적은 파고들어)
       const tx = target.baseX - dir * (STRIKE_GAP[skill.reach] ?? 36);
-      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * 12, duration: 170, ease: 'Quad.easeOut' });
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * 16, scaleX: 1.22, scaleY: 0.94, y: -12, duration: 150, ease: 'Quad.easeOut' });
       this.dust(actor, -dir);
       this.speedLines(actor, dir);
-      const gh = this.scene.time.addEvent({ delay: 35 / this.speed, repeat: 3, callback: () => this.ghost(actor, 0xbfd8ff, -dir * 14) });
-      await this.tween({ targets: actor.box, x: tx, y: target.baseY, duration: 120, ease: 'Expo.easeIn' });
+      const gh = this.scene.time.addEvent({ delay: 30 / this.speed, repeat: 5, callback: () => this.ghost(actor, 0xbfd8ff, -dir * 20) });
+      await this.tween({ targets: actor.box, x: tx + dir * 10, y: target.baseY, duration: 150, ease: 'Expo.easeIn' });
       gh.remove();
       this.dust(actor, -dir);
       if (anim && actor.pup) this.swingTrail(actor, dir);
-      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, -1), [35, 35]);
+      if (anim && actor.pup) await this.playFrames(actor, anim.strike.slice(0, -1), [50, 50]);
       else actor.pup?.setPose('strike');
-      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -8, scaleX: 1.12, duration: 70, ease: 'Quad.easeOut', yoyo: true });
+      if (actor.pup) void this.tween({ targets: actor.box, x: tx + dir * 18, duration: 80, ease: 'Quad.easeOut' });
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: dir * -12, scaleX: 1.32, scaleY: 0.92, y: 0, duration: 90, ease: 'Quad.easeOut', yoyo: true });
       if (anim && actor.pup) actor.pup.setFrame('attack', anim.strike.at(-1)!);
       this.hit(actor, target, e);
-      await this.wait(170);
-      if (anim && actor.pup) void this.playFrames(actor, anim.recover, [100, 90, 90, 100]).then(() => actor.pup?.setPose('idle'));
+      await this.wait(220);
+      if (anim && actor.pup) void this.playFrames(actor, anim.recover, [110, 100, 100, 110]).then(() => actor.pup?.setPose('idle'));
       else actor.pup?.setPose('idle');
-      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, duration: 170 });
-      await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 170, ease: 'Quad.easeInOut' });
+      if (actor.pup) void this.tween({ targets: actor.pup.puppet, angle: 0, scaleX: 1, scaleY: 1, y: 0, duration: 220 });
+      await this.tween({ targets: actor.box, x: actor.baseX, y: actor.baseY, duration: 230, ease: 'Quad.easeInOut' });
     }
   }
 
@@ -427,10 +433,13 @@ export class EngagementView {
       if (target.pup?.native) {
         // 도트 원화: 회피 동작 그림을 재생하며 뒤로 살짝 물러났다 돌아온다
         target.pup.setPose('dodge');
-        void this.tween({ targets: target.box, x: target.baseX + away * 16, duration: 130, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
+        const gh = this.scene.time.addEvent({ delay: 40 / this.speed, repeat: 5, callback: () => this.ghost(target, 0x9ec9ff, away * 14) });
+        void this.tween({ targets: target.pup.puppet, y: -22, angle: -away * 16, duration: 170, yoyo: true, ease: 'Quad.easeOut' });
+        void this.tween({ targets: target.box, x: target.baseX + away * 40, duration: 190, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
           target.box.x = target.baseX;
+          gh.remove();
         });
-        this.scene.time.delayedCall(300 / this.speed, () => target.pup?.setPose('idle'));
+        this.scene.time.delayedCall(460 / this.speed, () => target.pup?.setPose('idle'));
         return;
       }
       void this.tween({ targets: target.box, y: target.baseY - 14, duration: 90, yoyo: true, ease: 'Sine.easeOut' }).then(() => {
@@ -444,29 +453,29 @@ export class EngagementView {
     if (e.crit) this.popup(target.baseX, target.baseY + 6, '치명타!', '#ffd84a', 12);
     if (target.pup) {
       target.pup.setPose('hit');
-      this.scene.time.delayedCall(260 / this.speed, () => target.pup?.setPose('idle'));
+      this.scene.time.delayedCall(480 / this.speed, () => target.pup?.setPose('idle'));
     }
-    if (target.pup) void this.tween({ targets: target.pup.puppet, angle: away * (e.crit ? 18 : 11), duration: 60, yoyo: true, ease: 'Quad.easeOut' });
+    if (target.pup) void this.tween({ targets: target.pup.puppet, angle: away * (e.crit ? 34 : 22), scaleX: 0.84, scaleY: 1.14, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
     // 밀려났다가 제자리로: 크게 한 번 튕기고 떨린다
-    void this.tween({ targets: target.box, x: target.baseX + away * (e.crit ? 20 : 12), y: target.baseY - (e.crit ? 6 : 3), duration: 70, yoyo: true, ease: 'Quad.easeOut' }).then(() =>
-      this.tween({ targets: target.box, x: target.baseX + away * 3, duration: 45, yoyo: true, repeat: 1, ease: 'Linear' }).then(() => {
+    void this.tween({ targets: target.box, x: target.baseX + away * (e.crit ? 46 : 30), y: target.baseY - (e.crit ? 16 : 8), duration: 110, yoyo: true, ease: 'Quad.easeOut' }).then(() =>
+      this.tween({ targets: target.box, x: target.baseX + away * 6, duration: 55, yoyo: true, repeat: 2, ease: 'Linear' }).then(() => {
         target.box.x = target.baseX;
         target.box.y = target.baseY;
       }),
     );
-    this.hitStop(e.crit || e.down ? 110 : 60);
+    this.hitStop(e.crit || e.down ? 150 : 90);
     if (e.down) {
       this.setFallen(target);
-      if (!this.skipping) this.scene.cameras.main.shake(110 / this.speed, 0.006);
+      if (!this.skipping) this.scene.cameras.main.shake(150 / this.speed, 0.011);
     } else if (e.crit && !this.skipping) {
-      this.scene.cameras.main.shake(90 / this.speed, 0.005);
+      this.scene.cameras.main.shake(120 / this.speed, 0.009);
       const cam = this.scene.cameras.main;
       const base = this.zoom; // 겹쳐 맞아도 확대가 쌓이지 않게 기본 배율 고정
-      cam.zoomTo(base * 1.04, 70 / this.speed, 'Sine.easeOut', true, (_c: unknown, t: number) => {
+      cam.zoomTo(base * 1.08, 80 / this.speed, 'Sine.easeOut', true, (_c: unknown, t: number) => {
         if (t >= 1) cam.zoomTo(base, 140 / this.speed);
       });
     } else if (!this.skipping) {
-      this.scene.cameras.main.shake(50 / this.speed, 0.0018);
+      this.scene.cameras.main.shake(70 / this.speed, 0.004);
     }
   }
 

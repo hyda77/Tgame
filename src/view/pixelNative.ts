@@ -38,14 +38,22 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
   const body = scene.add.image(0, 0, key(classId, 'idle', 0)).setOrigin(0.5, (c.feetY ?? data.feetY) / (c.canvas ?? data.canvas)).setScale(sc).setFlipX(flip);
   const head = scene.add.image(0, 0, key(classId, 'idle', 0)).setVisible(false);
   const headBox = scene.add.container(0, 0);
-  const puppet = scene.add.container(0, 0, [body]);
+  // 잔상: 직전 그림을 옅게 남겨 프레임 사이를 부드럽게 이어 보이게 한다
+  const trail = scene.add.image(0, 0, key(classId, 'idle', 0)).setOrigin(0.5, (c.feetY ?? data.feetY) / (c.canvas ?? data.canvas)).setScale(sc).setFlipX(flip).setAlpha(0);
+  const puppet = scene.add.container(0, 0, [trail, body]);
   let idling = true;
   let frame = Math.floor(Math.random() * c.frames.idle);
   let down = false;
   let seq = 0;
   const show = (anim: string, i: number) => {
     const k = key(classId, anim, i);
-    if (scene.textures.exists(k)) body.setTexture(k);
+    if (!scene.textures.exists(k)) return;
+    if (anim !== 'idle' && body.texture.key !== k) {
+      trail.setTexture(body.texture.key).setAlpha(0.5);
+      scene.tweens.killTweensOf(trail);
+      scene.tweens.add({ targets: trail, alpha: 0, duration: 110 });
+    }
+    body.setTexture(k);
   };
   const timer = scene.time.addEvent({
     delay: c.idleMs,
@@ -72,8 +80,8 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
     if (pose === 'idle') show('idle', frame);
     else if (pose === 'windup') show('attack', c.attack.windup.at(-1) ?? 3);
     else if (pose === 'strike') show('attack', c.attack.strike.at(-1) ?? 6);
-    else if (pose === 'dodge') play('dodge', 0, (c.frames.dodge ?? 1) - 1, 45);
-    else play('hurt', 0, (c.frames.hurt ?? 1) - 1, 45); // 'hit'
+    else if (pose === 'dodge') play('dodge', 0, (c.frames.dodge ?? 1) - 1, 70);
+    else play('hurt', 0, (c.frames.hurt ?? 1) - 1, 75); // 'hit'
   };
   const setFrame = (anim: string, i: number) => {
     if (down) return;
@@ -86,7 +94,7 @@ export function makeNativePuppet(scene: Phaser.Scene, classId: string, _height: 
     idling = false;
     const last = c.frames.death - 1;
     if (instant) show('death', last);
-    else play('death', 0, last, 70);
+    else play('death', 0, last, 95);
   };
   const revive = () => {
     down = false;
