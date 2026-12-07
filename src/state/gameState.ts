@@ -30,6 +30,27 @@ export interface SaveData {
   money?: number;
   /** 안 낀 일반 장비 */
   stash?: string[];
+  /** 큰 지도 진행: 있는 마을, 지난 날수, 끝낸 계약, 받아 둔 계약 (없으면 시작 상태) */
+  trip?: TripState;
+}
+
+export interface TripState {
+  townId: string;
+  day: number;
+  done: string[];
+  contractId: string | null;
+}
+
+/** 저장에서 읽은 큰 지도 진행을 데이터에 맞게 고친다 (모르는 마을·계약은 버린다) */
+export function sanitizeTrip(data: GameData, raw: unknown): TripState {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const wm = data.worldmap;
+  const contractIds = new Set(wm.contracts.map((c) => c.id));
+  const townId = typeof o.townId === 'string' && wm.towns.some((t) => t.id === o.townId) ? o.townId : wm.start;
+  const day = typeof o.day === 'number' && Number.isFinite(o.day) ? Math.max(1, Math.floor(o.day)) : 1;
+  const done = Array.isArray(o.done) ? (o.done as unknown[]).filter((x): x is string => typeof x === 'string' && contractIds.has(x)) : [];
+  const contractId = typeof o.contractId === 'string' && contractIds.has(o.contractId) ? o.contractId : null;
+  return { townId, day, done, contractId };
 }
 
 /** 저장소 모양 (브라우저 localStorage가 그대로 맞는다) */
@@ -50,6 +71,7 @@ export function newSaveData(data: GameData): SaveData {
     bag: [],
     money: moneyRules(data).start,
     stash: [],
+    trip: sanitizeTrip(data, null),
   };
 }
 
@@ -136,7 +158,7 @@ export function parseSave(text: string, data: GameData): ParseResult {
   }
   const seen = Array.isArray(obj.seen) ? (obj.seen as unknown[]).filter((x): x is string => typeof x === 'string') : [];
   const world = isWorldSetup(obj.world) ? obj.world : null;
-  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null, bag: sanitizeBag(obj.bag, data, mercs), stash: sanitizeStash(data, obj.stash), money: typeof obj.money === 'number' && Number.isFinite(obj.money) ? Math.max(0, Math.floor(obj.money)) : moneyRules(data).start }, repaired };
+  return { ok: true, save: { version: SAVE_VERSION, mercs, formation, seen, world, hero: isHeroSetup(obj.hero, data.hero) ? obj.hero : null, bag: sanitizeBag(obj.bag, data, mercs), stash: sanitizeStash(data, obj.stash), trip: sanitizeTrip(data, obj.trip), money: typeof obj.money === 'number' && Number.isFinite(obj.money) ? Math.max(0, Math.floor(obj.money)) : moneyRules(data).start }, repaired };
 }
 
 export function saveGame(storage: SaveStorage, save: SaveData): void {

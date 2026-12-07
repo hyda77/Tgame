@@ -1,7 +1,7 @@
 // 진행 중인 게임의 상태: 성장 기록, 편성, 전투 시드. 저장·불러오기는 gameState.ts의 함수를 쓴다.
 import type { GameData, LegendaryRecord, MercRecord, SquadSetup, WorldSetup, HeroSetup } from '../core/types';
 import { moneyRules } from '../core/money';
-import { loadGame, saveGame, type SaveStorage } from './gameState';
+import { loadGame, sanitizeTrip, saveGame, type SaveStorage } from './gameState';
 
 export interface Session {
   formation: SquadSetup[];
@@ -27,7 +27,7 @@ export interface Session {
   money: number;
   /** 안 낀 일반 장비 (저장된다) */
   stash: string[];
-  /** 큰 지도: 지금 있는 마을, 지난 날수, 끝낸 계약, 받아 둔 계약 (저장하지 않음, 시제품) */
+  /** 큰 지도: 지금 있는 마을, 지난 날수, 끝낸 계약, 받아 둔 계약 (저장된다) */
   townId: string;
   day: number;
   doneContracts: Set<string>;
@@ -36,6 +36,7 @@ export interface Session {
 
 export function createSession(data: GameData, storage: SaveStorage | null = null): Session {
   const { save, note } = loadGame(storage, data);
+  const trip = save.trip ?? sanitizeTrip(data, null);
   return {
     formation: save.formation,
     records: save.mercs,
@@ -49,10 +50,10 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
     bag: save.bag ?? [],
     money: save.money ?? moneyRules(data).start,
     stash: save.stash ?? [],
-    townId: data.worldmap.start,
-    day: 1,
-    doneContracts: new Set(),
-    contractId: null,
+    townId: trip.townId,
+    day: trip.day,
+    doneContracts: new Set(trip.done),
+    contractId: trip.contractId,
   };
 }
 
@@ -60,7 +61,7 @@ export function createSession(data: GameData, storage: SaveStorage | null = null
 export function persistSession(session: Session, storage: SaveStorage | null, version: number): void {
   if (!storage) return;
   try {
-    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag, money: session.money, stash: session.stash });
+    saveGame(storage, { version, mercs: session.records, formation: session.formation, seen: [...session.seen], world: session.world, hero: session.hero, bag: session.bag, money: session.money, stash: session.stash, trip: { townId: session.townId, day: session.day, done: [...session.doneContracts], contractId: session.contractId } });
   } catch {
     // 저장 실패(용량 초과, 사용 불가)는 조용히 넘어간다
   }

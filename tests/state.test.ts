@@ -149,3 +149,22 @@ describe('옛 저장(버전 1) 레벨 환산', () => {
     expect(r.ok && r.save.mercs.leon.level).toBe(gameData.progression.maxLevel);
   });
 });
+
+describe('큰 지도 진행 저장', () => {
+  it('날짜·마을·끝낸 계약이 저장하고 불러와도 그대로다', () => {
+    const mem = new Map<string, string>();
+    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+    const s = createSession(gameData, st);
+    s.townId = 'oakwatch';
+    s.day = 6;
+    s.doneContracts = new Set(['hunt-bandit']);
+    persistSession(s, st, SAVE_VERSION);
+    const again = createSession(gameData, st);
+    expect([again.townId, again.day, [...again.doneContracts]]).toEqual(['oakwatch', 6, ['hunt-bandit']]);
+  });
+  it('모르는 마을·계약이 들어 있으면 버리고 시작 상태로 고친다', () => {
+    const r = parseSave(JSON.stringify({ version: SAVE_VERSION, mercs: {}, formation: [], trip: { townId: 'x', day: -3, done: ['nope', 'hunt-bandit'], contractId: 'zzz' } }), gameData);
+    if (!r.ok) throw new Error('parse failed');
+    expect(r.save.trip).toEqual({ townId: gameData.worldmap.start, day: 1, done: ['hunt-bandit'], contractId: null });
+  });
+});
